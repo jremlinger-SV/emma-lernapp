@@ -506,7 +506,7 @@ const LS = 'emma-vokabeln-v2'; // v2: Neustart am 29.11.2026, alle Zähler auf N
 const DAY = 86400000;
 const INTERVAL = [0,0,1,3,7,14]; // Tage bis zur nächsten Abfrage, je Box
 function freshState(){return {v:1,cards:{},days:{},met:{},xp:0,stars:0,stickers:{},gold:{},postcards:{},gln:{blocks:{},tasks:{},date:null},
-  settings:{name:'Emma',dir:'mix',goal:20,typing:true,sound:true,speech:true},updatedAt:0,resetAt:0}}
+  settings:{name:'Emma',dir:'mix',goal:20,typing:true,sound:true,speech:true,log:true},updatedAt:0,resetAt:0}}
 function mergeDefaults(s){const f=freshState();return Object.assign(f,s,{settings:Object.assign(f.settings,s&&s.settings||{})})}
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
 let S = loadLocal() || (()=>{const f=freshState();try{const o=JSON.parse(localStorage.getItem('emma-vokabeln-v1')||'null');if(o&&o.settings)f.settings=Object.assign(f.settings,o.settings)}catch(e){}return f})();
@@ -546,6 +546,7 @@ function mergeStates(a,b){
   m.gln=m.gln||{blocks:{},tasks:{},date:null}; m.gln.tasks=m.gln.tasks||{}; m.gln.blocks=m.gln.blocks||{};
   const og=o.gln||{};
   Object.entries(og.tasks||{}).forEach(([k,v])=>{m.gln.tasks[k]=Math.max(m.gln.tasks[k]||0,v||0)});
+  if(og.vok){m.gln.vok=Object.assign({},og.vok,m.gln.vok||{})}
   Object.entries(og.blocks||{}).forEach(([k,v])=>{const x=m.gln.blocks[k];if(!x||(v&&v.runs||0)>(x.runs||0))m.gln.blocks[k]=v});
   m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0); m.resetAt=ra;
   return m;
@@ -568,12 +569,14 @@ async function syncNow(){
   try{
     for(let tries=0;tries<4;tries++){
       const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});
+      if(TEST){cloud.again=false;break} // Testmodus wurde gestartet: nichts mischen, nichts hochladen
       const rs=remote&&remote.state?mergeDefaults(remote.state):null;
       const merged=rs?mergeStates(S,rs):S;
       if(!TEST&&!sameState(merged,S)){S=merged;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(play.hidden)render()}
       cloud.rev=remote?remote.rev:0;
       if(rs&&sameState(merged,rs)){cloud.dirty=false;break} // Server hat schon alles
       if(!merged.updatedAt&&!rs){cloud.dirty=false;break}   // noch nichts geübt
+      if(TEST) break;
       const res=await rpc('lernapp_stand_speichern',{p_code:cloud.code,p_fach:FACH,p_state:merged,p_rev:cloud.rev});
       if(res&&res.ok){cloud.rev=res.rev;cloud.dirty=false;break}
       // jemand anderes war schneller: nochmal laden und zusammenführen
@@ -582,12 +585,39 @@ async function syncNow(){
   }catch(e){
     cloud.status=(e&&e.code==='28000')?'code':'offline';
   }
-  cloud.busy=false; updateSyncUI();
+  cloud.busy=false; updateSyncUI(); logFlush();
   if(cloud.again){cloud.again=false;syncNow()}
 }
 function scheduleSync(){cloud.dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(syncNow,1500)}
+
+/* ---------- Nutzungsprotokoll (nur für Eltern-Auswertung, keine Eingaben/Freitexte, nie im Testmodus) ---------- */
+const LS_LOG='lernapp-log-'+FACH, LOG_IDLE=15*60000;
+const DEV=(()=>{const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/iPhone|iPod/.test(u))return 'iphone';if(/Android/.test(u))return 'android';return 'computer'})();
+const logQ=(()=>{try{return JSON.parse(localStorage.getItem(LS_LOG)||'[]')}catch(e){return []}})();
+let logSess=null, logLast=0, logBusy=false;
+function logOn(){return !TEST&&S.settings.log!==false}
+function logEv(e,d){
+  if(!logOn()) return;
+  const now=Date.now();
+  if(!logSess||now-logLast>LOG_IDLE){logSess=now.toString(36)+Math.random().toString(36).slice(2,6);logQ.push({t:now,s:logSess,dev:DEV,e:'start',w:window.innerWidth})}
+  logLast=now;
+  const ev=Object.assign({t:now,s:logSess,dev:DEV,e},d||{});
+  Object.keys(ev).forEach(k=>{if(ev[k]==null)delete ev[k]});
+  logQ.push(ev); if(logQ.length>3000) logQ.splice(0,logQ.length-3000);
+  try{localStorage.setItem(LS_LOG,JSON.stringify(logQ))}catch(e){}
+}
+async function logFlush(){
+  if(logBusy||!cloud.code||!logQ.length) return; logBusy=true;
+  try{
+    while(logQ.length){const part=logQ.slice(0,300);
+      await rpc('lernapp_log_schreiben',{p_code:cloud.code,p_fach:FACH,p_events:part});
+      logQ.splice(0,part.length); try{localStorage.setItem(LS_LOG,JSON.stringify(logQ))}catch(e){}}
+  }catch(e){/* offline oder noch nicht eingerichtet: später nochmal */}
+  logBusy=false;
+}
+const msSince=t=>t?Math.min(Date.now()-t,600000):null;
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(cloud.dirty)syncNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else{if(logSess&&Date.now()-logLast<LOG_IDLE)logEv('pause',R?{m:R.mode||'vok',done:R.done,n:R.total}:null);if(cloud.dirty)syncNow();else logFlush()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&(!play||play.hidden))syncNow()},60000);
 
 /* ---------- Helfer ---------- */
@@ -614,15 +644,17 @@ const ICON = {
 function dirsNow(){return S.settings.dir==='mix'?['fd','df']:[S.settings.dir]}
 function itemsOf(lid){
   const L=LESSONS[lid]; if(!L) return [];
-  const out=[]; L.lesson.karten.forEach((c,i)=>dirsNow().forEach(dir=>{if(isInfo(c)&&dir==='df'&&S.settings.dir==='mix')return;out.push({lid,i,dir,key:lid+'#'+i+':'+dir,card:c})}));
+  const out=[]; L.lesson.karten.forEach((c,i)=>dirsNow().forEach(dir=>{if(isInfo(c)&&dir==='df'&&S.settings.dir==='mix')return;out.push({lid,i,cid:cidOf(c,i),dir,key:lid+'#'+cidOf(c,i)+':'+dir,card:c})}));
   return out;
 }
+// Lernstand hängt an der festen Karten-ID (id im Inhalt); ohne id gilt die Position (so sind alte Stände gleich geblieben)
+const cidOf=(c,i)=>c&&c.id!=null?c.id:i;
 function st(key){return S.cards[key]||{b:0,due:0,ok:0,bad:0}}
 const isInfo = c => /Landeskunde/.test(c.h||'');
 const canType = c => !/…|\.\.\.|[(),;]|\S\/\S/.test(c.f) && c.f.split(' / ').length<=2 && c.f.length<=40 && !isInfo(c);
 function isNewOk(it){
   if(st(it.key).b!==0) return false;
-  if(it.dir==='df' && S.settings.dir==='mix') return st(it.lid+'#'+it.i+':fd').b>=1;
+  if(it.dir==='df' && S.settings.dir==='mix') return st(it.lid+'#'+it.cid+':fd').b>=1;
   return true;
 }
 function chooseType(it,pool){
@@ -675,9 +707,9 @@ function lessonStats(lid){
   return {n:ws.length,neu,lern,sicher,pct:its.length?Math.round(sum/its.length*100):0,
     done:its.length>0&&its.every(it=>st(it.key).b>=2), gold:its.length>0&&its.every(it=>st(it.key).b>=4)};
 }
-function cardLevel(lid,i){const c=LESSONS[lid].lesson.karten[i];const ds=isInfo(c)&&S.settings.dir==='mix'?['fd']:dirsNow();return Math.min(...ds.map(d=>st(lid+'#'+i+':'+d).b))}
+function cardLevel(lid,i){const c=LESSONS[lid].lesson.karten[i];const ds=isInfo(c)&&S.settings.dir==='mix'?['fd']:dirsNow();return Math.min(...ds.map(d=>st(lid+'#'+cidOf(c,i)+':'+d).b))}
 function wordsSafe(){let n=0;ORDER.forEach(lid=>LESSONS[lid].lesson.karten.forEach((c,i)=>{if(cardLevel(lid,i)>=3)n++}));return n}
-function dueWords(){const now=Date.now();const w=new Set();ORDER.forEach(lid=>itemsOf(lid).forEach(it=>{const s=st(it.key);if(s.b>=1&&s.due<=now)w.add(lid+'#'+it.i)}));return w.size}
+function dueWords(){const now=Date.now();const w=new Set();ORDER.forEach(lid=>itemsOf(lid).forEach(it=>{const s=st(it.key);if(s.b>=1&&s.due<=now)w.add(lid+'#'+it.cid)}));return w.size}
 function dueCount(){const now=Date.now();let n=0;ORDER.forEach(lid=>itemsOf(lid).forEach(it=>{const s=st(it.key);if(s.b>=1&&s.due<=now)n++}));return n}
 function nextLesson(){
   // GLN-Lektionen zuerst, danach Buchreihenfolge
@@ -695,7 +727,7 @@ function grade(it,correct){
   const s=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[it.key]); const now=Date.now(); const prev=s.b;
   if(it.test){
     // Schnelltest: gewusst = beide Richtungen sicher (Box 3), nicht gewusst = normal lernen
-    if(correct){[it.lid+'#'+it.i+':fd',it.lid+'#'+it.i+':df'].forEach(k=>{if(k===it.key)return;const o=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[k]);if(o.b<3){o.b=3;o.due=now+3*DAY;o.last=now;S.cards[k]=o}});s.b=Math.max(s.b,3);s.ok++}
+    if(correct){[it.lid+'#'+it.cid+':fd',it.lid+'#'+it.cid+':df'].forEach(k=>{if(k===it.key)return;const o=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[k]);if(o.b<3){o.b=3;o.due=now+3*DAY;o.last=now;S.cards[k]=o}});s.b=Math.max(s.b,3);s.ok++}
     else{s.b=Math.max(1,s.b);s.bad++}
   }else if(!it.retry){
     if(correct){s.b=Math.min(5,s.b+1);s.ok++}else{s.b=Math.max(1,s.b-2);s.bad++}
@@ -806,7 +838,7 @@ function viewFaecher(){
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
 function glnTodayPlan(){
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], steps=[];
-  const vokKey='lernapp-glnvok-'+dayKey(); let vokDone=false; try{vokDone=localStorage.getItem(vokKey)==='1'}catch(e){}
+  const vokKey=dayKey(); const vokDone=!!(S.gln.vok&&S.gln.vok[vokKey]);
   if(!vokDone){
     if(Array.isArray(D.vokabeln)){const l=D.vokabeln.find(l=>LESSONS[l]&&!lessonStats(l).done);if(l)steps.push({kind:'vok',lids:[l],title:LESSONS[l].lesson.titel})}
     else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats();if(v.lern+v.neu>0)steps.push({kind:'vok',lids:GLN_LIDS,title:'GLN-Vokabeln'})}
@@ -819,7 +851,7 @@ function glnToday(){
   const P=glnTodayPlan(), s=P.steps[0];
   if(!s){toast('Für heute ist alles geschafft. Super!');ui.tab='gln';return render()}
   if(s.kind==='block') return openBlock(s.id);
-  try{localStorage.setItem(P.vokKey,'1')}catch(e){}
+  S.gln.vok=S.gln.vok||{}; S.gln.vok[P.vokKey]=1; save(); // im Testmodus nur in der Test-Kopie
   if(s.kind==='mix') return startMix();
   return startRound(s.lids,s.title);
 }
@@ -947,6 +979,7 @@ function viewMore(){
     <button class="btn ghost" data-act="copylink">Link für neues Gerät kopieren</button>
     <button class="btn ghost" data-act="syncnow">Jetzt abgleichen</button>`:''}
   </section>
+  ${nutzungHTML()}
   <section class="panel">
     <h3>Sicherungscode</h3>
     <p class="small muted" style="margin:0">Zusätzliche Sicherung oder Übernahme eines alten Stands. Ein geladener Code ersetzt den Stand auf allen Geräten.</p>
@@ -961,6 +994,64 @@ function viewMore(){
   </section>
   <button class="btn ghost wide" data-act="reset" style="color:var(--tomato-ink)">${ui.confirmReset?'Wirklich alles löschen? Nochmal tippen':'Fortschritt zurücksetzen'}</button>`}
   <p class="muted small" style="text-align:center;margin:0">Vokabeln aus À plus! 1 und À plus! 2 (Liste des mots). Module 5 und 6 aus Band 1 folgen.</p>`;
+}
+
+
+/* ---------- Auswertung „Nutzung“ (Für Eltern) ---------- */
+const TAPNAME={mix:'Jetzt üben',glntoday:'Heute für den GLN üben',lesson:'Lektion üben',open:'Lektion geöffnet',test:'Kann ich schon? Test',say:'Vorlesen (Lautsprecher)',sayt:'Wort anhören (Merkregel)',listen:'Anhören (Hörübung)',flip:'Karte umdrehen',self:'Gewusst/Nicht gewusst',mc:'Antwort angetippt',check:'Prüfen',giveup:'Weiß ich nicht',next:'Weiter',introok:'Neues Wort gemerkt',quit:'Runde abgebrochen (X)',again:'Noch eine Runde',finish:'Fertig',glnvok:'GLN-Vokabeln',gday:'GLN-Tag angesehen',block:'GLN-Übung geöffnet',gstart:'GLN-Übung gestartet',gopt:'GLN-Antwort angetippt',gcheck:'GLN Prüfen',gshow:'GLN Weiß ich nicht',gsolve:'Lösung zeigen',gself:'GLN selbst bewertet',akzent:'Akzent-Taste',fach:'Fach gewählt',parents:'Für Eltern',testmode:'Testmodus'};
+const TABNAME={home:'Heute',lessons:'Lektionen',gln:'GLN',album:'Album',more:'Mehr'};
+const FEHLERNAME={akzent:'Akzent vergessen (zählt als richtig)',accent:'Akzent',artikel:'Artikel fehlt',buchstabe:'Ein Buchstabe falsch',falsch:'Falsch geschrieben',weissnicht:'„Weiß ich nicht“',selbst:'Selbst als nicht gewusst bewertet',auswahl:'Falsche Auswahl',fast:'Fast (Akzent/Schreibweise)',mc:'Falsche Auswahl',flip:'Selbst als nicht gewusst bewertet',type:'Falsch geschrieben'};
+function keyLabel(k,art){
+  try{
+    if(art==='gans'){const bid=k.split('#')[0];const b=blockById(bid);const t=b&&blockTasks(bid).find(x=>x.key===k);if(!t)return k;
+      const q=t.typ==='konjugation'?t.verb+': '+t.person+' …':t.satz||t.frage||t.deutsch||'';return b.titel+': '+q.slice(0,60)}
+    const m=k.match(/^(.+)#(.+):(fd|df)$/);if(!m)return k;const L=LESSONS[m[1]];if(!L)return k;
+    const i=L.lesson.karten.findIndex((c,j)=>String(cidOf(c,j))===m[2]);const c=L.lesson.karten[i];if(!c)return k;
+    return (m[3]==='fd'?c.f+' → '+c.d:c.d+' → '+c.f);
+  }catch(e){return k}
+}
+const sec=ms=>ms==null?'–':(ms/1000).toFixed(ms<10000?1:0).replace('.',',')+' s';
+function nutzungHTML(){
+  const N=ui.nutzung, on=S.settings.log!==false;
+  let body='';
+  if(N==='laden') body='<p class="muted small">Wird geladen …</p>';
+  else if(N&&N.err) body='<p class="muted small">'+esc(N.err)+'</p>';
+  else if(N){
+    const g=N.gesamt||{}, tage=N.tage||[];
+    const row=(a,b)=>`<div class="word" style="grid-template-columns:1fr auto"><span class="de">${a}</span><span class="fr num">${b}</span></div>`;
+    const maxMin=Math.max(1,...tage.map(t=>t.minuten||0));
+    body+=`<p class="small" style="margin:0"><b>${g.minuten||0} Minuten</b> aktiv in ${g.sitzungen||0} Sitzungen (letzte 14 Tage).</p>`;
+    body+=tage.length?`<div class="list" style="padding:0">${tage.slice().reverse().map(t=>{const d=new Date(t.tag+'T00:00:00');
+      return `<div class="word" style="grid-template-columns:92px 1fr auto;align-items:center"><span class="de">${d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})}</span>
+      <span><i style="display:block;height:10px;border-radius:5px;background:var(--mint,#3cb371);width:${Math.max(4,Math.round((t.minuten||0)/maxMin*100))}%"></i><span class="muted small">${esc(t.von)}–${esc(t.bis)} · ${(t.geraete||[]).map(x=>esc(x)).join(', ')}</span></span>
+      <span class="fr num">${t.minuten} min · ${t.antworten?Math.round(t.richtig/t.antworten*100):0} %</span></div>`}).join('')}</div>`:'<p class="muted small">Noch keine Daten.</p>';
+    const R_=N.runden||{};
+    body+=`<h3 style="margin-top:12px">Runden</h3>`+row('Fertig gespielt',R_.fertig||0)+row('Abgebrochen',R_.abgebrochen||0)+
+      (R_.abbruch_bei||[]).slice(0,5).map(q=>row('<span class="muted small">'+esc(q.titel||q.m)+'</span>','nach '+esc(q.done)+' von '+esc(q.total))).join('');
+    const F=Object.entries(N.fehler||{}).sort((a,b)=>b[1]-a[1]);
+    if(F.length) body+=`<h3 style="margin-top:12px">Fehlerarten</h3>`+F.map(([k,n])=>row(esc(FEHLERNAME[k]||k),n)).join('');
+    if((N.schwer||[]).length) body+=`<h3 style="margin-top:12px">Am schwierigsten</h3>`+N.schwer.slice(0,10).map(x=>row(esc(keyLabel(x.k,x.art)),x.falsch+' von '+x.versuche+' falsch')).join('');
+    if((N.langsam||[]).length) body+=`<h3 style="margin-top:12px">Am längsten überlegt</h3>`+N.langsam.slice(0,8).map(x=>row(esc(keyLabel(x.k,x.art)),sec(x.ms))).join('');
+    const H=N.stunden||{}; const hs=Object.keys(H).map(Number).sort((a,b)=>a-b);
+    if(hs.length) body+=`<h3 style="margin-top:12px">Uhrzeit (Antworten)</h3>`+hs.map(h=>row(h+'–'+(h+1)+' Uhr',H[h])).join('');
+    const T=Object.entries(N.tabs||{}).sort((a,b)=>b[1]-a[1]);
+    if(T.length) body+=`<h3 style="margin-top:12px">Bereiche geöffnet</h3>`+T.map(([k,n])=>row(esc(TABNAME[k]||k),n)).join('');
+    const P=Object.entries(N.tipps||{}).sort((a,b)=>b[1]-a[1]).slice(0,15);
+    if(P.length) body+=`<h3 style="margin-top:12px">Meistgetippte Knöpfe</h3>`+P.map(([k,n])=>row(esc(TAPNAME[k]||k),n)).join('');
+  }
+  return `<section class="panel">
+    <h3>Nutzung</h3>
+    <p class="small muted" style="margin:0">Die App merkt sich, wann und wie geübt wird: Bereiche, Knöpfe, Antwortzeiten, Fehlerarten und Abbrüche. Keine eingetippten Texte. Der Testmodus wird nicht aufgezeichnet, alte Daten werden nach 90 Tagen gelöscht.</p>
+    <div class="switch">Nutzung aufzeichnen<button data-toggle="log" aria-pressed="${on}" aria-label="Nutzung aufzeichnen"></button></div>
+    <button class="btn ghost" data-act="nutzung">${N&&N!=='laden'?'Aktualisieren':'Auswertung anzeigen'}</button>
+    ${body}
+  </section>`;
+}
+async function loadNutzung(){
+  ui.nutzung='laden'; render(); fillExport();
+  try{await logFlush();const r=await rpc('lernapp_log_auswertung',{p_code:cloud.code,p_fach:FACH,p_tage:14});ui.nutzung=r||{}}
+  catch(e){ui.nutzung={err:e&&e.status===404?'Die Auswertung ist auf dem Server noch nicht eingerichtet.':'Gerade keine Verbindung. Bitte später nochmal.'}}
+  if(ui.tab==='more'&&ui.parents){render();fillExport()}
 }
 
 /* ---------- Lektion-Blatt ---------- */
@@ -988,6 +1079,7 @@ function startRound(lids,title,mode){
   const r=mode==='test'?buildTest(lids[0]):buildRound(lids);
   if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
   R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test'};
+  R.start=Date.now(); logEv('runde',{m:mode==='test'?'test':'vok',ti:title,n:R.total});
   play.hidden=false; document.body.style.overflow='hidden';
   nextItem();
 }
@@ -1006,7 +1098,7 @@ function topHTML(){
 function nextItem(){
   if(R.mode==='gln'){ if(!R.queue.length) return showGlnResult(); return nextTask(); }
   if(!R.queue.length) return showResult();
-  const it=R.queue[0]; R.cur=it; R.answered=false;
+  const it=R.queue[0]; R.cur=it; R.answered=false; R.shown=Date.now(); R.kind=null;
   const inner=$('#playInner');
   const fr=it.dir==='fd';
   const promptHTML = fr ? frHTML(it.card.f,it.card.g) : esc(it.card.d);
@@ -1066,6 +1158,7 @@ function answered(correct,{instant=false}={}){
   if(R.answered) return; R.answered=true;
   const it=R.cur;
   if(!it.retry) R.first[it.key]=correct;
+  logEv('ans',{k:it.key,ty:it.type,ok:correct,f:correct?(R.kind==='accent'?'akzent':null):(R.kind||it.type),ms:msSince(R.shown),r:it.retry?1:null,x:it.test?1:null,n:st(it.key).b===0?1:null});
   grade(it,correct);
   beep(correct);
   R.combo = correct ? R.combo+1 : 0;
@@ -1103,6 +1196,7 @@ function checkTyped(){
   const inp=$('#typed'); const res=checkAnswer(inp.value,R.cur.card.f);
   if(res.kind==='empty'){inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),400);return}
   inp.classList.add(res.ok?'right':'wrong'); inp.readOnly=true;
+  R.kind=res.kind==='accent'?'accent':res.kind==='article'?'artikel':res.kind==='wrong'&&R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1)?'buchstabe':res.ok?null:'falsch';
   answered(res.ok);
   const own = !res.ok ? `<span>Deine Antwort: <s>${esc(inp.value.trim())}</s></span>` : '';
   const close1 = res.kind==='wrong' && R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1) ? '<span>Nur ein Buchstabe ist anders. Schau genau hin!</span>' : '';
@@ -1113,6 +1207,7 @@ function checkTyped(){
 function showResult(){
   const keys=Object.keys(R.first), right=keys.filter(k=>R.first[k]).length, n=keys.length;
   const acc=n?right/n:0, stars=acc>=.9?3:acc>=.7?2:1;
+  logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
   S.stars+=stars;
   // Belohnungen
   const now=Date.now(), newStk=[], newGold=[], newCards=[];
@@ -1145,7 +1240,7 @@ function showResult(){
   if(newCards.length||newStk.length||R.goalJustMet) confetti(newCards.length?260:120);
 }
 function startTest(){EMMA_S=S;S=mergeDefaults(JSON.parse(JSON.stringify(S)));TEST=true;ui.confirmTest=false;document.body.classList.add('testing');$('#testbar').hidden=false;ui.tab='home';render();window.scrollTo(0,0)}
-function endTest(){if(!TEST)return;if(!play.hidden){play.hidden=true;document.body.style.overflow='';R=null}S=EMMA_S;EMMA_S=null;TEST=false;ui.confirmReset=ui.confirmImport=false;document.body.classList.remove('testing');$('#testbar').hidden=true;closeSheet&&$('#sheetHost').innerHTML&&closeSheet();ui.tab='faecher';render();window.scrollTo(0,0)}
+function endTest(){if(!TEST)return;if(!play.hidden){play.hidden=true;document.body.style.overflow='';R=null}S=EMMA_S;EMMA_S=null;TEST=false;ui.confirmReset=ui.confirmImport=false;document.body.classList.remove('testing');$('#testbar').hidden=true;setTimeout(syncNow,300);closeSheet&&$('#sheetHost').innerHTML&&closeSheet();ui.tab='faecher';render();window.scrollTo(0,0)}
 function closePlay(){play.hidden=true;document.body.style.overflow='';R=null;render()}
 
 const FIG_GOOD=[["<svg class=\"figur\" viewBox=\"0 0 120 120\" aria-label=\"Lachender Smiley\"> <circle cx=\"60\" cy=\"60\" r=\"50\" fill=\"#FFC93C\" stroke=\"#E9A800\" stroke-width=\"3\"/> <ellipse cx=\"43\" cy=\"50\" rx=\"6.5\" ry=\"8.5\" fill=\"#1b2550\"/><circle cx=\"45.5\" cy=\"46.5\" r=\"2.3\" fill=\"#fff\"/> <ellipse cx=\"77\" cy=\"50\" rx=\"6.5\" ry=\"8.5\" fill=\"#1b2550\"/><circle cx=\"79.5\" cy=\"46.5\" r=\"2.3\" fill=\"#fff\"/> <ellipse cx=\"32\" cy=\"68\" rx=\"8\" ry=\"5\" fill=\"#FF8FA3\" opacity=\".75\"/><ellipse cx=\"88\" cy=\"68\" rx=\"8\" ry=\"5\" fill=\"#FF8FA3\" opacity=\".75\"/> <path d=\"M38 70 Q60 98 82 70 Q60 80 38 70 Z\" fill=\"#1b2550\"/> <path d=\"M50 83 Q60 92 70 83 Q60 86 50 83 Z\" fill=\"#FF6F7D\"/> </svg>", "Super, {n} !"], ["<svg class=\"figur\" viewBox=\"0 0 120 120\" aria-label=\"Lachender Stern\"> <polygon points=\"60.0,10.0 75.9,42.2 111.4,47.3 85.7,72.3 91.7,107.7 60.0,91.0 28.3,107.7 34.3,72.3 8.6,47.3 44.1,42.2\" fill=\"#FFC93C\" stroke=\"#E9A800\" stroke-width=\"3\" stroke-linejoin=\"round\"/> <ellipse cx=\"50\" cy=\"58\" rx=\"4.5\" ry=\"6\" fill=\"#1b2550\"/><circle cx=\"51.7\" cy=\"55.5\" r=\"1.6\" fill=\"#fff\"/> <ellipse cx=\"70\" cy=\"58\" rx=\"4.5\" ry=\"6\" fill=\"#1b2550\"/><circle cx=\"71.7\" cy=\"55.5\" r=\"1.6\" fill=\"#fff\"/> <ellipse cx=\"42\" cy=\"69\" rx=\"5\" ry=\"3.2\" fill=\"#FF8FA3\" opacity=\".8\"/><ellipse cx=\"78\" cy=\"69\" rx=\"5\" ry=\"3.2\" fill=\"#FF8FA3\" opacity=\".8\"/> <path d=\"M51 68 Q60 80 69 68\" fill=\"none\" stroke=\"#1b2550\" stroke-width=\"3.2\" stroke-linecap=\"round\"/> <g fill=\"#FFC93C\"><path d=\"M14 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z\"/><path d=\"M104 14 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z\"/></g> </svg>", "Bravo !"], ["<svg class=\"figur\" viewBox=\"0 0 120 120\" aria-label=\"Cooler Smiley mit Sonnenbrille\"> <circle cx=\"60\" cy=\"60\" r=\"50\" fill=\"#FFC93C\" stroke=\"#E9A800\" stroke-width=\"3\"/> <path d=\"M22 46 H98\" stroke=\"#1b2550\" stroke-width=\"4\" stroke-linecap=\"round\"/> <path d=\"M26 46 h28 v6 a12 12 0 0 1 -12 12 h-4 a12 12 0 0 1 -12 -12 z\" fill=\"#1b2550\"/> <path d=\"M66 46 h28 v6 a12 12 0 0 1 -12 12 h-4 a12 12 0 0 1 -12 -12 z\" fill=\"#1b2550\"/> <path d=\"M31 50 l8 0\" stroke=\"#7c9aff\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M71 50 l8 0\" stroke=\"#7c9aff\" stroke-width=\"3\" stroke-linecap=\"round\"/> <path d=\"M40 78 Q62 96 82 74\" fill=\"none\" stroke=\"#1b2550\" stroke-width=\"4\" stroke-linecap=\"round\"/> <ellipse cx=\"30\" cy=\"74\" rx=\"7\" ry=\"4.5\" fill=\"#FF8FA3\" opacity=\".7\"/><ellipse cx=\"90\" cy=\"72\" rx=\"7\" ry=\"4.5\" fill=\"#FF8FA3\" opacity=\".7\"/> </svg>", "Trop cool !"]];
@@ -1212,8 +1307,8 @@ function blockState(id){return (S.gln.blocks||{})[id]||null}
 function blockTasks(id){
   const b=blockById(id), out=[];
   b.aufgaben.forEach((a,i)=>{
-    if(a.typ==='lesen') (a.fragen||[]).forEach((q,j)=>out.push(Object.assign({},q,{typ:'auswahl',text:a.text,key:id+'#'+i+'.'+j})));
-    else out.push(Object.assign({},a,{key:id+'#'+i}));
+    if(a.typ==='lesen') (a.fragen||[]).forEach((q,j)=>out.push(Object.assign({},q,{typ:'auswahl',text:a.text,key:id+'#'+cidOf(a,i)+'.'+cidOf(q,j)})));
+    else out.push(Object.assign({},a,{key:id+'#'+cidOf(a,i)}));
   });
   return out;
 }
@@ -1332,13 +1427,14 @@ function startGLN(id){
   if(!tasks.length) tasks=shuffle(all.slice()).slice(0,8);
   R={pctBefore:blockPct(id)};
   R={pctBefore:R.pctBefore,mode:'gln',bid:id,title:b.titel,queue:tasks,total:tasks.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+  R.start=Date.now(); logEv('runde',{m:'gln',b:id,ti:b.titel,n:R.total});
   play.hidden=false; document.body.style.overflow='hidden';
   nextItem();
 }
 const ACCENTS=['é','è','ê','à','â','ç','ô','î','ï','ù','û','ë','œ',"'"];
 const accHTML=()=>`<div class="accents">${ACCENTS.map(a=>`<button data-act="acc" data-val="${a}" aria-label="${a} einfügen">${a}</button>`).join('')}</div>`;
 function nextTask(){
-  const t=R.queue[0]; R.cur=t; R.answered=false; R.built=[];
+  const t=R.queue[0]; R.cur=t; R.answered=false; R.built=[]; R.shown=Date.now(); R.kind=null;
   let body='';
   const B=blockById(R.bid);
   const peek=B&&B.regel?`<details class="lesetext regelpeek"><summary>Merkregel ansehen</summary>${regelHTML(B)}</details>`:'';
@@ -1406,12 +1502,14 @@ function gCheck(){
     near=!ok&&t.loesung.some(l=>looseN(l)===looseN(v));
   }
   inp.classList.add(ok?'right':'wrong');
+  R.kind=near?'fast':'falsch';
   gAnswered(ok?1:0);
   gFeedback(ok, !ok&&near?'<span>Fast! Achte genau auf Akzente und Groß- und Kleinschreibung.</span>':near?'<span>Achte noch auf die Akzente.</span>':'',!ok&&near);
 }
 function gAnswered(credit){
   if(R.answered) return; R.answered=true;
   const t=R.cur;
+  logEv('gans',{k:t.key,ty:t.typ,ok:credit>=1,c:credit,f:credit>=1?null:(R.kind||t.typ),ms:msSince(R.shown),r:t.retry?1:null});
   if(!t.retry){R.first[t.key]=credit;S.gln.tasks=S.gln.tasks||{};S.gln.tasks[t.key]=credit}
   if(credit<1&&!t.retry){R.queue.push(Object.assign({},t,{retry:true}));R.total++}
   const k=dayKey(); S.days[k]=(S.days[k]||0)+1;
@@ -1453,6 +1551,7 @@ function gSolve(){
 function showGlnResult(){
   const keys=Object.keys(R.first), n=keys.length, sum=keys.reduce((a,k)=>a+R.first[k],0);
   const pct=n?Math.round(sum/n*100):0, stars=pct>=90?3:pct>=70?2:1;
+  logEv('round',{m:'gln',b:R.bid,ti:R.title,n:R.total,p:pct,ms:Date.now()-R.start});
   const FG=figurHTML(pct);
   const recapG=keys.filter(k=>R.first[k]<1).map(k=>{const t=blockTasks(R.bid).find(x=>x.key===k);if(!t)return'';
     const q=t.typ==='konjugation'?t.verb+': '+t.person+' …':t.satz||t.frage||t.deutsch||'';
@@ -1492,6 +1591,7 @@ function confetti(count){
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act="acc"]');if(b)e.preventDefault()});
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],[data-band],[data-set],[data-toggle]'); if(!t) return;
+  if(t.dataset.tab) logEv('view',{a:t.dataset.tab}); else if(t.dataset.act&&!['acc','chip','unchip','closesheet','nutzung'].includes(t.dataset.act)) logEv('tap',{a:t.dataset.act}); else if(t.dataset.act==='acc') logEv('tap',{a:'akzent'}); else if(t.dataset.set||t.dataset.toggle) logEv('tap',{a:'einst:'+(t.dataset.set||t.dataset.toggle)});
   if(t.dataset.tab){ui.tab=t.dataset.tab;ui.confirmReset=ui.confirmImport=false;ui.parents=ui.confirmParents=false;try{localStorage.setItem(LS+'-tab',ui.tab)}catch(e){}render();window.scrollTo(0,0);if(ui.tab==='lessons'&&ui.band==='b1'){const u=document.getElementById('u-'+LESSONS[nextLesson()].unit.id);if(u)u.scrollIntoView({block:'start'})}if(ui.tab==='more')fillExport();return}
   if(t.dataset.band){ui.band=t.dataset.band;render();return}
   if(t.dataset.set){const k=t.dataset.set;S.settings[k]=k==='goal'?+t.dataset.val:t.dataset.val;save();render();fillExport();return}
@@ -1513,7 +1613,7 @@ document.addEventListener('click',e=>{
     const test=Object.assign({},it,{type:mcOk('fd')?'mc':'flip'});
     R.queue.splice(Math.min(3,R.queue.length),0,test);R.total++;
     // gleich danach auch andersherum: Deutsch -> Französisch, weiter hinten in der Runde
-    if(S.settings.dir==='mix'&&!isInfo(it.card)){const dk=it.lid+'#'+it.i+':df';
+    if(S.settings.dir==='mix'&&!isInfo(it.card)){const dk=it.lid+'#'+it.cid+':df';
       if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:mcOk('df')?'mc':'flip'}));R.total++}}
     return nextItem()}
   if((a==='say'||a==='sayt'||a==='listen')&&!window._sndHint){window._sndHint=true;setTimeout(()=>toast('Hörst du nichts? Stummschalter am iPhone aus und lauter stellen.'),400)}
@@ -1527,20 +1627,20 @@ document.addEventListener('click',e=>{
     if(R.cur.dir==='df') speak(R.cur.card.f);
     return;
   }
-  if(a==='self'){const ok=t.dataset.val==='1';answered(ok);if(ok){advance()}else{
+  if(a==='self'){const ok=t.dataset.val==='1';R.kind='selbst';answered(ok);if(ok){advance()}else{
       const tn=document.querySelector('.tapnote'); if(tn) tn.textContent='Kein Problem, die Karte kommt gleich nochmal.';
       $('#ctl').className='controls one';$('#ctl').innerHTML='<button class="btn wide" data-act="next">Weiter</button>'}return}
   if(a==='mc'){
     if(R.answered) return;
     const val=t.dataset.val, right=answerOf(R.cur), ok=val===right;
     document.querySelectorAll('#opts button').forEach(b=>{if(b.dataset.val===right)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
-    answered(ok); feedback(ok); return;
+    R.kind='auswahl'; answered(ok); feedback(ok); return;
   }
   if(a==='acc'){const i=$('#typed');if(!i||i.readOnly)return;const s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+t.dataset.val+i.value.slice(en);i.setSelectionRange(s+1,s+1);i.focus();return}
   if(a==='check') return checkTyped();
-  if(a==='giveup'){if(R.answered)return;const i=$('#typed');i.readOnly=true;answered(false);feedback(false);return}
+  if(a==='giveup'){if(R.answered)return;const i=$('#typed');i.readOnly=true;R.kind='weissnicht';answered(false);feedback(false);return}
   if(a==='next') return advance();
-  if(a==='quit'){return closePlay()}
+  if(a==='quit'){if(R&&R.queue&&R.queue.length)logEv('quit',{m:R.mode||(R.test?'test':'vok'),b:R.bid,ti:R.title,done:R.done,n:R.total,ms:R.start?Date.now()-R.start:null});return closePlay()}
   if(a==='again'){if(R.mode==='gln'){const b=R.bid;R=null;return startGLN(b)}const l=R.lids,tt=R.test?LESSONS[R.lids[0]].lesson.titel:R.title;R=null;return startRound(l,tt)}
   if(a==='glnvok') return startRound(GLN_LIDS,'GLN-Vokabeln');
   if(a==='gday'){ui.glnDay=+t.dataset.day;return render()}
@@ -1549,14 +1649,15 @@ document.addEventListener('click',e=>{
   if(a==='gopt'){if(R.answered)return;const i=+t.dataset.i,ok=i===R.cur.loesung;document.querySelectorAll('#opts button').forEach(b=>{if(+b.dataset.i===R.cur.loesung)b.classList.add('right');else if(b===t)b.classList.add('wrong')});gAnswered(ok?1:0);gFeedback(ok);return}
   if(a==='gcheck') return gCheck();
   if(a==='listen'){if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}return speakSeq(R.cur.vorlesen,true)}
-  if(a==='gshow'){if(R.answered)return;const i=$('#typed');if(i)i.readOnly=true;gAnswered(0);gFeedback(false);return}
+  if(a==='gshow'){if(R.answered)return;const i=$('#typed');if(i)i.readOnly=true;R.kind='weissnicht';gAnswered(0);gFeedback(false);return}
   if(a==='gsolve') return gSolve();
-  if(a==='gself'){const c=+t.dataset.val;gAnswered(c);if(c>=1)return advance();gFeedback(c>0,c>0?'<span>Fast ist auch gut. Die Aufgabe kommt am Ende nochmal.</span>':'');return}
+  if(a==='gself'){const c=+t.dataset.val;R.kind='selbst';gAnswered(c);if(c>=1)return advance();gFeedback(c>0,c>0?'<span>Fast ist auch gut. Die Aufgabe kommt am Ende nochmal.</span>':'');return}
   if(a==='chip'){if(R.answered)return;const c=R.pool2.splice(+t.dataset.k,1)[0];R.built.push(c);return drawChips()}
   if(a==='unchip'){if(R.answered)return;const c=R.built.splice(+t.dataset.k,1)[0];R.pool2.push(c);return drawChips()}
   if(a==='finish') return closePlay();
   if(a==='copylink'){const url=location.origin+location.pathname+'?k='+encodeURIComponent(cloud.code||'');
     (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('Link kopiert')).catch(()=>toast(url));return}
+  if(a==='nutzung'){loadNutzung();return}
   if(a==='syncnow'){syncNow().then(()=>toast(cloud.status==='ok'?'Abgeglichen':'Gerade kein Internet'));return}
   if(a==='pair'){pairSubmit();return}
   if(a==='copy'){const ta=$('#exportCode');const txt=ta.value;
@@ -1594,12 +1695,19 @@ function applyData(j){DATA=j.sets||[];GLN=j.gln||null;
   for(const k in LESSONS)delete LESSONS[k];for(const k in UNITS)delete UNITS[k];ORDER.length=0;build()}
 async function loadContent(){
   let cached=null; try{cached=JSON.parse(lsGet(LS_INHALT)||'null')}catch(e){}
-  try{
-    const r=await rpc('lernapp_inhalt',{p_code:cloud.code,p_fach:FACH,p_version:cached&&cached.version||null},20000);
-    if(r&&r.daten){lsSet(LS_INHALT,JSON.stringify({version:r.version,daten:r.daten}));applyData(r.daten);return true}
-    if(r&&r.unveraendert&&cached){if(!ORDER.length)applyData(cached.daten);return true}
-  }catch(e){if(e&&e.code==='28000')cloud.status='code'}
-  if(cached&&cached.daten){if(!ORDER.length)applyData(cached.daten);return true}
+  const fetchNew=async ms=>{
+    const r=await rpc('lernapp_inhalt',{p_code:cloud.code,p_fach:FACH,p_version:cached&&cached.version||null},ms);
+    if(r&&r.daten){lsSet(LS_INHALT,JSON.stringify({version:r.version,daten:r.daten}));return r.daten}
+    return null;
+  };
+  if(cached&&cached.daten){
+    // Gespeicherte Vokabeln sofort nutzen, neue Version im Hintergrund holen
+    if(!ORDER.length)applyData(cached.daten);
+    fetchNew(20000).then(d=>{if(d){const apply=()=>{applyData(d);render()};if(play.hidden)apply();else{const iv=setInterval(()=>{if(play.hidden){clearInterval(iv);apply()}},2000)}}})
+      .catch(e=>{if(e&&e.code==='28000'){cloud.status='code';updateSyncUI()}});
+    return true;
+  }
+  try{const d=await fetchNew(20000);if(d){applyData(d);return true}}catch(e){if(e&&e.code==='28000')cloud.status='code'}
   return false;
 }
 function viewPair(msg){
@@ -1624,7 +1732,7 @@ async function start(){
   const ok=await loadContent();
   if(!ok){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Hoppla</h1></div><p class="muted">'+(cloud.status==='code'?'Der Familiencode stimmt nicht mehr.':'Die Vokabeln konnten nicht geladen werden. Beim ersten Start braucht die App Internet.')+'</p>'+(cloud.status==='code'?'<button class="btn" data-act="unpair">Code neu eingeben</button>':'')+'</div>';return}
   render(); if(ui.tab==='more') fillExport();
-  syncNow();
+  logEv('open',{v:ui.tab}); syncNow();
 }
 async function boot(){
   const q=new URLSearchParams(location.search).get('k');
