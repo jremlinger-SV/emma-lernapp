@@ -930,7 +930,8 @@ function viewHome(){
     ${cd?`<div class="cd">${cd}</div>`:""}
     <div class="grow"><div class="eyebrow">GLN ${dl!=null&&dl>=0?'am '+new Date(glnDate()+'T00:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'}):''}</div>
     <h3>${GM?'Heute für den GLN üben':'Heute: '+esc(D.titel||('Tag '+D.tag))}</h3>
-    ${GM?`<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${n} von ${goal} Aufgaben"><i style="width:${Math.min(100,n/goal*100)}%"></i></div><div class="small">${n>=goal?'Tagesziel geschafft: '+n+' Aufgaben':'Heute geübt: '+n+' von '+goal+' Aufgaben'}</div>`:''}
+    ${GM?(()=>{const P=glnDayRows(D); /* Tagesziel im GLN-Zeitraum = alle Schritte des Tagesplans (Jens: 20 Aufgaben sind zu wenig) */
+      return `<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${P.done} von ${P.n} Schritten geschafft"><i style="width:${P.n?Math.min(100,P.done/P.n*100):0}%"></i></div><div class="small">${P.done>=P.n?'Tagesplan geschafft! ':'Tagesplan: '+P.done+' von '+P.n+' Schritten geschafft · '}${n} Aufgaben heute</div>`})():''}
     ${GM?'':`<div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div>`}</div>
     <span class="go">${ICON.target}</span></button>`})():''}
   ${GM?'':`<section class="goal" aria-label="Tagesziel">
