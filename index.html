@@ -290,6 +290,10 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .daynav .dn:disabled{opacity:.3}
 .days button[aria-pressed="true"]{background:var(--brand);color:#fff}
 .heute.other{border-style:dashed}
+.gw{font:inherit;color:inherit;background:none;border:0;padding:0;border-bottom:2px dotted #9aa3b5;cursor:pointer;display:inline}
+.gw.on{background:var(--sun-soft);border-bottom-color:var(--sun)}
+.glosspop{display:inline-block;margin:0 4px;padding:2px 8px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;vertical-align:middle;animation:pop .2s}
+.gwhint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -1609,12 +1613,44 @@ function startGLN(id,examen){
 }
 const ACCENTS=['é','è','ê','à','â','ç','ô','î','ï','ù','û','ë','œ',"'"];
 const accHTML=()=>`<div class="accents">${ACCENTS.map(a=>`<button data-act="acc" data-val="${a}" aria-label="${a} einfügen">${a}</button>`).join('')}</div>`;
+
+/* ---------- Wort antippen = deutsche Bedeutung (Jens 29.11.), nur im Aufgabentext, nie in Lücke oder Antworten ---------- */
+const VERBFORMEN={pouvoir:['können','peux peut pouvons pouvez peuvent pourrait voudrais'],vouloir:['wollen','veux veut voulons voulez veulent voudrais'],
+  préférer:['lieber mögen','préfère préfères préférons préférez préfèrent'],appeler:['anrufen; nennen','appelle appelles appelons appelez appellent'],
+  acheter:['kaufen','achète achètes achetons achetez achètent'],être:['sein','suis es est sommes êtes sont'],avoir:['haben','ai as a avons avez ont'],
+  aller:['gehen, fahren','vais vas va allons allez vont'],faire:['machen','fais fait faisons faites font'],prendre:['nehmen','prends prend prenons prenez prennent'],
+  venir:['kommen','viens vient venons venez viennent'],manger:['essen','mange manges mangeons mangez mangent'],aimer:['mögen, lieben','aime aimes aimons aimez aiment']};
+let GLOSS=null;
+function glossDict(){
+  if(GLOSS) return GLOSS; GLOSS=new Map();
+  const add=(k,v)=>{k=k.toLowerCase().replace(/[’]/g,"'").replace(/[!?.,;:«»…]/g,'').replace(/\s+/g,' ').trim();if(k&&!GLOSS.has(k))GLOSS.set(k,v)};
+  Object.entries(VERBFORMEN).forEach(([inf,[de,forms]])=>{add(inf,de);forms.split(' ').forEach(f=>add(f,'Form von '+inf+' ('+de+')'))});
+  Object.values(LESSONS).forEach(L=>L.lesson.karten.forEach(c=>{if(!c.f||!c.d||isInfo(c))return;
+    String(c.f).split(' / ').forEach(f=>{f=f.replace(/\(.*?\)/g,'').replace(/…/g,'').trim();add(f.replace(/^(le |la |les |l'|l’|un |une |des |du |de la |se |s')/i,''),c.d);add(f,c.d)})}));
+  return GLOSS;
+}
+function glossHTML(text){
+  const G=glossDict(), str=String(text||''); const re=/[A-Za-zÀ-ÖØ-öø-ÿœŒ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿœŒ]+)*/g; const toks=[];let m;
+  while((m=re.exec(str))) toks.push({w:m[0],i:m.index,e:m.index+m[0].length});
+  let out='',pos=0;
+  for(let k=0;k<toks.length;){
+    let hit=null;
+    for(let n=Math.min(4,toks.length-k);n>=1&&!hit;n--){const a=toks[k].i,b=toks[k+n-1].e,ph=str.slice(a,b);
+      if(n>1&&/[.,;:!?«»()]/.test(ph))continue; const de=G.get(ph.toLowerCase().replace(/[’]/g,"'"));
+      if(de&&!(n===1&&ph.length<3&&!/^(y|à|eu|a)$/i.test(ph)))hit={a,b,ph,de,n}}
+    if(hit){out+=esc(str.slice(pos,hit.a))+`<button class="gw" data-act="gloss" data-w="${esc(hit.ph)}" data-g="${esc(hit.de)}">${esc(hit.ph)}</button>`;pos=hit.b;k+=hit.n}else k++;
+  }
+  return out+esc(str.slice(pos));
+}
+function showGloss(t){const old=document.querySelector('.glosspop');if(old)old.remove();document.querySelectorAll('.gw.on').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');const d=document.createElement('span');d.className='glosspop';d.innerHTML=`<b>${esc(t.dataset.w)}</b> = ${esc(t.dataset.g)}`;t.after(d);
+  clearTimeout(window._gT);window._gT=setTimeout(()=>{d.remove();t.classList.remove('on')},3500)}
 function nextTask(){
   const t=R.queue[0]; R.cur=t; R.answered=false; R.built=[]; R.shown=Date.now(); R.kind=null;
   let body='';
   const B=blockById(R.bid);
   const peek=B&&B.regel?`<details class="lesetext regelpeek"><summary>Merkregel ansehen</summary>${regelHTML(B)}</details>`:'';
-  const textBox=t.text?`<details class="lesetext" open><summary>${esc(t.ttitel?t.ttitel.replace(/\s*\(wie .*\)$/,''):'Text')}</summary><p>${esc(t.text)}</p></details>`:'';
+  const textBox=t.text?`<details class="lesetext" open><summary>${esc(t.ttitel?t.ttitel.replace(/\s*\(wie .*\)$/,''):'Text')}</summary><p>${glossHTML(t.text)}</p></details>`:'';
   if(t.typ==='hoeren'){
     const order=shuffle(t.optionen.map((o,i)=>i));
     body=`<div class="task"><div class="eyebrow">Hör genau hin</div>
@@ -1623,15 +1659,15 @@ function nextTask(){
       <div class="q">${esc(t.frage)}</div></div>
       <div class="opts" id="opts">${order.map(i=>`<button data-act="gopt" data-i="${i}">${esc(t.optionen[i])}</button>`).join('')}</div><div id="fb"></div>`;
   }else if(t.typ==='auswahl'){
-    body=`${textBox}<div class="task"><div class="eyebrow">Wähle aus</div><div class="q">${esc(t.frage)}</div></div>
+    body=`${textBox}<div class="task"><div class="eyebrow">Wähle aus</div><div class="q">${glossHTML(t.frage)}</div></div>
       <div class="opts" id="opts">${t.optionen.map((o,i)=>`<button data-act="gopt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
   }else if(t.typ==='luecke'){
     const parts=String(t.satz).split('___');
-    body=`<div class="task"><div class="eyebrow">Fülle die Lücke</div><div class="q">${esc(parts[0])}<input type="text" id="typed" class="gap" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Lücke">${esc(parts.slice(1).join('___'))}</div></div>
+    body=`<div class="task"><div class="eyebrow">Fülle die Lücke <span class="gwhint">· Wort antippen = Bedeutung</span></div><div class="q">${glossHTML(parts[0])}<input type="text" id="typed" class="gap" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Lücke">${glossHTML(parts.slice(1).join('___'))}</div></div>
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else if(t.typ==='konjugation'){
-    body=`<div class="task"><div class="eyebrow">Konjugiere</div><div class="q" style="text-align:center"><span class="big">${esc(t.verb)}</span></div>
+    body=`<div class="task"><div class="eyebrow">Konjugiere <span class="gwhint">· Verb antippen = Bedeutung</span></div><div class="q" style="text-align:center"><span class="big">${glossHTML(t.verb)}</span></div>
       <div class="q" style="text-align:center">${esc(t.person)} <input type="text" id="typed" class="gap" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Verbform"></div></div>
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
@@ -1827,6 +1863,7 @@ document.addEventListener('click',e=>{
   if(a==='gstart') return startGLN(t.dataset.bid);
   if(a==='gopt'){if(R.answered)return;const i=+t.dataset.i,ok=i===R.cur.loesung;document.querySelectorAll('#opts button').forEach(b=>{if(+b.dataset.i===R.cur.loesung)b.classList.add('right');else if(b===t)b.classList.add('wrong')});gAnswered(ok?1:0);gFeedback(ok);return}
   if(a==='gcheck') return gCheck();
+  if(a==='gloss') return showGloss(t);
   if(a==='listen'){if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}return speakSeq(R.cur.vorlesen,true)}
   if(a==='gshow'){if(R.answered)return;const i=$('#typed');if(i)i.readOnly=true;R.kind='weissnicht';gAnswered(0);gFeedback(false);return}
   if(a==='gsolve') return gSolve();
