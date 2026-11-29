@@ -285,6 +285,11 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 @media (max-width:420px){.ztab{font-size:12.5px}.paper{padding:14px 8px 14px 30px}}
 .btn.examen{background:var(--tomato,#e4572e);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}.btn.examen svg{width:20px;height:20px}
 .pass{display:inline-block;background:var(--mint);color:#fff;border-radius:999px;padding:2px 10px;margin-right:4px}
+.daynav{display:grid;grid-template-columns:36px 1fr 36px;gap:6px;align-items:center}
+.daynav .dn{height:46px;border-radius:12px;background:var(--soft);font-size:26px;font-weight:800;color:var(--ink);display:grid;place-items:center}
+.daynav .dn:disabled{opacity:.3}
+.days button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.heute.other{border-style:dashed}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -888,6 +893,15 @@ function glnTodayPlan(){
   D.uebungen.forEach(id=>{if(blockById(id)&&!blockGreen(id))steps.push({kind:'block',id})});
   return {D,steps,vokKey};
 }
+function glnDayGo(tag){ // einen anderen Tag aus dem Plan üben: erster offener Schritt dieses Tages
+  const D=GLN.plan.find(x=>x.tag===tag); if(!D) return;
+  const l=Array.isArray(D.vokabeln)?D.vokabeln.find(l=>LESSONS[l]&&!lessonStats(l).done):null;
+  if(l) return startRound([l],LESSONS[l].lesson.titel);
+  const b=D.uebungen.find(id=>blockById(id)&&!blockGreen(id)); if(b) return openBlock(b);
+  if(D.uebungen[0]&&blockById(D.uebungen[0])) return openBlock(D.uebungen[0]);
+  if(Array.isArray(D.vokabeln)&&D.vokabeln[0]&&LESSONS[D.vokabeln[0]]) return startRound([D.vokabeln[0]],LESSONS[D.vokabeln[0]].lesson.titel);
+  return glnToday();
+}
 function glnToday(){
   const P=glnTodayPlan(), s=P.steps[0];
   if(!s){toast('Für heute ist alles geschafft. Super!');ui.tab='gln';return render()}
@@ -1485,24 +1499,31 @@ function viewZettel(){
 function viewGLN(){
   const vs=glnVocabStats(), tv=GLN.teil_vokabeln;
   const T=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
-  const sel=ui.glnDay&&ui.glnDay!==T.tag?GLN.plan.find(x=>x.tag===ui.glnDay):null;
-  const today=glnDayRows(T), selR=sel?glnDayRows(sel):null;
+  const D=(ui.glnDay&&GLN.plan.find(x=>x.tag===ui.glnDay))||T, isT=D.tag===T.tag, di=GLN.plan.indexOf(D);
+  const today=glnDayRows(D);
   const greenN=coreBlocks().filter(b=>blockGreen(b.id)).length, coreN=coreBlocks().length;
   const daysDone=GLN.plan.filter(dayDone).length;
   const dl=daysLeft();
-  const isTodayDate=T.datum===dayKey();
+  const isTodayDate=D.datum===dayKey();
+  const prevD=GLN.plan[di-1], nextD=GLN.plan[di+1];
   return `
   <div class="hello"><div><div class="eyebrow">Klassenarbeit · ${dl==null?'Datum fehlt':dl>1?'noch '+dl+' Tage':dl===1?'morgen':dl===0?'heute':'vorbei'}</div><h1>GLN-Training</h1></div></div>
 
-  <section class="heute" aria-label="Heute">
-    <div class="row"><div class="grow"><div class="eyebrow">${isTodayDate?'Heute':'Als Nächstes'} · ${esc(dayLabel(T))} · etwa ${T.minuten} Minuten</div><h2>${esc(T.titel||'Tag '+T.tag)}</h2></div>
+  <nav class="daynav" aria-label="Tage bis zum GLN">
+    <button class="dn" data-act="gday" data-day="${prevD?prevD.tag:D.tag}" ${prevD?'':'disabled'} aria-label="Tag davor">‹</button>
+    <div class="days" role="group" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button data-act="gday" data-day="${p.tag}" aria-pressed="${p.tag===D.tag}" class="${dayDone(p)?'done':''}${p.datum===dayKey()?' today':''}">${p.datum?`<span class="wd">${esc(p.wochentag||'')}</span>`:''}${dayDone(p)?ICON.check:(p.datum?new Date(p.datum+'T00:00:00').getDate()+'.':p.tag)}</button>`).join('')}</div>
+    <button class="dn" data-act="gday" data-day="${nextD?nextD.tag:D.tag}" ${nextD?'':'disabled'} aria-label="Nächster Tag">›</button>
+  </nav>
+  <section class="heute${isT?'':' other'}" aria-label="${esc(dayLabel(D))}">
+    <div class="row"><div class="grow"><div class="eyebrow">${isTodayDate?'Heute':isT?'Als Nächstes':D.datum&&D.datum<dayKey()?'Vergangen':'Vorschau'} · ${esc(dayLabel(D))} · etwa ${D.minuten} Minuten</div><h2>${esc(D.titel||'Tag '+D.tag)}</h2></div>
       <span class="hcount num">${today.done}/${today.n}</span></div>
     <div class="hbar2" role="img" aria-label="Heute ${today.done} von ${today.n} erledigt"><i style="width:${today.n?today.done/today.n*100:0}%"></i></div>
-    <span class="small" style="font-weight:700">${today.done>=today.n?'Heute ist alles geschafft. Super!':'Heute erledigt: '+today.done+' von '+today.n}</span>
-    ${T.hinweis?`<div class="hint small">${esc(T.hinweis)}</div>`:''}
+    <span class="small" style="font-weight:700">${today.done>=today.n?(isT?'Heute ist alles geschafft. Super!':'Dieser Tag ist geschafft.'):(isT?'Heute':'An diesem Tag')+' erledigt: '+today.done+' von '+today.n}</span>
+    ${D.hinweis?`<div class="hint small">${esc(D.hinweis)}</div>`:''}
     <div class="unit">${today.rows.join('')}</div>
-    ${zettelVerweisHTML(T)}
-    <button class="btn wide big" data-act="glntoday">${today.done>=today.n?'Noch etwas üben':'Heute für den GLN üben'}</button>
+    ${zettelVerweisHTML(D)}
+    ${isT?`<button class="btn wide big" data-act="glntoday">${today.done>=today.n?'Noch etwas üben':'Heute für den GLN üben'}</button>`
+      :`<button class="btn wide big" data-act="glndaygo" data-day="${D.tag}">${today.done>=today.n?'Diesen Tag nochmal üben':'Diesen Tag üben'}</button><button class="btn ghost wide" data-act="gday" data-day="${T.tag}">Zurück zu heute</button>`}
   </section>
 
   <div class="gesamt-head"><h2>Gesamt bis zum GLN</h2><span class="muted small">alles zusammen, über alle Tage</span></div>
@@ -1512,9 +1533,6 @@ function viewGLN(){
     <div class="gstat"><span>GLN-Vokabeln</span><b class="num">${vs.pct} %</b></div>
     ${barHTML(vs)}
     <div class="gstat"><span>Tage erledigt</span><b class="num">${daysDone} von ${GLN.plan.length}</b></div>
-    <div class="days" role="group" aria-label="Tag ansehen" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button data-act="gday" data-day="${p.tag}" aria-pressed="${sel?p.tag===sel.tag:p.tag===T.tag}" class="${dayDone(p)?'done':''}${p.datum===dayKey()?' today':''}">${p.datum?`<span class="wd">${esc(p.wochentag||'')}</span>`:''}${dayDone(p)?ICON.check:(p.datum?new Date(p.datum+'T00:00:00').getDate():p.tag)}</button>`).join('')}</div>
-    ${sel?`<div class="selday"><div class="row"><h3 class="grow">${esc(dayLabel(sel))}${sel.titel?' · '+esc(sel.titel):''}</h3><button class="btn ghost" data-act="gday" data-day="${T.tag}">Schließen</button></div>
-      ${sel.hinweis?`<div class="hint small">${esc(sel.hinweis)}</div>`:''}<div class="unit">${selR.rows.join('')}</div>${zettelVerweisHTML(sel)}</div>`:'<span class="muted small">Tipp auf einen Tag, um seinen Plan anzusehen.</span>'}
   </section>
   ${zettel()?`<button class="lesson zlink" data-tab="zettel"><span class="stk">${ICON.zettel}</span><span><span class="t">Lernzettel der Lehrerin</span><span class="m" style="display:block">${zettel().punkte.filter(p=>punktStand(p).done).length} von ${zettel().punkte.length} Punkten abgehakt</span></span><span class="pct">›</span></button>`:''}
   <details class="panel fold"><summary><span class="grow">Vokabeln für den GLN</span><span class="pct num">${vs.pct}%</span></summary>
@@ -1763,6 +1781,7 @@ document.addEventListener('click',e=>{
   if(a==='fach'){ui.confirmTest=false;ui.tab='home';render();window.scrollTo(0,0);return}
   if(a==='mix') return startMix();
   if(a==='glntoday') return glnToday();
+  if(a==='glndaygo') return glnDayGo(+t.dataset.day);
   if(a==='parents'){if(ui.confirmParents){ui.parents=true;ui.confirmParents=false}else ui.confirmParents=true;render();fillExport();return}
   if(a==='parentsclose'){ui.parents=false;window.scrollTo(0,0);return render()}
   if(a==='test') return startRound([t.dataset.lid],'Abschlusstest: '+LESSONS[t.dataset.lid].lesson.titel,'test');
