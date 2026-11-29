@@ -1424,12 +1424,20 @@ function solutionText(t){
   if(t.typ==='auswahl'||t.typ==='hoeren') return t.optionen[t.loesung];
   return (t.loesung||[])[0]||'';
 }
+function taskWhy(t){
+  const sol=solutionText(t), parts=[];
+  if(t.typ==='hoeren') parts.push(`Gehört: <i lang="fr">${esc(t.vorlesen)}</i>${/^(Was hast du gehört|Was bedeutet)/.test(t.frage||'')?' = '+esc(sol):''}`);
+  if(t.erklaerung) parts.push(esc(t.erklaerung));
+  else if(t.typ==='satzbau') parts.push(`<i lang="fr">${esc(sol.replace(/ ([?.!])$/,'$1'))}</i> = ${esc(t.deutsch||'')}`);
+  else if(t.typ==='uebersetzen'&&t.loesung.length>1) parts.push((t.loesung.length>1?'Beides ist richtig: ':'So sagt man es: ')+t.loesung.map(l=>`<i lang="fr">${esc(l)}</i>`).join(' oder '));
+  else if(t.typ==='luecke'){const m=(t.satz||'').match(/\(([^)]*)\)\s*$/)||(t.satz||'').match(/\(([^)]*)\)/);if(m)parts.push(`<i lang="fr">${esc(sol)}</i> = ${esc(m[1])}`)}
+  return parts.join('<br>');
+}
 function gFeedback(ok,extra,near){
   const t=R.cur, fb=$('#fb');
   fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):near?'Presque !':pick(COMFORT)}</span>${extra||''}
     ${ok?'':`<span>Richtig ist: <b>${esc(solutionText(t))}</b></span>`}
-    ${t.erklaerung&&!ok?`<span class="why"><b>Warum?</b> ${esc(t.erklaerung)}</span>`:''}
-    ${t.typ==='hoeren'?`<span class="small">Gehört hast du: <i lang="fr">${esc(t.vorlesen)}</i></span>`:''}
+    ${(()=>{const w=taskWhy(t);return w?`<span class="why"><b>${ok?'So ist es:':'Warum?'}</b> ${w}</span>`:''})()}
     ${!ok&&!t.retry?'<span class="muted small">Die Aufgabe kommt am Ende nochmal.</span>':''}</div>`;
   const ctl=$('#ctl'), btn=`<button class="btn wide ${ok?'ok':''}" data-act="next">Weiter</button>`;
   if(ctl){ctl.className='controls one';ctl.innerHTML=btn}else fb.insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+btn+'</div>');
@@ -1508,6 +1516,7 @@ document.addEventListener('click',e=>{
     if(S.settings.dir==='mix'&&!isInfo(it.card)){const dk=it.lid+'#'+it.i+':df';
       if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:mcOk('df')?'mc':'flip'}));R.total++}}
     return nextItem()}
+  if((a==='say'||a==='sayt'||a==='listen')&&!window._sndHint){window._sndHint=true;setTimeout(()=>toast('Hörst du nichts? Stummschalter am iPhone aus und lauter stellen.'),400)}
   if(a==='sayt'){e.stopPropagation();if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.dataset.t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.8;speechSynthesis.speak(u)}catch(err){}return}
   if(a==='say'){e.stopPropagation();return speak(R.cur.card.f)}
   if(a==='flip'){
