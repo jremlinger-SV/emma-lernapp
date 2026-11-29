@@ -270,6 +270,8 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .zp{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .zph{display:flex;gap:10px;align-items:center}.zph .grow{flex:1;min-width:0}
 .heft{display:flex;flex-wrap:wrap;gap:8px}
+.sp>summary{cursor:pointer;color:var(--brand-ink);font-weight:700}.sp>div{margin-top:6px}
+.tag.zt{background:var(--brand);color:#fff}
 .hk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hk .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;flex:none}
 .hk.on{border-color:var(--mint);background:var(--mint-soft)}.hk.on .box{background:var(--mint);border-color:var(--mint);color:#fff}.hk .box svg{width:16px;height:16px}
@@ -1271,6 +1273,7 @@ const REGELN={
       {t:'note',x:'Wie bei préférer: Bei stummer Endung wird aus <b>e</b> ein <b class="chg">è</b>.'}],
   bn:[{t:'table',head:['','Singular','Plural'],rows:[['<span class="gm">m</span>','bon','bon<b class="end">s</b>'],['<span class="gf">f</span>','bon<b class="chg">ne</b>','bon<b class="chg">ne</b><b class="end">s</b>'],['<span class="gm">m</span>','nul','nul<b class="end">s</b>'],['<span class="gf">f</span>','nul<b class="chg">le</b>','nul<b class="chg">le</b><b class="end">s</b>']]},
       {t:'table',title:'So benutzt du es',rows:[['être bon / bonne en …','gut sein in …'],['être nul / nulle en …','schlecht sein in …']]},
+      {t:'table',title:'bon oder bien?',head:['','gehört zu','Beispiel'],rows:[['<b class="end">bon</b>','einem Nomen, wird angeglichen','Elle est bon<b class="chg">ne</b> en maths.'],['<b class="end">bien</b>','einem Verb, bleibt immer gleich','Elle explique bien. Ça va bien.']]},
       {t:'note',x:'Aussprache: <i>bon</i> klingt wie „bong“ durch die Nase, das n hörst du kaum. Bei <i>bonne</i> hörst du das n deutlich: „bonn“. <i>nul</i> und <i>nulle</i> klingen gleich. Tipp auf die Wörter zum Anhören: <button class="sayw" data-act="sayt" data-t="bon">bon</button> <button class="sayw" data-act="sayt" data-t="bonne">bonne</button> <button class="sayw" data-act="sayt" data-t="nul">nul</button>'}],
   tp:[{t:'table',head:['vor …','Artikel','Beispiel'],rows:[['männlich','<b class="end">du</b>','du pain'],['weiblich','<b class="end">de la</b>','de la crème'],['Vokal / h','<b class="end">de l\'</b>','de l\'eau'],['Plural','<b class="end">des</b>','des fraises']]},
       {t:'note',x:'Im Deutschen steht meist nichts: <i>Il faut du sucre.</i> = Man braucht Zucker.'},
@@ -1318,7 +1321,7 @@ function blockState(id){return (S.gln.blocks||{})[id]||null}
 function blockTasks(id){
   const b=blockById(id), out=[];
   b.aufgaben.forEach((a,i)=>{
-    if(a.typ==='lesen') (a.fragen||[]).forEach((q,j)=>out.push(Object.assign({},q,{typ:'auswahl',text:a.text,key:id+'#'+cidOf(a,i)+'.'+cidOf(q,j)})));
+    if(a.typ==='lesen') (a.fragen||[]).forEach((q,j)=>out.push(Object.assign({},q,{typ:'auswahl',text:a.text,key:id+'#'+cidOf(a,i)+'.'+cidOf(q,j),ttitel:a.titel})));
     else out.push(Object.assign({},a,{key:id+'#'+cidOf(a,i)}));
   });
   return out;
@@ -1380,6 +1383,7 @@ function zettelChecklistHTML(){
       <div class="zph"><span class="zl${x.done?' ok':''}">${x.done?ICON.check:esc(p.punkt)}</span><span class="grow"><b>${esc(p.titel)}</b><span class="muted small" style="display:block">${esc(p.titel_de)}</span></span><span class="pct num">${x.pct}%</span></div>
       <div class="bar"><i class="s4" style="width:${x.pct}%"></i></div>
       <div class="muted small">In der App: ${[...new Set((p.app||[]).map(a=>{const d=GLN.plan.find(q=>q.datum===a.tag);return (a.art==='block'?(blockById(a.block)||{}).titel:(LESSONS[a.lektion]?LESSONS[a.lektion].lesson.titel:a.titel))+(d?' ('+(d.wochentag||'')+')':'')}))].map(esc).join(' · ')}</div>
+      ${(Z.seitenpruefung||[]).some(x=>x.punkt===p.punkt)?`<details class="sp"><summary class="small">Welche Heftseite übt die App wo?</summary>${Z.seitenpruefung.filter(x=>x.punkt===p.punkt).map(x=>`<div class="small"><b>${esc(x.seite)}</b>: ${esc(String(x.app).replace(/\b(wf|tp|qt|pv|pa|bn|ach|dit|lv|mix|au|ec)\b/g,id=>'„'+((blockById(id)||{}).titel||id)+'“'))}</div>`).join('')}</details>`:''}
       <div class="heft">${(p.seiten||[]).map(sei=>{const k=p.punkt+'|'+sei,on=heftOn(k);return `<button class="hk${on?' on':''}" data-act="heft" data-k="${esc(k)}" aria-pressed="${on}"><span class="box">${on?ICON.check:''}</span>${esc(sei)}</button>`}).join('')}</div>
     </div>`).join('')}
     <p class="muted small" style="margin:0">Heftseiten abhaken, wenn die Übung im Carnet oder Grammatikheft gemacht ist.${(Z.extras_nicht_auf_dem_zettel||[]).length?' Nicht auf dem Zettel (freiwillig): '+Z.extras_nicht_auf_dem_zettel.map(e=>esc((blockById(e.block)||{}).titel||e.block)).join(', ')+'.':''}</p>
@@ -1427,8 +1431,8 @@ function viewGLN(){
     <button class="btn wide" data-act="glnvok">GLN-Vokabeln üben</button>
   </details>
   <details class="panel fold"><summary><span class="grow">Alle Übungen</span><span class="pct num">${greenN}/${coreN} grün</span></summary>
-    <p class="muted small" style="margin:0">Eine Übung wird grün, sobald du sie mit mindestens 85 % schaffst.</p>
-    <div class="unit">${glnBlocks().map(blockRow).join('')}</div>
+    <p class="muted small" style="margin:0">Sortiert wie der Lernzettel (A bis H). Eine Übung wird grün, sobald du sie mit mindestens 85 % schaffst.</p>
+    <div class="unit">${glnBlocks().slice().sort((x,y)=>blockSortKey(x).localeCompare(blockSortKey(y))).map(blockRow).join('')}</div>
   </details>
   <details class="panel fold"><summary><span class="grow">GLN-Datum ändern</span></summary>
     <label for="glndate" class="eyebrow">Wann schreibst du den GLN?</label>
@@ -1442,10 +1446,14 @@ function themaIcon(t){
     'Hören':ICON.speak, Test:ICON.target};
   return I[t]||(t==='Vokabeln'?'Aa':ICON.star);
 }
+function blockZettel(id){const Z=zettel();if(!Z)return [];const out=[];Z.punkte.forEach(p=>(p.app||[]).forEach(a=>{if(a.art==='block'&&a.block===id)out.push({punkt:p.punkt,titel:p.titel,titel_de:p.titel_de,deckt:a.deckt||(p.seiten||[]).join(', ')})}));
+  if(!out.length&&Z.generalprobe&&Z.generalprobe.block===id)out.push({punkt:'Probe',titel:'Generalprobe',titel_de:'Generalprobe über '+Z.generalprobe.deckt.join(', '),deckt:'wie Fais le point, Carnet S. 84'});return out}
+function blockLetters(id){const z=blockZettel(id);return z.length&&z[0].punkt!=='Probe'?[...new Set(z.map(x=>x.punkt))].join(', '):''}
+function blockSortKey(b){const l=blockLetters(b.id);return l?l.split(', ').slice(-1)[0]:(blockZettel(b.id).length?'Y':'Z')}
 function blockRow(b){
   const pct=blockPct(b.id), tried=blockTried(b.id), n=blockTasks(b.id).length, g=pct>=85;
   return `<button class="lesson" data-act="block" data-bid="${b.id}"><span class="stk${g?' got green':''}" aria-label="${g?'geschafft':esc(b.thema||'')}">${g?ICON.check:themaIcon(b.thema)}</span>
-    <span style="min-width:0"><span class="t"><span class="tag ${b.thema==='Test'?'Module':''}">${esc(b.thema||'')}</span>${esc(b.titel)}</span>
+    <span style="min-width:0"><span class="t">${blockLetters(b.id)?`<span class="tag zt">Zettel ${esc(blockLetters(b.id))}</span>`:`<span class="tag ${b.thema==='Test'?'Module':''}">${esc(b.thema||'')}</span>`}${esc(b.titel)}</span>
     <span class="m" style="display:block">${tried} von ${n} Aufgaben gemacht</span>
     <div class="bar"><i class="${g?'s4':'s2'}" style="width:${pct}%"></i></div></span>
     <span class="pct">${pct}%</span></button>`;
@@ -1460,6 +1468,7 @@ function openBlock(id){
     <div class="list">${b.regel?`<div class="merk"><div class="eyebrow">Merkregel</div>${regelHTML(b)}</div>`:''}
       ${b.hinweis?`<div class="hint small" style="margin-top:12px">${esc(b.hinweis)}</div>`:''}
       <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
+      ${blockZettel(id).length?`<div class="zettelref" style="margin-top:14px"><div class="eyebrow">Auf dem Lernzettel</div>${blockZettel(id).map(z=>`<div class="zr"><span class="zl">${esc(z.punkt==='Probe'?'★':z.punkt)}</span><span><b>${esc(z.titel)}</b><span class="muted small" style="display:block">${esc(z.titel_de)}</span><span class="small" style="display:block;margin-top:2px">Übt: ${esc(z.deckt)}</span></span></div>`).join('')}</div>`:''}
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
 }
@@ -1483,7 +1492,7 @@ function nextTask(){
   let body='';
   const B=blockById(R.bid);
   const peek=B&&B.regel?`<details class="lesetext regelpeek"><summary>Merkregel ansehen</summary>${regelHTML(B)}</details>`:'';
-  const textBox=t.text?`<details class="lesetext" open><summary>Text</summary><p>${esc(t.text)}</p></details>`:'';
+  const textBox=t.text?`<details class="lesetext" open><summary>${esc(t.ttitel?t.ttitel.replace(/\s*\(wie .*\)$/,''):'Text')}</summary><p>${esc(t.text)}</p></details>`:'';
   if(t.typ==='hoeren'){
     const order=shuffle(t.optionen.map((o,i)=>i));
     body=`<div class="task"><div class="eyebrow">Hör genau hin</div>
