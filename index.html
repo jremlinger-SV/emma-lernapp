@@ -294,6 +294,8 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .gw.on{background:var(--sun-soft);border-bottom-color:var(--sun)}
 .glosspop{display:inline-block;margin:0 4px;padding:2px 8px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;vertical-align:middle;animation:pop .2s}
 .gwhint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}
+button.wp{font:inherit;border:0;text-align:left;cursor:pointer;width:100%}
+button.wp:active{transform:scale(.98)}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -951,8 +953,8 @@ function viewHome(){
     ${barHTML(ls)}
     <div class="legend"><span class="l4">${ls.sicher} sicher</span><span class="l2">${ls.lern} am Lernen</span><span class="l0">${ls.neu} neu</span></div>
   </section>`}
-  ${GM?`<section class="panel ipadonly" aria-label="Plan bis zum GLN"><div class="row"><h3 class="grow">Plan bis zum GLN</h3><span class="muted small">Tippe auf den roten Button oben</span></div>
-    <div class="wplan">${GLN.plan.map(p=>`<div class="wp${p.datum===dayKey()?' today':''}${dayDone(p)?' done':''}"><b>${esc(dayLabel(p))}</b><span>${esc(p.titel||'')}</span>${dayDone(p)?`<i>${ICON.check}</i>`:''}</div>`).join('')}</div></section>`:''}
+  ${GM?`<section class="panel ipadonly" aria-label="Plan bis zum GLN"><div class="row"><h3 class="grow">Plan bis zum GLN</h3><span class="muted small">Tippe auf einen Tag</span></div>
+    <div class="wplan" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button class="wp${p.datum===dayKey()?' today':''}${dayDone(p)?' done':''}" data-act="gdaytab" data-day="${p.tag}"><b>${esc(dayLabel(p))}</b><span>${esc(p.titel||'')}</span>${dayDone(p)?`<i>${ICON.check}</i>`:''}</button>`).join('')}</div></section>`:''}
   <section class="panel" aria-label="Diese Woche">
     <div class="row"><h3 class="grow">Diese Woche</h3><span class="muted small">Ziel geschafft = gelber Punkt</span></div>
     <div class="week">${days.map(d=>`<div class="d"><div class="dot${S.met[d.k]?' met':''}${d.today?' today':''}">${ICON.check}</div>${d.w}</div>`).join('')}</div>
@@ -1859,6 +1861,7 @@ document.addEventListener('click',e=>{
   if(a==='again'){if(R.mode==='gln'){const b=R.bid;R=null;return startGLN(b)}const l=R.lids,tt=R.test?LESSONS[R.lids[0]].lesson.titel:R.title;R=null;return startRound(l,tt)}
   if(a==='glnvok') return startRound(GLN_LIDS,'GLN-Vokabeln');
   if(a==='gday'){ui.glnDay=+t.dataset.day;return render()}
+  if(a==='gdaytab'){ui.glnDay=+t.dataset.day;ui.tab='gln';render();window.scrollTo(0,0);return}
   if(a==='block') return openBlock(t.dataset.bid);
   if(a==='gstart') return startGLN(t.dataset.bid);
   if(a==='gopt'){if(R.answered)return;const i=+t.dataset.i,ok=i===R.cur.loesung;document.querySelectorAll('#opts button').forEach(b=>{if(+b.dataset.i===R.cur.loesung)b.classList.add('right');else if(b===t)b.classList.add('wrong')});gAnswered(ok?1:0);gFeedback(ok);return}
