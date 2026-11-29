@@ -1255,6 +1255,16 @@ function checkTyped(){
                 res.kind==='article' ? `<span>Das Wort stimmt, aber der Artikel fehlt.</span>` : '');
   feedback(res.ok,extra,!!close1||res.kind==='article');
 }
+/* Weiter-Button sagt genau, was als Nächstes kommt (Jens: "Noch eine Runde" war unklar) */
+function nextVokLabel(lids){
+  const r=buildRound(lids); if(r.extra) return 'Alles nochmal üben';
+  const w=x=>x.lid+'#'+x.cid, nset=new Set(r.items.filter(x=>x.type==='intro').map(w)), neu=nset.size, wdh=new Set(r.items.filter(x=>!nset.has(w(x))).map(w)).size;
+  return neu&&wdh?`Weiter: ${wdh} festigen + ${neu} neue`:neu?`Weiter: ${neu} neue Wörter`:`Weiter: ${wdh} Wörter festigen`;
+}
+function nextGlnLabel(id){
+  const all=blockTasks(id), T=S.gln.tasks||{}, neu=all.filter(t=>!(t.key in T)).length, f=all.filter(t=>(t.key in T)&&T[t.key]<1).length;
+  return neu?`Weiter: ${Math.min(10,neu)} neue Aufgaben`:f?`Fehler nochmal üben (${Math.min(10,f)})`:'Alles nochmal mischen';
+}
 function showResult(){
   const keys=Object.keys(R.first), right=keys.filter(k=>R.first[k]).length, n=keys.length;
   const acc=n?right/n:0, stars=acc>=.9?3:acc>=.7?2:1;
@@ -1286,7 +1296,7 @@ function showResult(){
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
     ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter lernst du jetzt':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
-    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${R.test?'Jetzt üben':'Noch eine Runde'}</button></div>
+    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${R.test?'Jetzt üben':nextVokLabel(R.lids)}</button></div>
   </div>`;
   if(newCards.length||newStk.length||R.goalJustMet) confetti(newCards.length?260:120);
 }
@@ -1701,7 +1711,7 @@ function showGlnResult(){
     ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
     ${recapG?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">Das merkst du dir</div>${recapG}</div>`:''}
-    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">Nächste Runde</button></div>
+    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${nextGlnLabel(R.bid)}</button></div>
   </div>`;
   if((green&&!wasGreen)||R.goalJustMet) confetti(140);
 }
