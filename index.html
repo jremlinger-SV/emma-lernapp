@@ -413,6 +413,9 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 .fach.aktiv{grid-column:1 / -1;min-height:170px;box-shadow:0 0 0 3px var(--brand),var(--shadow)}
 .fach.aktiv .fl{width:72px;height:72px;border-radius:20px}
 .fach.aktiv .fn{font-size:26px}
+.fach.link{grid-column:1 / -1;min-height:0;flex-direction:row;align-items:center;gap:14px;text-decoration:none;color:inherit;box-shadow:0 0 0 3px #14a983,var(--shadow)}
+.fach.link .fn{margin-top:0}
+.fach.link .fl{font-size:30px}
 .fach.bald{opacity:.6}
 .fach.bald .fl{filter:grayscale(.6)}
 .back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;font-weight:800;font-size:15px;color:var(--brand);padding:6px 10px 6px 4px;margin-bottom:-8px}
@@ -876,6 +879,7 @@ function render(){
 // Weitere Fächer bekommen später eigene Daten und einen eigenen Speicher (eigener localStorage-Schlüssel).
 const FAECHER=[
   {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0 33%,#ffffff 33% 66%,#e0362c 66%)',aktiv:true},
+  {id:'mathe',name:'Mathe',kurz:'÷',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung'},
   {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)'},
   {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
 ];
@@ -891,7 +895,11 @@ function viewFaecher(){
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben'}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
-    </button>`:`
+    </button>`:f.link?`
+    <a class="fach link" href="${f.link}${TEST?'?test=1':''}">
+      <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
+      <span><span class="fn" style="display:block">${esc(f.name)}</span><span class="fs">${esc(f.sub)}${matheHeute()}</span></span>
+    </a>`:`
     <div class="fach bald" aria-disabled="true">
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span class="fn">${esc(f.name)}</span>
@@ -900,6 +908,7 @@ function viewFaecher(){
   <p class="muted small" style="margin:0">Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
   ${TEST?'':`<button class="testlink${ui.confirmTest?' armed':''}" data-act="testmode">${ui.confirmTest?'Testmodus starten? Emmas Stand bleibt unberührt. Nochmal tippen':'Testmodus für Eltern'}</button>`}`;
 }
+function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
 function glnTodayPlan(){
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], steps=[];

@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mathe · Emmas LernApp</title>
+<meta name="theme-color" content="#14a983">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LernApp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Mathe-Bereich: eigene Seite neben index.html, gleicher Look, eigener Lernstand (Fach "mathe"). */
+:root{
+  --bg:#edf2fb; --surface:#ffffff; --ink:#1b2550; --muted:#5b668e; --line:#d5ddef;
+  --brand:#14a983; --brand-ink:#ffffff; --blue:#2f5bea; --sun:#ffc23d; --mint:#14a983; --tomato:#e5463b;
+  --mint-ink:#0b7a5e; --tomato-ink:#c0281e; --gold:#e8a300; --lila:#8a3ad6;
+  --soft:#e2e9f8; --mint-soft:#dbf5ec; --tomato-soft:#fde3e0; --sun-soft:#fff2cf; --blue-soft:#e3eaff;
+  --shadow:0 1px 2px rgba(27,37,80,.08),0 8px 24px rgba(27,37,80,.10);
+  --f-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
+  --brand:#3dd6a9; --brand-ink:#0f1430; --blue:#7c9aff; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
+  --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --gold:#ffcc4d; --lila:#c99bff;
+  --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e; --blue-soft:#232c5a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
+  --brand:#3dd6a9; --brand-ink:#0f1430; --blue:#7c9aff; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
+  --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --gold:#ffcc4d; --lila:#c99bff;
+  --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e; --blue-soft:#232c5a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;line-height:1.15;text-wrap:balance}
+p{margin:0}
+.app{max-width:760px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.view{display:flex;flex-direction:column;gap:16px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--muted);padding:8px 0;font-size:15px;align-self:flex-start;text-decoration:none}
+.hello{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hello h1{font-size:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);font-weight:800;font-size:14px;box-shadow:var(--shadow);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:16px;font-weight:800;font-size:17px;background:var(--brand);color:var(--brand-ink);box-shadow:0 3px 0 rgba(0,0,0,.18);transition:transform .08s;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.btn.sun{background:var(--sun);color:#1b2550}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn.wide{width:100%}
+.btn.sm{min-height:40px;font-size:15px;padding:0 14px;border-radius:12px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.panel{background:var(--surface);border-radius:20px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{font-size:18px}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint);border-radius:99px}
+.bar.y i{background:var(--sun)}
+
+/* Brüche */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-variant-numeric:tabular-nums}
+.fr>span{padding:0 .18em;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding-bottom:1px}
+.mx{font-variant-numeric:tabular-nums}
+.big{font-family:var(--f-display);font-size:30px;font-weight:600;line-height:1.3}
+.big .fr>span{font-size:.85em}
+
+/* Ziel */
+.goal{background:var(--brand);color:var(--brand-ink);border-radius:24px;padding:20px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ring{width:96px;height:96px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-display);line-height:1}
+.ring .lbl b{font-size:28px} .ring .lbl span{font-size:12px;opacity:.85;margin-top:4px}
+.goal h2{font-size:22px} .goal p{margin:4px 0 12px;opacity:.92;font-size:15px}
+
+/* Module */
+.mods{display:grid;gap:12px}
+@media (min-width:740px){.mods{grid-template-columns:1fr 1fr}}
+.mod{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:var(--surface);border-radius:20px;padding:14px;box-shadow:var(--shadow);text-align:left;width:100%}
+.mod .nr{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:24px;color:#fff}
+.mod .t{font-weight:800;font-size:17px;line-height:1.2}
+.mod .m{font-size:14px;color:var(--muted);font-weight:700;margin:2px 0 8px}
+.mod .due{font-size:12px;font-weight:800;color:var(--tomato-ink)}
+.trophy{font-size:18px}
+.merksatz{border-radius:18px;padding:16px;background:var(--sun-soft);border-left:6px solid var(--sun);font-weight:800;font-size:18px;line-height:1.4}
+.merksatz small{display:block;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tipp{font-size:15px;line-height:1.5;padding-left:18px;margin:0}
+.tipp li{margin:4px 0}
+details.ex{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+details.ex summary{list-style:none;padding:16px;font-family:var(--f-display);font-weight:600;font-size:19px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+details.ex summary::-webkit-details-marker{display:none}
+details.ex summary::after{content:"▾";font-size:18px;color:var(--muted);transition:transform .15s}
+details.ex[open] summary::after{transform:rotate(180deg)}
+details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:16px}
+.ex h4{margin:6px 0 0;font-size:15px;font-weight:800;color:var(--mint-ink)}
+.calc{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:18px;line-height:1.9;overflow-x:auto}
+.fbar{width:100%;max-width:300px;height:auto;display:block}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bars .lb{display:flex;align-items:center;gap:10px;font-size:18px}
+.bars .lb>span:first-child{min-width:44px}
+.st{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:12px;box-shadow:var(--shadow);width:100%;text-align:left}
+.st .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
+.st .t{font-weight:800;font-size:16px;line-height:1.2}
+.st .m{font-size:13px;color:var(--muted);font-weight:700;margin:2px 0 6px}
+.st .go{font-weight:800;color:var(--brand)}
+.st.test{background:var(--sun-soft)}
+.st.green .ic{background:var(--mint-soft)}
+.sync{font-size:12px;color:var(--muted);text-align:center;font-weight:700}
+.vorlesen{align-self:flex-start}
+
+/* Üben */
+.play{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.play .wrap{max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;min-height:100%}
+.top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}
+.x{width:44px;height:44px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);font-size:22px;font-weight:800;display:grid;place-items:center}
+.top .cnt{font-weight:800;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border-radius:24px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px}
+.card .kind{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card .q{font-size:20px;font-weight:700;line-height:1.55}
+.card .q.calc-q{font-family:var(--f-display);font-size:32px;font-weight:600;line-height:1.4;text-align:center}
+.card .q.calc-q .fr>span{font-size:.82em}
+.gap{display:inline-block;min-width:3.2em;border-bottom:3px dashed var(--brand);margin:0 .2em;text-align:center;color:var(--brand)}
+.hint{font-size:14px;color:var(--muted);font-weight:700}
+.ans{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.ans .unit{font-weight:800;font-size:18px;color:var(--muted)}
+.ans .eq{font-family:var(--f-display);font-size:30px}
+.fin{display:flex;align-items:center;gap:8px}
+.fz{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fz i{display:block;width:84px;height:3px;background:var(--ink);border-radius:2px}
+.fin input,.ans input.int,.ans input.word{font:700 26px var(--f-display);text-align:center;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:6px 4px;width:84px;height:54px}
+.fin input.w{width:70px;height:64px;font-size:30px}
+.fin .wl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ans input.word{width:min(100%,300px);font-size:22px;font-family:var(--f-body)}
+.ans input.ok{border-color:var(--mint);background:var(--mint-soft)}
+.ans input.bad{border-color:var(--tomato);background:var(--tomato-soft)}
+.opts{display:grid;gap:10px}
+@media (min-width:740px){.opts.two{grid-template-columns:1fr 1fr}}
+.opt{background:var(--surface);border-radius:16px;padding:14px 16px;font-weight:800;font-size:18px;box-shadow:0 0 0 2px var(--line) inset;text-align:left;min-height:56px}
+.opt.ok{background:var(--mint-soft);box-shadow:0 0 0 3px var(--mint) inset}
+.opt.bad{background:var(--tomato-soft);box-shadow:0 0 0 3px var(--tomato) inset}
+.opt[disabled]{cursor:default}
+.chipsrow{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:8px;border-radius:14px}
+.chipsrow.line{background:var(--soft)}
+.ch{background:var(--surface);border-radius:12px;padding:10px 12px;font-weight:800;font-size:16px;box-shadow:0 0 0 2px var(--line) inset,0 2px 0 rgba(0,0,0,.08)}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:700;padding:10px 12px;border-radius:14px;background:var(--soft)}
+.step.done{background:var(--mint-soft)} .step.fail{background:var(--tomato-soft)}
+.step .sv{font-family:var(--f-display);font-size:22px}
+.step .ans{justify-content:flex-start}
+.fb{border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:16px}
+.fb.ok{background:var(--mint-soft)} .fb.no{background:var(--tomato-soft)} .fb.near{background:var(--sun-soft)}
+.fb .h{font-family:var(--f-display);font-size:22px;font-weight:600}
+.fb .why{display:flex;flex-direction:column;gap:4px;line-height:1.8}
+.fb .why div{font-size:17px}
+.linkbtn{font-weight:800;color:var(--blue);align-self:flex-start;padding:4px 0}
+.result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:12px}
+.result h2{font-size:30px}
+.figur{width:150px;height:150px}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.testbar{position:sticky;top:0;z-index:30;background:#ff8a00;color:#1b2550;font-weight:800;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div class="testbar" id="testbar" hidden><span>Testmodus · Emmas Stand bleibt unberührt</span><a class="btn sm ghost" href="index.html">Beenden</a></div>
+<main class="app" id="app"></main>
+<div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+'use strict';
+/* =========================================================
+   Mathe · Bruchrechnung (Klasse 6)
+   Quelle: Merkblatt + Arbeitsblatt Bruchrechnung (von Jens, 29.11.2026)
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const red=([n,d])=>{const g=gcd(n,d)||1;return [n/g,d/g]};
+const DAY=86400000;
+const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- Brüche als HTML ---------- */
+const F=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const M=(w,n,d)=>(w?`<span class="mx">${w}</span>`:'')+(n?F(n,d):(w?'':'0'));
+function V(f){const [n,d]=red(f);if(d===1)return String(n);const w=Math.floor(n/d);return M(w,n%d,d)}
+// Operand: {w,n,d}; n=0 -> ganze Zahl w
+const O=(w,n,d)=>({w,n:n||0,d:d||1});
+const imp=o=>o.n?[o.w*o.d+o.n,o.d]:[o.w,1];
+const dO=o=>o.n?M(o.w,o.n,o.d):String(o.w);
+const isMixed=o=>o.n&&o.w>0;
+// {2/5} {1 1/2} im Text -> Bruch
+const fx=t=>String(t).replace(/\{(\d+) (\d+)\/(\d+)\}/g,(_,w,n,d)=>M(+w,+n,+d)).replace(/\{(\d+)\/(\d+)\}/g,(_,n,d)=>F(n,d));
+const add=(a,b)=>red([a[0]*b[1]+b[0]*a[1],a[1]*b[1]]);
+const sub=(a,b)=>red([a[0]*b[1]-b[0]*a[1],a[1]*b[1]]);
+const mul=(a,b)=>red([a[0]*b[0],a[1]*b[1]]);
+const dvd=(a,b)=>red([a[0]*b[1],a[1]*b[0]]);
+const less=(a,b)=>a[0]*b[1]<b[0]*a[1];
+function properFrac(maxD,minD=2){const d=ri(minD,maxD);return [ri(1,d-1),d]}
+function properRed(maxD,minD=2){for(;;){const f=properFrac(maxD,minD);if(gcd(f[0],f[1])===1)return f}}
+const BAR=(n,d,col)=>{const W=260,H=28,w=W/d;let s=`<svg class="fbar" viewBox="0 0 ${W+2} ${H+2}" role="img" aria-label="${n} von ${d} Teilen">`;for(let i=0;i<d;i++)s+=`<rect x="${(1+i*w).toFixed(2)}" y="1" width="${w.toFixed(2)}" height="${H}" style="fill:${i<n?col||'var(--brand)':'var(--surface)'};stroke:var(--ink)" stroke-width="1.3"/>`;return s+'</svg>'};
+const BARS=rows=>`<div class="bars">${rows.map(([n,d,c])=>`<div class="lb"><span>${F(n,d)}</span>${BAR(n,d,c)}</div>`).join('')}</div>`;
+
+/* ---------- Rechenwege (Erklärungen) ---------- */
+// vom rohen Ergebnis n/d zum Endergebnis: kürzen, dann ggf. gemischte Zahl
+function finishLines(n,d){
+  const L=[];const g=gcd(n,d);
+  if(g>1){L.push(`Kürzen mit ${g}: ${F(n,d)} = ${d/g===1?n/g:F(n/g,d/g)}`);n/=g;d/=g}
+  if(d>1&&n>d){const w=Math.floor(n/d),r=n%d;L.push(`In eine gemischte Zahl umwandeln: ${n} : ${d} = ${w} Rest ${r}, also ${F(n,d)} = ${M(w,r,d)}`)}
+  return L;
+}
+function toImpLines(ops){return ops.filter(isMixed).map(o=>`Gemischte Zahl in unechten Bruch: ${dO(o)} = ${F(o.w*o.d+o.n,o.d)} <span class="muted">(${o.w} · ${o.d} + ${o.n} = ${o.w*o.d+o.n})</span>`)}
+function explAdd(ops,sg){ // ops: Operanden, sg: ['+','−',…] zwischen ihnen
+  const L=toImpLines(ops);const fr=ops.map(imp);
+  const hn=fr.reduce((a,f)=>lcm(a,f[1]),1);
+  if(fr.every(f=>f[1]===hn))L.push(`Die Nenner sind schon gleich: ${hn}. Der Nenner bleibt.`);
+  else{
+    {const ns=fr.map(f=>f[1]).filter((v,i,a)=>a.indexOf(v)===i&&v>1);L.push(`Hauptnenner suchen: Die kleinste Zahl, in die ${ns.slice(0,-1).join(', ')} und ${ns[ns.length-1]} passen, ist <b>${hn}</b>.`)}
+    fr.forEach(f=>{if(f[1]!==hn){const k=hn/f[1];L.push(`Erweitern mit ${k}: ${f[1]===1?f[0]:F(f[0],f[1])} = ${F(f[0]*k,hn)}`)}});
+  }
+  const zs=fr.map(f=>f[0]*hn/f[1]);let tot=zs[0];for(let i=1;i<zs.length;i++)tot=sg[i-1]==='+'?tot+zs[i]:tot-zs[i];
+  L.push(`Nur die Zähler rechnen: ${zs.map((z,i)=>(i?' '+sg[i-1]+' ':'')+z).join('')} = ${tot}, also ${F(tot,hn)}`);
+  return L.concat(finishLines(tot,hn));
+}
+function explMul(a,b,pre){ // a,b unechte Brüche [n,d]
+  const L=pre||[];const p=a[0]*b[0],q=a[1]*b[1];
+  const sa=x=>x[1]===1?String(x[0]):F(x[0],x[1]);
+  L.push(`Zähler mal Zähler, Nenner mal Nenner: ${sa(a)} · ${sa(b)} = ${F(a[0]+' · '+b[0],a[1]+' · '+b[1])} = ${F(p,q)}`);
+  const g1=gcd(a[0],b[1]),g2=gcd(b[0],a[1]);
+  if((g1>1&&b[1]>1)||(g2>1&&a[1]>1)){const t=[];if(g1>1&&b[1]>1)t.push(`${a[0]} und ${b[1]} durch ${g1}`);if(g2>1&&a[1]>1)t.push(`${b[0]} und ${a[1]} durch ${g2}`);
+    L.push(`<span class="muted">Tipp: Schneller geht's mit Kürzen über Kreuz (${t.join(', ')}).</span>`)}
+  return L.concat(finishLines(p,q));
+}
+function explDiv(ops){
+  const L=toImpLines(ops);const a=imp(ops[0]),b=imp(ops[1]);
+  const sa=x=>x[1]===1?String(x[0]):F(x[0],x[1]);
+  L.push(`Kehrwert vom zweiten Bruch: ${sa(b)} wird zu ${sa([b[1],b[0]])}`);
+  L.push(`Geteilt wird zu mal: ${sa(a)} : ${sa(b)} = ${sa(a)} · ${sa([b[1],b[0]])}`);
+  return explMul(a,[b[1],b[0]],L);
+}
+
+/* ---------- Module (je ein Merksatz) ---------- */
+const MODS=[
+ {id:'er',nr:'1',titel:'Brüche erweitern',farbe:'#2f5bea',kurz:'Zähler und Nenner mal dieselbe Zahl',
+  merksatz:'Man erweitert einen Bruch, indem man Zähler und Nenner mit derselben Zahl (ungleich 0) multipliziert. Der Wert des Bruchs bleibt dabei gleich.',
+  punkte:['Erweitern braucht man vor allem, um Brüche vor dem Addieren oder Subtrahieren gleichnamig zu machen.'],
+  st:['text','schritt','rechnen']},
+ {id:'kz',nr:'2',titel:'Brüche kürzen',farbe:'#8a3ad6',kurz:'Zähler und Nenner durch dieselbe Zahl',
+  merksatz:'Man kürzt einen Bruch, indem man Zähler und Nenner durch dieselbe Zahl (ungleich 0) dividiert. Der Wert des Bruchs bleibt dabei gleich.',
+  punkte:['Endergebnisse sollten immer vollständig gekürzt angegeben werden (bis Zähler und Nenner keinen gemeinsamen Teiler außer 1 mehr haben).'],
+  st:['text','schritt','rechnen']},
+ {id:'as',nr:'3',titel:'Addieren und Subtrahieren',farbe:'#e8890c',kurz:'Erst gleichnamig, dann nur die Zähler',
+  merksatz:'Zuerst gleichnamig machen, dann nur die Zähler addieren oder subtrahieren – der Nenner bleibt gleich.',
+  punkte:['Schritt 1: Brüche durch Erweitern oder Kürzen auf denselben Nenner (Hauptnenner) bringen.','Schritt 2: Die Zähler zusammenrechnen, den gemeinsamen Nenner einfach beibehalten.'],
+  st:['text','schritt','rechnen','sach']},
+ {id:'mu',nr:'4',titel:'Brüche multiplizieren',farbe:'#e5463b',kurz:'Zähler mal Zähler, Nenner mal Nenner',
+  merksatz:'Zähler mal Zähler und Nenner mal Nenner.',
+  punkte:['Du musst die Brüche nicht auf einen gemeinsamen Nenner bringen.','Tipp: Kürze am besten schon vor dem Ausrechnen über Kreuz, um kleine Zahlen zu behalten.'],
+  st:['text','schritt','rechnen','sach']},
+ {id:'dv',nr:'5',titel:'Brüche dividieren',farbe:'#14a983',kurz:'Mal den Kehrwert',
+  merksatz:'Man dividiert durch einen Bruch, indem man mit seinem Kehrwert multipliziert.',
+  punkte:['Beim Kehrwert werden Zähler und Nenner des zweiten Bruchs miteinander vertauscht.','Danach rechnest du ganz normal wie bei der Multiplikation (Zähler mal Zähler, Nenner mal Nenner).'],
+  st:['text','schritt','rechnen','sach']},
+ {id:'gm',nr:'★',titel:'Gemischte Zahlen',farbe:'#b07a4f',kurz:'Tipp vom Merkblatt',
+  merksatz:'Wandle gemischte Zahlen vor dem Multiplizieren und Dividieren immer erst in unechte Brüche um.',
+  punkte:['Beispiel: 1½ wird zu 3/2.','Unechte Brüche im Ergebnis schreibst du wieder als gemischte Zahl.'],
+  st:['text','schritt','rechnen']}
+];
+const MOD=Object.fromEntries(MODS.map(m=>[m.id,m]));
+const STN={text:{t:'Merksatz üben',ic:'💬',m:'Lückensätze, richtig oder falsch, Fehler finden'},
+  schritt:{t:'Schritt für Schritt',ic:'🪜',m:'Jeden Rechenschritt einzeln'},
+  rechnen:{t:'Rechnen',ic:'✏️',m:'Wird von Stufe 1 bis 3 schwerer'},
+  sach:{t:'Sachaufgaben',ic:'🍰',m:'Rechnen im Alltag'}};
+
+/* ---------- Erklärungen je Merksatz ---------- */
+const EXPL={
+ er:()=>`
+  <h4>So kannst du es dir vorstellen</h4>
+  <p>Eine Pizza ist in 5 Stücke geteilt, du hast 2 davon: ${F(2,5)}. Schneidest du jedes Stück in 3 kleinere, hat die Pizza 15 Stücke und du hast 6 davon: ${F(6,15)}. Es ist <b>genau gleich viel Pizza</b>, nur kleiner geschnitten.</p>
+  ${BARS([[2,5],[6,15]])}
+  <h4>Beispiel aus dem Merkblatt (erweitern mit 3)</h4>
+  <div class="calc">${F(2,5)} = ${F('2 · 3','5 · 3')} = ${F(6,15)}</div>
+  <h4>Auf einen bestimmten Nenner erweitern</h4>
+  <p>${F(3,4)} = ${F('?',20)}: Rechne zuerst <b>20 : 4 = 5</b>. Mit 5 erweitern: 3 · 5 = 15, also ${F(15,20)}.</p>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Nur den Nenner malnehmen: ${F(3,4)} = ${F(3,8)} ist falsch. <b>Immer beide!</b></li>
+  <li>Plus statt mal: ${F('2 + 3','5 + 3')} = ${F(5,8)} ist <b>nicht</b> gleich ${F(2,5)}.</li>
+  <li>Mit 0 erweitern geht nicht, dann stünde 0 im Nenner.</li></ul>`,
+ kz:()=>`
+  <h4>So kannst du es dir vorstellen</h4>
+  <p>Kürzen ist das Gegenteil von Erweitern: Kleine Stücke werden zu größeren zusammengelegt. ${F(12,16)} und ${F(3,4)} sind gleich viel.</p>
+  ${BARS([[12,16],[3,4]])}
+  <h4>Beispiel aus dem Merkblatt (kürzen mit 4)</h4>
+  <div class="calc">${F(12,16)} = ${F('12 : 4','16 : 4')} = ${F(3,4)}</div>
+  <h4>Womit kann ich kürzen?</h4>
+  <ul class="tipp"><li>Beide Zahlen gerade → durch <b>2</b>.</li>
+  <li>Quersumme von beiden durch 3 teilbar → durch <b>3</b>.</li>
+  <li>Beide enden auf 0 oder 5 → durch <b>5</b>.</li>
+  <li>Am schnellsten: mit der <b>größten</b> Zahl, die in beide passt (größter gemeinsamer Teiler). Sonst einfach mehrmals kürzen.</li></ul>
+  <div class="calc">${F(18,24)} → 18 und 24 sind gerade: ${F(9,12)} → beide durch 3: ${F(3,4)}<br>oder gleich durch 6: ${F(18,24)} = ${F(3,4)}</div>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Nur den Zähler teilen: ${F(12,16)} = ${F(6,16)} ist falsch.</li>
+  <li>Aufhören, bevor es fertig ist: ${F(9,12)} geht noch weiter.</li>
+  <li>Beim Kürzen wird der Bruch nicht kleiner, nur die Zahlen werden kleiner.</li></ul>`,
+ as:()=>`
+  <h4>Warum gleichnamig?</h4>
+  <p>Man kann nur gleich große Stücke zusammenzählen. Ein Viertel und ein Halbes: Ein Halbes sind 2 Viertel. Also 1 Viertel + 2 Viertel = 3 Viertel.</p>
+  ${BARS([[1,4],[2,4,'var(--sun)'],[3,4]])}
+  <div class="calc">${F(1,4)} + ${F(1,2)} = ${F(1,4)} + ${F(2,4)} = ${F('1 + 2',4)} = ${F(3,4)}</div>
+  <h4>Hauptnenner finden</h4>
+  <p>Geh die Vielfachen vom <b>größeren</b> Nenner durch, bis der kleinere hineinpasst. Bei ${F(3,4)} + ${F(5,6)}: 6, <b>12</b> → 12 : 4 = 3 passt. Hauptnenner 12.</p>
+  <div class="calc">${F(3,4)} + ${F(5,6)} = ${F(9,12)} + ${F(10,12)} = ${F(19,12)} = ${M(1,7,12)}</div>
+  <h4>Mit gemischten Zahlen</h4>
+  <p>Wandle sie in unechte Brüche um, dann wie immer. ${M(4,1,6)} − ${M(1,5,9)} = ${F(25,6)} − ${F(14,9)} = ${F(75,18)} − ${F(28,18)} = ${F(47,18)} = ${M(2,11,18)}</p>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Nenner mitaddieren: ${F(1,4)} + ${F(1,2)} = ${F(2,6)} ist falsch. <b>Der Nenner bleibt!</b></li>
+  <li>Nur einen Bruch erweitern und den anderen vergessen.</li>
+  <li>Am Ende nicht kürzen oder nicht in eine gemischte Zahl umwandeln.</li></ul>`,
+ mu:()=>`
+  <h4>So kannst du es dir vorstellen</h4>
+  <p>${F(2,3)} · ${F(4,5)} heißt: „${F(2,3)} <b>von</b> ${F(4,5)}“. Im Rechteck sind ${F(4,5)} blau gestreift. Davon nimmst du ${F(2,3)} (gelb). Wo beides ist: 8 von 15 Kästchen.</p>
+  ${GRID(2,3,4,5)}
+  <h4>Beispiel aus dem Merkblatt</h4>
+  <div class="calc">${F(2,3)} · ${F(4,5)} = ${F('2 · 4','3 · 5')} = ${F(8,15)}</div>
+  <h4>Über Kreuz kürzen (Tipp)</h4>
+  <p>Kürze einen Zähler mit dem Nenner des <b>anderen</b> Bruchs, bevor du ausrechnest. Dann bleiben die Zahlen klein.</p>
+  <div class="calc">${F(4,9)} · ${F(15,16)}: 4 und 16 durch 4, 15 und 9 durch 3 → ${F(1,3)} · ${F(5,4)} = ${F(5,12)}</div>
+  <h4>Mit ganzen Zahlen</h4>
+  <p>Eine ganze Zahl ist ein Bruch mit Nenner 1: 12 = ${F(12,1)}. Also ${F(5,6)} · 12 = ${F('5 · 12',6)} = ${F(60,6)} = 10.</p>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Die ganze Zahl auch mit dem Nenner malnehmen: ${F(5,6)} · 12 = ${F(60,72)} ist falsch.</li>
+  <li>Gemischte Zahlen nicht umwandeln: ${M(1,1,2)} · 2 ist nicht ${M(2,1,2)}, sondern ${F(3,2)} · 2 = 3.</li>
+  <li>Über Kreuz zwei Zähler miteinander kürzen, das geht nicht.</li></ul>`,
+ dv:()=>`
+  <h4>Warum mit dem Kehrwert?</h4>
+  <p>3 : ${F(1,2)} fragt: „Wie oft passt ein Halbes in 3?“ In jedes Ganze passen 2 Halbe, also 3 · 2 = 6. Geteilt durch ${F(1,2)} ist dasselbe wie mal ${F(2,1)}.</p>
+  ${BARS([[1,2],[1,2],[1,2]])}
+  <h4>Beispiel aus dem Merkblatt</h4>
+  <div class="calc">${F(2,3)} : ${F(4,5)} = ${F(2,3)} · ${F(5,4)} = ${F(10,12)} = ${F(5,6)}</div>
+  <h4>Merkspruch</h4>
+  <ul class="tipp"><li>Ersten Bruch abschreiben.</li><li>Aus „geteilt“ wird „mal“.</li><li>Zweiten Bruch umdrehen (Kehrwert).</li></ul>
+  <h4>Durch eine ganze Zahl</h4>
+  <p>7 = ${F(7,1)}, der Kehrwert ist ${F(1,7)}. ${M(2,4,5)} : 7 = ${F(14,5)} · ${F(1,7)} = ${F(14,35)} = ${F(2,5)}</p>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Den ersten Bruch umdrehen. Nur der <b>zweite</b> wird umgedreht!</li>
+  <li>„Geteilt“ stehen lassen und trotzdem umdrehen.</li>
+  <li>Gemischte Zahlen nicht zuerst umwandeln.</li></ul>`,
+ gm:()=>`
+  <h4>Was ist eine gemischte Zahl?</h4>
+  <p>${M(1,1,2)} heißt: 1 Ganzes und noch ${F(1,2)}. Ein Ganzes sind ${F(2,2)}, also zusammen ${F(3,2)}.</p>
+  ${BARS([[2,2],[1,2,'var(--sun)']])}
+  <h4>Gemischte Zahl → unechter Bruch</h4>
+  <p><b>Ganze mal Nenner plus Zähler</b> ist der neue Zähler. Der Nenner bleibt.</p>
+  <div class="calc">${M(2,1,3)}: 2 · 3 + 1 = 7, also ${F(7,3)}</div>
+  <h4>Unechter Bruch → gemischte Zahl</h4>
+  <p>Teile den Zähler durch den Nenner. Das Ergebnis sind die Ganzen, der Rest ist der neue Zähler.</p>
+  <div class="calc">${F(19,12)}: 19 : 12 = 1 Rest 7, also ${M(1,7,12)}</div>
+  <h4>Typische Fehler</h4>
+  <ul class="tipp"><li>Beim Malnehmen nur die Ganzen malnehmen: ${M(1,1,2)} · 2 = ${M(2,1,2)} ist falsch, richtig ist 3.</li>
+  <li>Ganze plus Zähler statt Ganze mal Nenner plus Zähler: ${M(2,1,3)} ist nicht ${F(3,3)}.</li></ul>`
+};
+function GRID(a,b,c,d){ // a/b von c/d als Rechteck: d Spalten, b Zeilen
+  const W=260,H=150,cw=W/d,rh=H/b;let s=`<svg class="fbar" viewBox="0 0 ${W+2} ${H+2}" role="img" aria-label="${a*c} von ${b*d} Kästchen">`;
+  for(let r=0;r<b;r++)for(let k=0;k<d;k++){const inC=k<c,inA=r<a;const fill=inC&&inA?'var(--mint)':inA?'var(--sun-soft)':inC?'var(--blue-soft)':'var(--surface)';
+    s+=`<rect x="${(1+k*cw).toFixed(1)}" y="${(1+r*rh).toFixed(1)}" width="${cw.toFixed(1)}" height="${rh.toFixed(1)}" style="fill:${fill};stroke:var(--ink)" stroke-width="1.3"/>`}
+  return s+'</svg>'}
+
+/* ---------- Merksatz-Übungen (Text) ---------- */
+// word: eine Lücke ___ mit Hilfe; tf: richtig/falsch; mc: Auswahl; order: Merksatz in Bausteinen ordnen
+const TEXT={
+ er:[
+  {t:'word',q:'Man erweitert einen Bruch, indem man Zähler und Nenner mit derselben Zahl ___.',hint:'Rechenart',a:['multipliziert','malnimmt','mal nimmt'],why:'Erweitern heißt: Zähler <b>und</b> Nenner mal dieselbe Zahl.'},
+  {t:'word',q:'Beim Erweitern bleibt der ___ des Bruchs gleich.',hint:'W…',a:['Wert'],why:'Die Stücke werden kleiner, aber es sind mehr. Gleich viel Pizza, also gleicher Wert.'},
+  {t:'word',q:'Man darf mit jeder Zahl erweitern, nur nicht mit ___.',hint:'eine Zahl',a:['0','null'],why:'Mit 0 stünde 0 im Nenner, und durch 0 kann man nicht teilen.'},
+  {t:'word',q:'Erweitern braucht man vor allem, um Brüche vor dem Addieren ___ zu machen.',hint:'gleich…',a:['gleichnamig'],why:'Gleichnamig heißt: gleicher Nenner. Erst dann darf man addieren oder subtrahieren.'},
+  {t:'tf',q:'Beim Erweitern wird nur der Nenner multipliziert.',a:false,why:'Falsch: Zähler <b>und</b> Nenner werden mit derselben Zahl multipliziert.'},
+  {t:'tf',q:'{2/5} und {6/15} sind gleich groß.',a:true,why:'Richtig: {2/5} mit 3 erweitert ist {6/15}.'},
+  {t:'tf',q:'Erweitern mit 3 heißt: Zähler plus 3 und Nenner plus 3.',a:false,why:'Falsch: Erweitern heißt <b>mal</b> 3. Mit plus käme {5/8} heraus, und das ist nicht gleich {2/5}.'},
+  {t:'mc',q:'Tim rechnet: {3/4} = {3/8} (erweitert mit 2). Was ist falsch?',opts:['Er hat nur den Nenner mal 2 genommen.','Er hätte mit 3 erweitern müssen.','Nichts, das stimmt.'],a:0,why:'Richtig wäre {3/4} = {6/8}. Zähler und Nenner müssen beide mal 2.'},
+  {t:'mc',q:'Womit wurde erweitert? {3/7} = {12/28}',opts:['mit 4','mit 9','mit 21'],a:0,why:'3 · 4 = 12 und 7 · 4 = 28.'},
+  {t:'order',q:'Bring den Merksatz in die richtige Reihenfolge.',parts:['Man erweitert einen Bruch,','indem man Zähler und Nenner','mit derselben Zahl','multipliziert.'],why:'Man erweitert einen Bruch, indem man Zähler und Nenner mit derselben Zahl multipliziert.'}
+ ],
+ kz:[
+  {t:'word',q:'Man kürzt einen Bruch, indem man Zähler und Nenner durch dieselbe Zahl ___.',hint:'Rechenart',a:['dividiert','teilt'],why:'Kürzen heißt: Zähler <b>und</b> Nenner durch dieselbe Zahl teilen.'},
+  {t:'word',q:'Ein Bruch ist vollständig gekürzt, wenn Zähler und Nenner keinen gemeinsamen ___ außer 1 mehr haben.',hint:'T…',a:['Teiler'],why:'Solange eine Zahl in beide passt, kann man weiterkürzen.'},
+  {t:'word',q:'Kürzen ist das Gegenteil von ___.',hint:'Merksatz 1',a:['Erweitern','erweitern'],why:'Erweitern: mal. Kürzen: geteilt. Der Wert bleibt bei beidem gleich.'},
+  {t:'word',q:'Endergebnisse gibt man immer ___ gekürzt an.',hint:'voll…',a:['vollständig','ganz'],why:'Das verlangt auch das Arbeitsblatt: jedes Ergebnis so weit kürzen wie möglich.'},
+  {t:'tf',q:'{6/8} ist vollständig gekürzt.',a:false,why:'Falsch: 6 und 8 sind beide gerade. {6/8} = {3/4}.'},
+  {t:'tf',q:'Beim Kürzen wird der Bruch kleiner.',a:false,why:'Falsch: Nur die Zahlen werden kleiner. Der Wert bleibt gleich.'},
+  {t:'tf',q:'{7/9} kann man nicht kürzen.',a:true,why:'Richtig: 7 und 9 haben keinen gemeinsamen Teiler außer 1.'},
+  {t:'mc',q:'Lena kürzt: {12/16} = {6/16}. Was ist falsch?',opts:['Sie hat nur den Zähler durch 2 geteilt.','Sie hätte durch 3 teilen müssen.','Nichts, das stimmt.'],a:0,why:'Richtig wäre {12/16} = {6/8} = {3/4}. Immer beide teilen.'},
+  {t:'mc',q:'Woran erkennst du sofort, dass du durch 2 kürzen kannst?',opts:['Zähler und Nenner sind beide gerade.','Der Nenner ist gerade.','Der Zähler ist kleiner als der Nenner.'],a:0,why:'Die 2 muss in <b>beide</b> Zahlen passen.'},
+  {t:'order',q:'Bring den Merksatz in die richtige Reihenfolge.',parts:['Man kürzt einen Bruch,','indem man Zähler und Nenner','durch dieselbe Zahl','dividiert.'],why:'Man kürzt einen Bruch, indem man Zähler und Nenner durch dieselbe Zahl dividiert.'}
+ ],
+ as:[
+  {t:'word',q:'Vor dem Addieren musst du die Brüche ___ machen.',hint:'gleich…',a:['gleichnamig'],why:'Gleichnamig heißt: gleicher Nenner.'},
+  {t:'word',q:'Beim Addieren und Subtrahieren bleibt der ___ gleich.',hint:'unten im Bruch',a:['Nenner'],why:'Man zählt gleich große Stücke. Die Stückgröße (Nenner) ändert sich nicht.'},
+  {t:'word',q:'Der kleinste gemeinsame Nenner heißt ___.',hint:'Haupt…',a:['Hauptnenner'],why:'Der Hauptnenner ist die kleinste Zahl, in die alle Nenner passen.'},
+  {t:'word',q:'Nach dem Gleichnamig-Machen rechnet man nur mit den ___.',hint:'oben im Bruch',a:['Zählern','Zähler'],why:'Zuerst gleichnamig machen, dann nur die Zähler addieren oder subtrahieren.'},
+  {t:'tf',q:'{1/4} + {1/2} = {2/6}',a:false,why:'Falsch: Nenner nie addieren! {1/4} + {2/4} = {3/4}.'},
+  {t:'tf',q:'Der Hauptnenner von {1/4} und {1/6} ist 24.',a:false,why:'Falsch: 24 geht zwar, aber 12 ist kleiner und passt auch. Hauptnenner 12.'},
+  {t:'tf',q:'{2/7} + {3/7} = {5/7}',a:true,why:'Richtig: gleicher Nenner, also nur 2 + 3 = 5.'},
+  {t:'mc',q:'Was ist der erste Schritt bei {3/4} + {5/6}?',opts:['Gleichnamig machen: Hauptnenner 12 suchen','Zähler addieren: 3 + 5','Nenner addieren: 4 + 6'],a:0,why:'Zuerst gleichnamig: {9/12} + {10/12}. Dann erst die Zähler.'},
+  {t:'mc',q:'Wie findest du den Hauptnenner von {3/8} und {5/12}?',opts:['Vielfache von 12 durchgehen, bis 8 hineinpasst: 24','8 · 12 = 96, kleiner geht es nie','8 + 12 = 20'],a:0,why:'12, <b>24</b>: 24 : 8 = 3 passt. 96 ginge auch, aber 24 ist kleiner.'},
+  {t:'order',q:'Bring den Merksatz in die richtige Reihenfolge.',parts:['Zuerst gleichnamig machen,','dann nur die Zähler','addieren oder subtrahieren –','der Nenner bleibt gleich.'],why:'Zuerst gleichnamig machen, dann nur die Zähler addieren oder subtrahieren – der Nenner bleibt gleich.'}
+ ],
+ mu:[
+  {t:'word',q:'Beim Multiplizieren rechnet man Zähler mal ___ und Nenner mal Nenner.',hint:'oben im Bruch',a:['Zähler'],why:'Merksatz: Zähler mal Zähler und Nenner mal Nenner.'},
+  {t:'word',q:'Beim Multiplizieren muss man die Brüche ___ gleichnamig machen.',hint:'nicht oder doch?',a:['nicht','nie','keinesfalls'],why:'Gleichnamig machen braucht man nur bei Plus und Minus.'},
+  {t:'word',q:'Kürze am besten schon vor dem Ausrechnen über ___.',hint:'K…',a:['Kreuz','kreuz'],why:'So bleiben die Zahlen klein.'},
+  {t:'word',q:'„Die Hälfte von {3/4}“ rechnet man {1/2} ___ {3/4}.',hint:'Rechenzeichen als Wort',a:['mal','·','*'],why:'„von“ heißt bei Brüchen „mal“: {1/2} · {3/4} = {3/8}.'},
+  {t:'tf',q:'{2/3} · {4/5} = {8/15}',a:true,why:'Richtig: 2 · 4 = 8 und 3 · 5 = 15.'},
+  {t:'tf',q:'Beim Malnehmen braucht man den Hauptnenner.',a:false,why:'Falsch: Zähler mal Zähler, Nenner mal Nenner. Kein Hauptnenner nötig.'},
+  {t:'tf',q:'{5/6} · 12 = {60/72}',a:false,why:'Falsch: 12 = {12/1}. Also {5/6} · 12 = {60/6} = 10.'},
+  {t:'mc',q:'Was darfst du beim Kürzen über Kreuz kürzen?',opts:['Einen Zähler mit dem Nenner des anderen Bruchs','Zwei Zähler miteinander','Gar nichts, Kürzen geht nur in einem Bruch'],a:0,why:'Zum Beispiel bei {4/9} · {15/16}: 4 und 16 durch 4.'},
+  {t:'mc',q:'Welche Rechnung passt zu „{2/3} von {3/5}“?',opts:['{2/3} · {3/5}','{2/3} + {3/5}','{3/5} : {2/3}'],a:0,why:'„von“ heißt mal. {2/3} · {3/5} = {6/15} = {2/5}.'},
+  {t:'order',q:'Bring den Merksatz in die richtige Reihenfolge.',parts:['Zähler','mal Zähler','und Nenner','mal Nenner.'],why:'Zähler mal Zähler und Nenner mal Nenner.'}
+ ],
+ dv:[
+  {t:'word',q:'Man dividiert durch einen Bruch, indem man mit seinem ___ multipliziert.',hint:'K…',a:['Kehrwert'],why:'Durch einen Bruch teilen = mit dem Kehrwert malnehmen.'},
+  {t:'word',q:'Beim Kehrwert werden Zähler und ___ vertauscht.',hint:'unten im Bruch',a:['Nenner'],why:'Der Bruch wird „umgedreht“: aus {4/5} wird {5/4}.'},
+  {t:'word',q:'Man dreht nur den ___ Bruch um.',hint:'welchen?',a:['zweiten','2.','hinteren','rechten'],why:'Der erste Bruch bleibt, der zweite wird umgedreht.'},
+  {t:'word',q:'Nach dem Umdrehen rechnest du wie beim ___.',hint:'Rechenart',a:['Multiplizieren','Malnehmen','Mal','Malrechnen'],why:'Danach: Zähler mal Zähler, Nenner mal Nenner.'},
+  {t:'tf',q:'Der Kehrwert von {4/5} ist {5/4}.',a:true,why:'Richtig: Zähler und Nenner vertauscht.'},
+  {t:'tf',q:'{2/3} : {4/5} = {3/2} · {4/5}',a:false,why:'Falsch: Nur den <b>zweiten</b> Bruch umdrehen. Richtig: {2/3} · {5/4}.'},
+  {t:'tf',q:'Der Kehrwert von 7 ist {1/7}.',a:true,why:'Richtig: 7 = {7/1}, umgedreht {1/7}.'},
+  {t:'mc',q:'Wie oft passt {1/4} Liter in 2 Liter?',opts:['8-mal','{1/2}-mal','6-mal'],a:0,why:'2 : {1/4} = 2 · 4 = 8. In jeden Liter passen 4 Viertel.'},
+  {t:'mc',q:'Welcher Merkspruch stimmt?',opts:['Ersten abschreiben, geteilt wird mal, zweiten umdrehen','Beide umdrehen und dann teilen','Ersten umdrehen, zweiten abschreiben'],a:0,why:'{2/3} : {4/5} = {2/3} · {5/4}.'},
+  {t:'order',q:'Bring den Merksatz in die richtige Reihenfolge.',parts:['Man dividiert durch einen Bruch,','indem man','mit seinem Kehrwert','multipliziert.'],why:'Man dividiert durch einen Bruch, indem man mit seinem Kehrwert multipliziert.'}
+ ],
+ gm:[
+  {t:'word',q:'Ein Bruch, bei dem der Zähler größer als der Nenner ist, heißt ___ Bruch.',hint:'un…',a:['unechter','unecht'],why:'Zum Beispiel {7/3}. Er ist größer als 1 Ganzes.'},
+  {t:'word',q:'Vor dem Multiplizieren und Dividieren wandelst du gemischte Zahlen in unechte ___ um.',hint:'B…',a:['Brüche','Bruch'],why:'Tipp vom Merkblatt: erst umwandeln, dann rechnen.'},
+  {t:'word',q:'Neuer Zähler = Ganze mal ___ plus Zähler.',hint:'unten im Bruch',a:['Nenner'],why:'{2 1/3}: 2 · 3 + 1 = 7, also {7/3}.'},
+  {t:'tf',q:'{2 1/3} = {7/3}',a:true,why:'Richtig: 2 · 3 + 1 = 7.'},
+  {t:'tf',q:'{1 1/2} · 2 = {2 1/2}, weil man nur die Ganzen malnimmt.',a:false,why:'Falsch: {1 1/2} = {3/2}, und {3/2} · 2 = 3.'},
+  {t:'tf',q:'{5/4} ist größer als 1.',a:true,why:'Richtig: {4/4} sind 1 Ganzes, {5/4} ist noch ein Viertel mehr: {1 1/4}.'},
+  {t:'mc',q:'Wie schreibst du {11/4} als gemischte Zahl?',opts:['{2 3/4}','{2 1/4}','{3 1/4}'],a:0,why:'11 : 4 = 2 Rest 3, also {2 3/4}.'},
+  {t:'mc',q:'Was machst du zuerst bei {2 2/5} · {1 1/4}?',opts:['Beide in unechte Brüche umwandeln','Die Ganzen malnehmen: 2 · 1','Gleichnamig machen'],a:0,why:'{12/5} · {5/4} = {60/20} = 3.'},
+  {t:'order',q:'Bring den Tipp in die richtige Reihenfolge.',parts:['Wandle gemischte Zahlen','vor dem Multiplizieren und Dividieren','immer erst','in unechte Brüche um.'],why:'Wandle gemischte Zahlen vor dem Multiplizieren und Dividieren immer erst in unechte Brüche um.'}
+ ]
+};
+
+/* ---------- Aufgaben-Generatoren ---------- */
+// Aufgabe: {t:'frac'|'int'|'word'|'tf'|'mc'|'order'|'steps', q, a, form, why:[Zeilen], kind, unit}
+// form bei frac: 'red' = vollständig gekürzt, unechte Brüche als gemischte Zahl; 'exakt' = genau dieser Bruch; 'unecht' = gekürzter unechter Bruch
+const calcQ=(ops,sg)=>ops.map((o,i)=>(i?` ${sg[i-1]} `:'')+dO(o)).join('')+' =';
+const G={};
+G.er={
+ rechnen(s){
+  const k=s===1?ri(2,4):ri(2,6);const [a,b]=s===1?properRed(6):properRed(10);
+  const r=Math.random();
+  if(s===1&&r<.5||s===2&&r<.3)return {t:'frac',form:'exakt',kind:'Erweitern',q:`Erweitere ${F(a,b)} mit ${k}.`,a:[a*k,b*k],
+    why:[`Zähler: ${a} · ${k} = ${a*k}`,`Nenner: ${b} · ${k} = ${b*k}`,`${F(a,b)} = ${F(a*k,b*k)}`],nearMsg:`Der Wert stimmt, aber du sollst mit ${k} erweitern.`};
+  if(s<3&&r<.75)return {t:'int',kind:'Lücke füllen',q:`${F(a,b)} = ${F('?',b*k)}`,qcalc:1,a:a*k,label:'Zähler',
+    why:[`Womit erweitert? ${b*k} : ${b} = ${k}`,`Zähler auch mal ${k}: ${a} · ${k} = ${a*k}`]};
+  if(s===2)return {t:'int',kind:'Womit erweitert?',q:`${F(a,b)} = ${F(a*k,b*k)}<br><span class="hint">Mit welcher Zahl wurde erweitert?</span>`,a:k,
+    why:[`${a} · ${k} = ${a*k} und ${b} · ${k} = ${b*k}`]};
+  if(r<.45){const N=b*ri(2,8);return {t:'frac',form:'exakt',kind:'Auf Nenner erweitern',q:`Erweitere ${F(a,b)} auf den Nenner ${N}.`,a:[a*N/b,N],
+    why:[`${N} : ${b} = ${N/b}, also mit ${N/b} erweitern`,`${F(a,b)} = ${F(a+' · '+N/b,b+' · '+N/b)} = ${F(a*N/b,N)}`],nearMsg:`Der Wert stimmt, aber der Nenner soll ${N} sein.`}}
+  if(r<.7)return {t:'int',kind:'Lücke füllen',q:`${F(a,b)} = ${F(a*k,'?')}`,qcalc:1,a:b*k,label:'Nenner',why:[`Zähler: ${a} · ${k} = ${a*k}, also mit ${k} erweitert`,`Nenner auch: ${b} · ${k} = ${b*k}`]};
+  // Vergleichen
+  let c,d;do{[c,d]=properRed(10)}while(d===b||c*b===a*d);const hn=lcm(b,d);const big=less([a,b],[c,d])?1:0;
+  return {t:'mc',kind:'Vergleichen',q:`Welcher Bruch ist größer?`,opts:[F(a,b),F(c,d)],a:big,
+    why:[`Gleichnamig machen (Hauptnenner ${hn}): ${F(a,b)} = ${F(a*hn/b,hn)} und ${F(c,d)} = ${F(c*hn/d,hn)}`,`${Math.max(a*hn/b,c*hn/d)} Stücke sind mehr als ${Math.min(a*hn/b,c*hn/d)}.`]};
+ },
+ schritt(){const [a,b]=properRed(8);const k=ri(2,7),N=b*k;
+  return {t:'steps',kind:'Schritt für Schritt',q:`${F(a,b)} = ${F('?',N)}`,qcalc:1,steps:[
+   {lbl:`Womit musst du erweitern? ${N} : ${b} =`,t:'int',a:k,why:`${N} : ${b} = ${k}`},
+   {lbl:`Neuer Zähler: ${a} · ${k} =`,t:'int',a:a*k,why:`${a} · ${k} = ${a*k}`}],
+   why:[`${F(a,b)} = ${F(a+' · '+k,b+' · '+k)} = ${F(a*k,N)}`]};
+ }
+};
+G.kz={
+ rechnen(s){
+  const [p,q]=properRed(s===1?6:s===2?10:12);const m=s===1?ri(2,5):s===2?ri(2,8):ri(3,12);const a=p*m,b=q*m;
+  const r=Math.random();
+  if(s===1&&r<.55){const k=m;return {t:'frac',form:'exakt',kind:'Kürzen',q:`Kürze ${F(a,b)} mit ${k}.`,a:[a/k,b/k],
+    why:[`Zähler: ${a} : ${k} = ${a/k}`,`Nenner: ${b} : ${k} = ${b/k}`],nearMsg:`Der Wert stimmt, aber du sollst genau mit ${k} kürzen.`}}
+  if(s>=2&&r<.25)return {t:'int',kind:'Größter Teiler',q:`Mit welcher <b>größten</b> Zahl kannst du ${F(a,b)} kürzen?`,a:m,
+    why:[`Teiler von ${a}: ${divs(a).join(', ')}`,`Teiler von ${b}: ${divs(b).join(', ')}`,`Die größte Zahl, die in beiden steht: <b>${m}</b>`]};
+  if(s===3&&r<.45){const ok=Math.random()<.5;const f=ok?[p,q]:[a,b];
+    return {t:'tf',kind:'Gekürzt?',q:`Ist ${F(f[0],f[1])} vollständig gekürzt?`,a:ok,labels:['Ja','Nein'],
+      why:[ok?`Ja: ${p} und ${q} haben keinen gemeinsamen Teiler außer 1.`:`Nein: ${a} und ${b} kann man durch ${m} teilen: ${F(a,b)} = ${F(p,q)}.`]}}
+  if(r<.7&&s>1)return {t:'int',kind:'Lücke füllen',q:`${F(a,b)} = ${F(p,'?')}`,qcalc:1,a:q,label:'Nenner',why:[`${a} : ${m} = ${p}, also durch ${m} gekürzt`,`${b} : ${m} = ${q}`]};
+  return {t:'frac',form:'red',kind:'Vollständig kürzen',q:`Kürze vollständig: ${F(a,b)}`,a:[p,q],
+    why:[`Größter gemeinsamer Teiler von ${a} und ${b} ist ${m}.`,`${F(a+' : '+m,b+' : '+m)} = ${F(p,q)}`]};
+ },
+ schritt(){const [p,q]=properRed(9);const m=ri(2,9);const a=p*m,b=q*m;
+  return {t:'steps',kind:'Schritt für Schritt',q:`Kürze vollständig: ${F(a,b)}`,steps:[
+   {lbl:`Größte Zahl, die in ${a} und ${b} passt:`,t:'int',a:m,why:`Teiler von ${a}: ${divs(a).join(', ')}; Teiler von ${b}: ${divs(b).join(', ')}. Größter gemeinsamer: ${m}`},
+   {lbl:`Zähler: ${a} : ${m} =`,t:'int',a:p,why:`${a} : ${m} = ${p}`},
+   {lbl:`Nenner: ${b} : ${m} =`,t:'int',a:q,why:`${b} : ${m} = ${q}`}],
+   why:[`${F(a,b)} = ${F(p,q)}`]};
+ }
+};
+function divs(n){const r=[];for(let i=1;i<=n;i++)if(n%i===0)r.push(i);return r}
+G.as={
+ rechnen(s){
+  const r=Math.random();let ops,sg;
+  if(s===1){
+    if(r<.2){let b,d;do{b=ri(2,10);d=ri(2,12)}while(b===d||lcm(b,d)>60);const hn=lcm(b,d);
+      return {t:'int',kind:'Hauptnenner',q:`Hauptnenner von ${F(1,b)} und ${F(1,d)}?`,a:hn,why:[`Vielfache von ${Math.max(b,d)}: ${mults(Math.max(b,d),hn).join(', ')}`,`${hn} ist die kleinste Zahl, in die ${b} und ${d} passen.`]}}
+    if(r<.6){const d=ri(3,12);let a=ri(1,d-1),c=ri(1,d-1);const plus=Math.random()<.6||a===c;if(!plus&&a<c)[a,c]=[c,a];
+      ops=[O(0,a,d),O(0,c,d)];sg=[plus?'+':'−']}
+    else{const b=pick([2,3,4,5]),d=b*ri(2,3);const a=ri(1,b-1),c=ri(1,d-1);
+      ops=Math.random()<.5?[O(0,a,b),O(0,c,d)]:[O(0,c,d),O(0,a,b)];sg=['+']}
+  }else if(s===2){
+    let b,d;do{b=ri(2,10);d=ri(2,12)}while(b===d||lcm(b,d)>72);
+    const f1=properRed(b,b),f2=properRed(d,d);const plus=Math.random()<.55;
+    if(!plus&&less(f1,f2)){ops=[O(0,...f2),O(0,...f1)]}else ops=[O(0,...f1),O(0,...f2)];sg=[plus?'+':'−'];
+  }else{
+    const k=ri(0,3);
+    if(k===0){const a=properRed(6),b=properRed(6);ops=[O(ri(1,4),...a),O(ri(1,3),...b)];sg=['+']}
+    else if(k===1){let a,b,w1,w2;do{a=properRed(9);b=properRed(9);w1=ri(2,6);w2=ri(1,w1-1)}while(a[1]===b[1]||lcm(a[1],b[1])>36);ops=[O(w1,...a),O(w2,...b)];sg=['−']}
+    else if(k===2){const b=properRed(9);ops=[O(ri(3,8)),O(ri(1,2),...b)];sg=['−']}
+    else{let f;do{f=[properRed(12),properRed(8),properRed(6)]}while(lcm(lcm(f[0][1],f[1][1]),f[2][1])>48||!less(f[2],add(f[0],f[1])));ops=f.map(x=>O(0,...x));sg=['+','−']}
+  }
+  let v=imp(ops[0]);ops.slice(1).forEach((o,i)=>{v=sg[i]==='+'?add(v,imp(o)):sub(v,imp(o))});
+  if(v[0]<=0)return G.as.rechnen(s);
+  return {t:'frac',form:'red',kind:sg.includes('−')&&!sg.includes('+')?'Subtrahieren':sg.length>1?'Plus und minus':'Addieren',q:calcQ(ops,sg),qcalc:1,a:v,why:explAdd(ops,sg)};
+ },
+ schritt(){let b,d;do{b=ri(2,9);d=ri(2,10)}while(b===d||lcm(b,d)>40||lcm(b,d)===Math.max(b,d)&&Math.random()<.6);
+  const f1=properRed(b,b),f2=properRed(d,d);const plus=Math.random()<.6;let A=f1,B=f2;if(!plus&&less(A,B))[A,B]=[B,A];
+  const hn=lcm(A[1],B[1]),z1=A[0]*hn/A[1],z2=B[0]*hn/B[1],z=plus?z1+z2:z1-z2;const sg=plus?'+':'−';
+  return {t:'steps',kind:'Schritt für Schritt',q:`${F(...A)} ${sg} ${F(...B)}`,qcalc:1,steps:[
+   {lbl:`1. Hauptnenner von ${A[1]} und ${B[1]}:`,t:'int',a:hn,why:`Vielfache von ${Math.max(A[1],B[1])}: ${mults(Math.max(A[1],B[1]),hn).join(', ')}. Hauptnenner ${hn}`},
+   {lbl:`2. ${F(...A)} = ${F('?',hn)}`,t:'int',a:z1,why:`Mit ${hn/A[1]} erweitern: ${A[0]} · ${hn/A[1]} = ${z1}`},
+   {lbl:`3. ${F(...B)} = ${F('?',hn)}`,t:'int',a:z2,why:`Mit ${hn/B[1]} erweitern: ${B[0]} · ${hn/B[1]} = ${z2}`},
+   {lbl:`4. Nur die Zähler: ${z1} ${sg} ${z2} =`,t:'int',a:z,why:`${z1} ${sg} ${z2} = ${z}, Nenner bleibt ${hn}`},
+   {lbl:`5. Ergebnis (gekürzt):`,t:'frac',form:'red',a:red([z,hn]),why:finishLines(z,hn).join(' · ')||`${F(z,hn)} ist schon fertig.`}],
+   why:explAdd([O(0,...A),O(0,...B)],[sg])};
+ },
+ sach(){
+  const k=ri(0,4);let A,B,q,v,unit,why;
+  const two=(maxD)=>{let a,b;do{a=properRed(maxD);b=properRed(maxD)}while(a[1]===b[1]&&Math.random()<.7||lcm(a[1],b[1])>40);return [a,b]};
+  if(k===0){[A,B]=two(8);q=`Für einen Kuchen werden ${F(...A)} kg Mehl und ${F(...B)} kg Zucker verrührt. Wie viel Kilogramm wiegen die Zutaten zusammen?`;v=add(A,B);unit='kg';why=explAdd([O(0,...A),O(0,...B)],['+'])}
+  else if(k===1){do{[A,B]=two(8)}while(!less(add(A,B),[1,1]));q=`Emma isst ${F(...A)} einer Pizza, ihr Bruder ${F(...B)}. Welcher Teil der Pizza ist weg?`;v=add(A,B);unit='der Pizza';why=explAdd([O(0,...A),O(0,...B)],['+'])}
+  else if(k===2){const w=ri(1,2);A=properRed(4);B=properRed(10);q=`Eine Flasche enthält ${M(w,...A)} Liter Saft. Emma trinkt ${F(...B)} Liter. Wie viel Liter bleiben übrig?`;v=sub(imp(O(w,...A)),B);unit='Liter';why=explAdd([O(w,...A),O(0,...B)],['−'])}
+  else if(k===3){[A,B]=two(6);const w1=ri(1,3),w2=ri(1,3);q=`Emma läuft am Montag ${M(w1,...A)} km und am Dienstag ${M(w2,...B)} km. Wie viele Kilometer sind das zusammen?`;v=add(imp(O(w1,...A)),imp(O(w2,...B)));unit='km';why=explAdd([O(w1,...A),O(w2,...B)],['+'])}
+  else{do{[A,B]=two(8)}while(!less(B,A));q=`Von einer Tafel Schokolade sind noch ${F(...A)} übrig. Emma isst ${F(...B)} der Tafel. Welcher Teil der Tafel ist dann noch übrig?`;v=sub(A,B);unit='der Tafel';why=explAdd([O(0,...A),O(0,...B)],['−'])}
+  return {t:'frac',form:'red',kind:'Sachaufgabe',q,a:v,unit,why};
+ }
+};
+function mults(n,upto){const r=[];for(let i=n;i<=upto;i+=n)r.push(i===upto?`<b>${i}</b>`:i);return r}
+G.mu={
+ rechnen(s){
+  const r=Math.random();
+  if(s===1){const a=properRed(5),b=properRed(6);return mulTask([O(0,...a),O(0,...b)])}
+  if(s===2){
+    if(r<.3){const f=properRed(9);const N=Math.random()<.6?f[1]*ri(1,3):ri(2,9);return mulTask([O(0,...f),O(N)])}
+    if(r<.5)return crossTask();
+    // mit Kürzen über Kreuz
+    let a,b;do{a=properRed(10);b=properRed(16)}while(gcd(a[0],b[1])===1&&gcd(b[0],a[1])===1);return mulTask([O(0,...a),O(0,...b)]);
+  }
+  if(r<.4){const a=properRed(5),b=properRed(4);return mulTask([O(ri(1,3),...a),O(ri(1,2),...b)])}
+  if(r<.7){const a=properRed(5);const b=properRed(9);return mulTask(Math.random()<.5?[O(ri(1,4),...a),O(0,...b)]:[O(0,...b),O(ri(1,4),...a)])}
+  return crossTask();
+ },
+ schritt(){let a,b;do{a=properRed(7);b=properRed(9)}while(a[0]*b[0]>60);
+  const p=a[0]*b[0],q=a[1]*b[1];
+  return {t:'steps',kind:'Schritt für Schritt',q:`${F(...a)} · ${F(...b)}`,qcalc:1,steps:[
+   {lbl:`1. Zähler mal Zähler: ${a[0]} · ${b[0]} =`,t:'int',a:p,why:`${a[0]} · ${b[0]} = ${p}`},
+   {lbl:`2. Nenner mal Nenner: ${a[1]} · ${b[1]} =`,t:'int',a:q,why:`${a[1]} · ${b[1]} = ${q}`},
+   {lbl:`3. Ergebnis (gekürzt):`,t:'frac',form:'red',a:red([p,q]),why:finishLines(p,q).join(' · ')||`${F(p,q)} ist schon fertig.`}],
+   why:explMul(a,b)};
+ },
+ sach(){
+  const k=ri(0,3);
+  if(k===0){const L=O(ri(4,15),...properRed(5));const f=properRed(4);const v=mul(imp(L),f);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Ein Wanderweg ist ${dO(L)} km lang. Bis zur Mittagspause hat die Gruppe ${F(...f)} der Strecke geschafft. Wie viele Kilometer sind das?`,a:v,unit:'km',
+      why:[`„${F(...f)} der Strecke“ heißt: ${F(...f)} · ${dO(L)}`].concat(explMul(imp(L),f,toImpLines([L])))}}
+  if(k===1){const f=properRed(8);const n=ri(2,9);const v=mul(f,[n,1]);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Ein Päckchen Butter wiegt ${F(...f)} kg. Wie viel wiegen ${n} Päckchen?`,a:v,unit:'kg',why:[`${n}-mal so viel: ${F(...f)} · ${n}`].concat(explMul(f,[n,1]))}}
+  if(k===2){const f=properRed(6),g=properRed(4);const v=mul(f,g);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Emma hat ${F(...g)} Stunde Zeit. Davon übt sie ${F(...f)} der Zeit Mathe. Welchen Teil einer Stunde übt sie?`,a:v,unit:'Stunde',why:[`„${F(...f)} von ${F(...g)}“ heißt mal.`].concat(explMul(f,g))}}
+  const f=properRed(6);const N=f[1]*ri(4,6);const v=[N*f[0]/f[1],1];
+  return {t:'frac',form:'red',kind:'Sachaufgabe',q:`In Emmas Klasse sind ${N} Kinder. ${F(...f)} davon kommen mit dem Rad. Wie viele Kinder sind das?`,a:v,unit:'Kinder',why:[`${F(...f)} von ${N}: ${F(...f)} · ${N}`].concat(explMul(f,[N,1]))};
+ }
+};
+function mulTask(ops){const v=mul(imp(ops[0]),imp(ops[1]));return {t:'frac',form:'red',kind:'Multiplizieren',q:calcQ(ops,['·']),qcalc:1,a:v,why:explMul(imp(ops[0]),imp(ops[1]),toImpLines(ops))}}
+function crossTask(){let a,b,g;do{a=[ri(2,9),ri(5,16)];b=[ri(2,15),ri(5,16)];g=gcd(a[0],b[1])}while(g<2||a[0]>=a[1]||b[0]>=b[1]||gcd(a[0],a[1])>1||gcd(b[0],b[1])>1);
+  return {t:'int',kind:'Über Kreuz kürzen',q:`${F(...a)} · ${F(...b)}<br><span class="hint">Mit welcher größten Zahl kürzt du ${a[0]} (oben links) und ${b[1]} (unten rechts)?</span>`,a:g,
+   why:[`Teiler von ${a[0]}: ${divs(a[0]).join(', ')}`,`Teiler von ${b[1]}: ${divs(b[1]).join(', ')}`,`Größter gemeinsamer: ${g}. Aus ${a[0]} wird ${a[0]/g}, aus ${b[1]} wird ${b[1]/g}.`]}}
+G.dv={
+ rechnen(s){
+  const r=Math.random();
+  if(s===1){
+    if(r<.35){const f=Math.random()<.8?properRed(12):[ri(2,12),1];return {t:'frac',form:'exakt',kind:'Kehrwert',q:`Wie heißt der Kehrwert von ${f[1]===1?f[0]:F(...f)}?`,a:[f[1],f[0]],
+      why:[f[1]===1?`${f[0]} = ${F(f[0],1)}, umgedreht ${F(1,f[0])}`:`Zähler und Nenner vertauschen: ${F(...f)} → ${F(f[1],f[0])}`],nearMsg:'Schreib den Kehrwert genau als umgedrehten Bruch.'}}
+    if(r<.55){const a=properRed(6),b=properRed(6);return {t:'frac',form:'exakt',kind:'Umschreiben',q:`${F(...a)} : ${F(...b)} = ${F(...a)} · ?`,a:[b[1],b[0]],
+      why:[`Nur den zweiten Bruch umdrehen: ${F(...b)} → ${F(b[1],b[0])}`],nearMsg:'Gefragt ist der umgedrehte zweite Bruch.'}}
+    const a=properRed(6),b=properRed(6);return divTask([O(0,...a),O(0,...b)]);
+  }
+  if(s===2){
+    if(r<.3){const f=properRed(9);const n=ri(2,9);return divTask([O(0,...f),O(n)])}
+    if(r<.45){const f=properRed(6);const n=ri(1,6);return divTask([O(n),O(0,...f)])}
+    const a=properRed(10),b=properRed(12);return divTask([O(0,...a),O(0,...b)]);
+  }
+  if(r<.45){const a=properRed(5),b=properRed(4);return divTask([O(ri(1,4),...a),O(ri(1,2),...b)])}
+  if(r<.7){const a=properRed(5);return divTask([O(ri(1,4),...a),O(ri(2,9))])}
+  const a=properRed(9);return divTask([O(0,...a),O(ri(1,2),...properRed(5))]);
+ },
+ schritt(){const a=properRed(7),b=properRed(7);const k=[b[1],b[0]];const p=a[0]*k[0],q=a[1]*k[1];
+  return {t:'steps',kind:'Schritt für Schritt',q:`${F(...a)} : ${F(...b)}`,qcalc:1,steps:[
+   {lbl:`1. Kehrwert von ${F(...b)}:`,t:'frac',form:'exakt',a:k,why:`${F(...b)} umgedreht: ${F(...k)}`},
+   {lbl:`2. ${F(...a)} · ${F(...k)}: Zähler mal Zähler =`,t:'int',a:p,why:`${a[0]} · ${k[0]} = ${p}`},
+   {lbl:`3. Nenner mal Nenner =`,t:'int',a:q,why:`${a[1]} · ${k[1]} = ${q}`},
+   {lbl:`4. Ergebnis (gekürzt):`,t:'frac',form:'red',a:red([p,q]),why:finishLines(p,q).join(' · ')||`${F(p,q)} ist schon fertig.`}],
+   why:explDiv([O(0,...a),O(0,...b)])};
+ },
+ sach(){
+  const k=ri(0,3);
+  if(k===0){let w,h,g,N;do{g=properRed(10);N=g[0]*ri(2,8);w=Math.floor(N/g[1]);h=N%g[1]}while(N<g[1]||w>4);
+    const tot=O(w,...(h?red([h,g[1]]):[0,1]));const ops=[tot,O(0,...g)];const v=dvd(imp(tot),g);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Eine Flasche enthält ${dO(tot)} Liter Apfelsaft. Der Saft wird in Gläser gefüllt, in die jeweils ${F(...g)} Liter passen. Wie viele Gläser werden voll?`,a:v,unit:'Gläser',why:[`Wie oft passt ${F(...g)} in ${dO(tot)}? Das ist ${dO(tot)} : ${F(...g)}`].concat(explDiv(ops))}}
+  if(k===1){const f=properRed(5);const n=ri(2,6);const v=dvd(f,[n,1]);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Ein Geschenkband ist ${F(...f)} m lang. Es wird in ${n} gleich lange Stücke geschnitten. Wie lang ist ein Stück?`,a:v,unit:'m',why:[`In ${n} Teile teilen: ${F(...f)} : ${n}`].concat(explDiv([O(0,...f),O(n)]))}}
+  if(k===2){const kk=pick([2,3,4,5,8,10]);const n=ri(2,6);
+    return {t:'frac',form:'red',kind:'Sachaufgabe',q:`Wie viele ${F(1,kk)}-Liter-Becher kann man mit ${n} Litern Kakao füllen?`,a:[n*kk,1],unit:'Becher',why:[`${n} : ${F(1,kk)}`].concat(explDiv([O(n),O(0,1,kk)]))}}
+  const f=properRed(4);const n=ri(2,5);const v=dvd(imp(O(1,...f)),[n,1]);
+  return {t:'frac',form:'red',kind:'Sachaufgabe',q:`${M(1,...f)} kg Bonbons werden gleichmäßig auf ${n} Tüten verteilt. Wie viel Kilogramm kommen in eine Tüte?`,a:v,unit:'kg',why:[`Verteilen heißt teilen: ${M(1,...f)} : ${n}`].concat(explDiv([O(1,...f),O(n)]))};
+ }
+};
+function divTask(ops){const v=dvd(imp(ops[0]),imp(ops[1]));return {t:'frac',form:'red',kind:'Dividieren',q:calcQ(ops,[':']),qcalc:1,a:v,why:explDiv(ops)}}
+G.gm={
+ rechnen(s){
+  const r=Math.random();
+  if(s<3&&r<.5){const f=properRed(s===1?5:10);const w=ri(1,s===1?3:9);return {t:'frac',form:'unecht',kind:'In unechten Bruch',q:`Schreib als unechten Bruch: ${M(w,...f)}`,a:[w*f[1]+f[0],f[1]],
+    why:[`Ganze mal Nenner plus Zähler: ${w} · ${f[1]} + ${f[0]} = ${w*f[1]+f[0]}`,`Der Nenner bleibt: ${F(w*f[1]+f[0],f[1])}`]}}
+  if(s<3){const f=properRed(s===1?5:12);const w=ri(1,s===1?3:7);const n=w*f[1]+f[0];return {t:'frac',form:'red',kind:'In gemischte Zahl',q:`Schreib als gemischte Zahl: ${F(n,f[1])}`,a:[n,f[1]],
+    why:[`${n} : ${f[1]} = ${w} Rest ${f[0]}`,`${w} Ganze und ${F(...f)}: ${M(w,...f)}`]}}
+  return r<.5?mulTask([O(ri(1,3),...properRed(5)),O(ri(1,2),...properRed(4))]):divTask([O(ri(1,4),...properRed(4)),O(ri(1,2),...properRed(3))]);
+ },
+ schritt(){const f=properRed(9);const w=ri(1,8);
+  return {t:'steps',kind:'Schritt für Schritt',q:`${M(w,...f)} als unechter Bruch`,qcalc:0,steps:[
+   {lbl:`1. Ganze mal Nenner: ${w} · ${f[1]} =`,t:'int',a:w*f[1],why:`${w} · ${f[1]} = ${w*f[1]}`},
+   {lbl:`2. Plus Zähler: ${w*f[1]} + ${f[0]} =`,t:'int',a:w*f[1]+f[0],why:`${w*f[1]} + ${f[0]} = ${w*f[1]+f[0]}`},
+   {lbl:`3. Also ${M(w,...f)} =`,t:'frac',form:'unecht',a:[w*f[1]+f[0],f[1]],why:`Der Nenner bleibt ${f[1]}: ${F(w*f[1]+f[0],f[1])}`}],
+   why:[`${M(w,...f)} = ${F(w*f[1]+f[0],f[1])}`]};
+ }
+};
+
+/* ---------- Arbeitsblatt (Original, 15 Aufgaben) ---------- */
+const AB=(()=>{
+  const T=[];const c=(ops,sg)=>{const kind=sg[0]==='·'?'mul':sg[0]===':'?'div':'add';let v;
+    if(kind==='add'){v=imp(ops[0]);ops.slice(1).forEach((o,i)=>{v=sg[i]==='+'?add(v,imp(o)):sub(v,imp(o))});return {t:'frac',form:'red',q:calcQ(ops,sg),qcalc:1,a:v,why:explAdd(ops,sg)}}
+    if(kind==='mul')return mulTask(ops);return divTask(ops)};
+  T.push(c([O(0,3,4),O(0,5,6)],['+']));
+  T.push(c([O(0,7,8),O(0,2,5)],['−']));
+  T.push(c([O(2,1,3),O(1,3,4)],['+']));
+  T.push(c([O(4,1,6),O(1,5,9)],['−']));
+  T.push(c([O(0,5,12),O(0,3,8),O(0,1,4)],['+','−']));
+  T.push(c([O(5),O(2,4,7)],['−']));
+  T.push(c([O(0,4,9),O(0,15,16)],['·']));
+  T.push(c([O(0,7,10),O(0,14,15)],[':']));
+  T.push(c([O(2,2,5),O(1,1,4)],['·']));
+  T.push(c([O(3,1,3),O(1,2,3)],[':']));
+  T.push(c([O(0,5,6),O(12)],['·']));
+  T.push(c([O(2,4,5),O(7)],[':']));
+  T.push({t:'frac',form:'red',q:`Für einen Kuchen werden ${F(3,4)} kg Mehl, ${F(1,5)} kg Zucker und ${F(1,8)} kg Butter verrührt. Wie viel Kilogramm wiegen diese drei Zutaten zusammen?`,a:[43,40],unit:'kg',why:explAdd([O(0,3,4),O(0,1,5),O(0,1,8)],['+','+'])});
+  T.push({t:'frac',form:'red',q:`Ein Wanderweg ist ${M(14,2,5)} km lang. Bis zur Mittagspause hat eine Wandergruppe bereits ${F(3,4)} der gesamten Strecke zurückgelegt. Wie viele Kilometer sind sie schon gewandert?`,a:[54,5],unit:'km',why:[`„${F(3,4)} der Strecke“ heißt: ${M(14,2,5)} · ${F(3,4)}`].concat(explMul([72,5],[3,4],toImpLines([O(14,2,5)])))});
+  T.push({t:'frac',form:'red',q:`Eine Flasche enthält ${M(1,1,2)} Liter Apfelsaft. Der Saft wird gleichmäßig in Gläser gefüllt, in die jeweils ${F(3,10)} Liter passen. Wie viele Gläser werden voll?`,a:[5,1],unit:'Gläser',why:[`Wie oft passt ${F(3,10)} in ${M(1,1,2)}?`].concat(explDiv([O(1,1,2),O(0,3,10)]))});
+  const teil=i=>i<6?'Teil A':i<12?'Teil B':'Teil C';
+  return T.map((t,i)=>Object.assign(t,{kind:`Arbeitsblatt ${teil(i)} · Aufgabe ${i+1}`,nr:i+1}));
+})();
+
+/* ---------- Lernstand ---------- */
+const LS='emma-mathe-v1';
+const TEST=new URLSearchParams(location.search).get('test')==='1';
+const INTERVAL=[0,1,2,4,8,16];
+const GOAL=15;
+function fresh(){return {v:1,st:{},days:{},tests:{},stars:0,seen:{},updatedAt:0,resetAt:0,settings:{name:'Emma'}}}
+function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings:Object.assign(f.settings,s&&s.settings||{})})}
+function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
+let S=loadLocal()||fresh();
+if(TEST)S=mergeDefaults(JSON.parse(JSON.stringify(S)));
+function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}scheduleSync()}
+const stOf=k=>S.st[k]||{h:[],stufe:1,b:0,due:0,last:0,n:0};
+function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;return Math.round(h.slice(-10).reduce((a,x)=>a+x,0)/10*100)}
+const green=k=>pctOf(k)>=80;
+function modPct(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+pctOf(k),0)/ks.length)}
+function modDue(m){const now=Date.now();return MOD[m].st.filter(s=>{const x=stOf(m+'.'+s);return x.n>0&&x.due<=now}).length}
+function todayCount(){return S.days[dayKey()]||0}
+function streak(){let n=0;let t=Date.now();if(!S.days[dayKey(t)])t-=DAY;while(S.days[dayKey(t)]){n++;t-=DAY}return n}
+function record(key,credit){const x=Object.assign({},stOf(key));x.h=(x.h||[]).concat([credit]).slice(-20);x.last=Date.now();x.n=(x.n||0)+1;S.st[key]=x;
+  S.days[dayKey()]=(S.days[dayKey()]||0)+1;if(credit===1)S.stars=(S.stars||0)+1}
+function afterRound(keys,pct){const now=Date.now();keys.forEach(k=>{const x=Object.assign({},stOf(k));if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=now+INTERVAL[x.b]*DAY-3600000;S.st[k]=x})}
+
+/* ---------- Sync (gleicher Familiencode wie Französisch, eigenes Fach) ---------- */
+const SB_URL='https://enangfkkstfsjvufzign.supabase.co',SB_KEY='sb_publishable_dz2OLkKBs1cF-lmpHoq1Fw_m9l-bc-G',FACH='mathe';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const LS_REV='lernapp-rev-'+FACH;
+async function rpc(fn,args,ms=12000){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ctl.signal,cache:'no-store'});
+    const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok){const err=new Error((j&&j.message)||('HTTP '+r.status));err.code=j&&j.code;throw err}return j}finally{clearTimeout(tm)}}
+function mergeStates(a,b){
+  if(!b)return a;if(!a)return mergeDefaults(b);
+  const ra=a.resetAt||0,rb=b.resetAt||0;if(ra!==rb)return mergeDefaults(JSON.parse(JSON.stringify(ra>rb?a:b)));
+  const newer=(a.updatedAt||0)>=(b.updatedAt||0)?a:b,o=newer===a?b:a;const m=mergeDefaults(JSON.parse(JSON.stringify(newer)));
+  Object.entries(o.st||{}).forEach(([k,x])=>{const y=m.st[k];if(!y||(x.last||0)>(y.last||0))m.st[k]=x});
+  Object.entries(o.days||{}).forEach(([k,n])=>{m.days[k]=Math.max(m.days[k]||0,n||0)});
+  Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x)m.tests[k]=v;else{x.best=Math.max(x.best||0,v.best||0);if((v.at||0)>(x.at||0)){x.last=v.last;x.at=v.at}}});
+  Object.entries(o.seen||{}).forEach(([k,v])=>{if(v)m.seen[k]=v});
+  m.stars=Math.max(m.stars||0,o.stars||0);m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);m.resetAt=ra;return m}
+const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+const cloud={code:lsGet('lernapp-familiencode'),status:'aus',busy:false,again:false,last:0,rev:+(lsGet(LS_REV)||0)};
+let syncTimer=null;
+function syncLabel(){if(TEST)return 'Testmodus · nichts wird gespeichert';if(!cloud.code)return 'Nur auf diesem Gerät gespeichert';
+  if(cloud.status==='ok')return 'Synchron'+(cloud.last?' · zuletzt '+new Date(cloud.last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'');
+  if(cloud.status==='busy')return 'Wird abgeglichen …';if(cloud.status==='offline')return 'Offline · wird abgeglichen, sobald Internet da ist';
+  if(cloud.status==='code')return 'Familiencode stimmt nicht mehr';return 'Noch nicht abgeglichen'}
+function updateSyncUI(){const el=$('#syncline');if(el)el.textContent=syncLabel()}
+async function syncNow(){
+  if(!cloud.code||TEST)return;if(cloud.busy){cloud.again=true;return}
+  cloud.busy=true;if(cloud.status!=='ok'){cloud.status='busy';updateSyncUI()}
+  try{for(let i=0;i<4;i++){
+      const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});
+      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;
+      if(!same(merged,S)){S=merged;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if($('#play').hidden)render()}
+      cloud.rev=remote?remote.rev:0;
+      if(rs&&same(merged,rs))break;if(!merged.updatedAt&&!rs)break;
+      const res=await rpc('lernapp_stand_speichern',{p_code:cloud.code,p_fach:FACH,p_state:merged,p_rev:cloud.rev});
+      if(res&&res.ok){cloud.rev=res.rev;break}}
+    lsSet(LS_REV,String(cloud.rev));cloud.status='ok';cloud.last=Date.now();
+  }catch(e){cloud.status=(e&&e.code==='28000')?'code':'offline'}
+  cloud.busy=false;updateSyncUI();if(cloud.again){cloud.again=false;syncNow()}}
+function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
+window.addEventListener('online',()=>syncNow());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+
+/* ---------- Ansichten ---------- */
+const ui={view:'home',mod:null};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
+function ring(n,goal){const p=Math.min(1,n/goal),C=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
+function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI()}
+function viewHome(){
+  const n=todayCount(),ab=S.tests.ab,due=MODS.reduce((a,m)=>a+modDue(m.id),0);
+  const started=MODS.some(m=>m.st.some(s=>stOf(m.id+'.'+s).n>0));
+  return `
+  <a class="back" href="index.html${TEST?'':''}">‹ Alle Fächer</a>
+  <div class="hello"><div><div class="eyebrow">Mathe · Klasse 6</div><h1>Bruchrechnung</h1></div>
+    <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
+  <div class="goal">${ring(n,GOAL)}<div><h2>${n>=GOAL?'Tagesziel geschafft!':'Heute üben'}</h2>
+    <p>${!started?'Fang mit Merksatz 1 an oder starte eine gemischte Runde.':due?`${due} Übung${due>1?'en sind':' ist'} wieder dran. Was du gut kannst, kommt seltener.`:'Gemischte Runde aus allem, was du schon geübt hast.'}</p>
+    <button class="btn sun" data-act="mix">Los geht's</button></div></div>
+  <h2 style="font-size:22px">Die Merksätze</h2>
+  <div class="mods">${MODS.map(m=>{const p=modPct(m.id),d=modDue(m.id),t=S.tests['mt.'+m.id];return `
+    <button class="mod" data-act="mod" data-mod="${m.id}">
+      <span class="nr" style="background:${m.farbe}">${m.nr}</span>
+      <span><span class="t">${esc(m.titel)} ${t&&t.best>=90?'<span class="trophy" title="Modultest bestanden">🏆</span>':''}</span>
+      <span class="m" style="display:block">${esc(m.kurz)}</span>
+      <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
+      ${d?`<span class="due">${d} wieder dran</span>`:''}</span>
+    </button>`}).join('')}</div>
+  <h2 style="font-size:22px">Alles zusammen</h2>
+  <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span></span><span class="go">›</span></button>
+  <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span></span><span class="go">›</span></button>
+  <p class="sync" id="syncline"></p>`;
+}
+function viewMod(){
+  const m=MOD[ui.mod];const t=S.tests['mt.'+m.id];
+  return `
+  <button class="back" data-act="home">‹ Bruchrechnung</button>
+  <div class="hello"><div><div class="eyebrow">Merksatz ${m.nr==='★'?'Tipp':m.nr}</div><h1>${esc(m.titel)}</h1></div></div>
+  <div class="merksatz"><small>Merksatz</small>${esc(m.merksatz)}</div>
+  <ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>
+  ${'speechSynthesis' in window?`<button class="btn ghost sm vorlesen" data-act="say">🔊 Merksatz vorlesen</button>`:''}
+  <details class="ex"${S.seen[m.id]?'':' open'}><summary>Erklärung</summary><div class="in">${EXPL[m.id]()}</div></details>
+  <h2 style="font-size:22px">Üben und vertiefen</h2>
+  ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
+    <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
+      <span class="ic">${p>=80?'✅':STN[s].ic}</span>
+      <span><span class="t">${i+1}. ${STN[s].t}${s==='rechnen'&&x.n?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${STN[s].m}${due&&p<100?' · wieder dran':''}</span>
+      <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span></span>
+      <span class="go num">${p} %</span></button>`}).join('')}
+  <button class="st test" data-act="modtest"><span class="ic">🏆</span><span><span class="t">Modultest</span><span class="m" style="display:block">8 gemischte Aufgaben, bestanden ab 90 %${t?` · bestes Ergebnis ${t.best} %`:''}</span></span><span class="go">›</span></button>
+  <p class="sync" id="syncline"></p>`;
+}
+
+/* ---------- Runden ---------- */
+let R=null;
+const PRAISE=['Super!','Klasse!','Stark!','Genau!','Prima!','Richtig gut!','Perfekt!'];
+function makeTasks(m,s,n){
+  if(s==='text'){const src=shuffle(TEXT[m].slice());return src.slice(0,n).map(t=>Object.assign({},t,{key:m+'.text',kind:t.kind||'Merksatz '+(MOD[m].nr==='★'?'Tipp':MOD[m].nr)}))}
+  const out=[];let tries=0;
+  while(out.length<n&&tries<200){tries++;const t=s==='rechnen'?G[m].rechnen(stOf(m+'.rechnen').stufe||1):G[m][s]();
+    if(out.some(o=>o.q===t.q))continue;t.key=m+'.'+s;out.push(t)}
+  return out;
+}
+function startStation(m,s){
+  const n=s==='text'?8:s==='schritt'?4:8;
+  R={title:MOD[m].titel+' · '+STN[s].t,mode:'station',m,s,tasks:makeTasks(m,s,n),i:0,res:[],keys:[m+'.'+s],run:0};
+  S.seen[m]=1;openPlay();
+}
+function startModTest(m){
+  const t=[].concat(makeTasks(m,'text',2));
+  const st=stOf(m+'.rechnen').stufe||1;
+  for(let i=0;i<4;i++){const x=G[m].rechnen(i<2?Math.max(2,st):3);x.key=null;t.push(x)}
+  if(G[m].sach)for(let i=0;i<2;i++){const x=G[m].sach();x.key=null;t.push(x)}
+  else for(let i=0;i<2;i++){const x=G[m].rechnen(2);x.key=null;t.push(x)}
+  R={title:MOD[m].titel+' · Modultest',mode:'test',testKey:'mt.'+m,tasks:t,i:0,res:[],keys:[]};openPlay();
+}
+function startAB(){R={title:'Arbeitsblatt Bruchrechnung',mode:'test',testKey:'ab',tasks:AB.map(t=>Object.assign({},t,{key:null})),i:0,res:[],keys:[]};openPlay()}
+function startMerkQuiz(){const all=[];MODS.forEach(m=>TEXT[m.id].forEach(t=>all.push(Object.assign({},t,{key:m.id+'.text',kind:'Merksatz '+(m.nr==='★'?'Tipp':m.nr)+' · '+m.titel}))));
+  R={title:'Alle Merksätze',mode:'station',tasks:shuffle(all).slice(0,10),i:0,res:[],keys:[]};openPlay()}
+function startMix(){
+  // gekonnte Übungen seltener: fällige und schwache Stationen zuerst
+  const now=Date.now();let cand=[];
+  MODS.forEach(m=>m.st.forEach(s=>{const k=m.id+'.'+s,x=stOf(k);if(x.n>0)cand.push({m:m.id,s,k,score:(x.due<=now?100:0)+(100-pctOf(k))+Math.min(30,(now-(x.last||0))/DAY*5)})}));
+  if(!cand.length){toast('Los geht’s mit Merksatz 1!');startStation('er','text');return}
+  cand.sort((a,b)=>b.score-a.score);cand=cand.slice(0,4);
+  const tasks=[];let i=0;while(tasks.length<10&&i<40){const c=cand[i%cand.length];i++;const t=makeTasks(c.m,c.s,1)[0];if(t&&!tasks.some(o=>o.q===t.q))tasks.push(Object.assign(t,{kind:MOD[c.m].titel+' · '+(t.kind||STN[c.s].t)}))}
+  R={title:'Gemischte Runde',mode:'station',tasks:shuffle(tasks),i:0,res:[],keys:[]};openPlay();
+}
+function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.near=0;R.step=0;R.stepFail=false;R.streakOk=0;R.streakBad=0;showTask()}
+function closePlay(){$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
+function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
+  <div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
+function fracInput(form,cls=''){const w=form==='red';return `<div class="fin ${cls}">${w?`<label class="wl"><input class="w" inputmode="numeric" pattern="[0-9]*" aria-label="Ganze" autocomplete="off">Ganze</label>`:''}
+  <div class="fz"><input class="z" inputmode="numeric" pattern="[0-9]*" aria-label="Zähler" autocomplete="off"><i></i><input class="n" inputmode="numeric" pattern="[0-9]*" aria-label="Nenner" autocomplete="off"></div></div>`}
+function inputHTML(t){
+  if(t.t==='frac')return `<div class="ans"><span class="eq">${t.qcalc?'':''}</span>${fracInput(t.form)}${t.unit?`<span class="unit">${esc(t.unit)}</span>`:''}</div>
+    ${t.form==='red'?`<p class="hint" style="text-align:center">Kürze vollständig. Ist es mehr als 1 Ganzes, nutze das Feld „Ganze“.</p>`:''}`;
+  if(t.t==='int')return `<div class="ans">${t.label?`<span class="unit">${esc(t.label)}:</span>`:''}<input class="int" inputmode="numeric" pattern="[0-9]*" aria-label="Antwort" autocomplete="off">${t.unit?`<span class="unit">${esc(t.unit)}</span>`:''}</div>`;
+  if(t.t==='word')return `<div class="ans"><input class="word" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Wort für die Lücke"></div><p class="hint" style="text-align:center">Hilfe: (${esc(t.hint)})</p>`;
+  if(t.t==='tf'){const L=t.labels||['Richtig','Falsch'];return `<div class="opts two">${L.map((l,i)=>`<button class="opt" data-act="opt" data-i="${i}">${l}</button>`).join('')}</div>`}
+  if(t.t==='mc'){t._ord=t._ord||shuffle(t.opts.map((_,i)=>i));return `<div class="opts${t.opts.every(o=>o.length<40)?' two':''}">${t._ord.map(i=>`<button class="opt" data-act="opt" data-i="${i}">${fx(t.opts[i])}</button>`).join('')}</div>`}
+  if(t.t==='order'){t._pool=t._pool||shuffle(t.parts.map((_,i)=>i));t._sel=t._sel||[];
+    return `<div class="chipsrow line" id="ordSel">${t._sel.map(i=>`<button class="ch" data-act="unord" data-i="${i}">${esc(t.parts[i])}</button>`).join('')||'<span class="hint">Tippe die Bausteine in der richtigen Reihenfolge an.</span>'}</div>
+      <div class="chipsrow" id="ordPool">${t._pool.filter(i=>!t._sel.includes(i)).map(i=>`<button class="ch" data-act="ord" data-i="${i}">${esc(t.parts[i])}</button>`).join('')}</div>`}
+  return '';
+}
+function stepsHTML(t){
+  return `<div class="steps">${t.steps.map((s,i)=>{
+    if(i<R.step){return `<div class="step ${s._ok?'done':'fail'}"><span>${s.lbl}</span><span class="sv">${s.t==='frac'?(s.form==='exakt'||s.form==='unecht'?F(s.a[0],s.a[1]):V(s.a)):s.a}</span>${s._ok?'':`<span class="hint" style="width:100%">${s.why}</span>`}</div>`}
+    if(i===R.step)return `<div class="step cur"><span>${s.lbl}</span><div class="ans">${s.t==='frac'?fracInput(s.form):`<input class="int" inputmode="numeric" pattern="[0-9]*" aria-label="Antwort" autocomplete="off">`}</div></div>`;
+    return '';}).join('')}</div>`;
+}
+function showTask(){
+  if(R.i>=R.tasks.length){showResult();return}
+  const t=R.tasks[R.i];R.near=0;R.done=false;
+  if(t.t==='steps'&&R.step===0)t.steps.forEach(s=>delete s._ok);
+  const qcls=t.qcalc?'q calc-q':'q';
+  const qh=t.t==='word'?fx(esc(t.q)).replace('___','<span class="gap">?</span>'):t.t==='tf'||t.t==='mc'||t.t==='order'?fx(t.q):t.q;
+  $('#pi').innerHTML=topHTML()+`<div class="card pop"><div class="kind">${esc(t.kind||'')}</div>
+    <div class="${qcls}">${t.t==='tf'&&!t.labels?'Richtig oder falsch?<br>'+qh:qh}</div>
+    <div id="inp">${t.t==='steps'?stepsHTML(t):inputHTML(t)}</div>
+    <div id="fb"></div>
+    <div id="act">${['frac','int','word','steps','order'].includes(t.t)?`<button class="btn wide" data-act="check">Prüfen</button>`:''}</div></div>`;
+  const f=$('#inp input');if(f&&!('ontouchstart' in window))f.focus();
+}
+function stepFocus(){const f=$('.step.cur input');if(f)f.focus()}
+
+/* ---------- Prüfen ---------- */
+function readFrac(root){const g=c=>{const e=root.querySelector('input.'+c);return e?e.value.trim():''};
+  const w=g('w'),z=g('z'),n=g('n');
+  if(w===''&&z===''&&n==='')return {empty:1};
+  if(!/^\d*$/.test(w+z+n))return {bad:'Bitte nur Zahlen eintragen.'};
+  if((z===''||n==='')&&!(z===''&&n===''))return {bad:'Bitte Zähler und Nenner eintragen.'};
+  if(n!==''&&+n===0)return {bad:'Im Nenner darf keine 0 stehen.'};
+  return {w:w===''?null:+w,z:z===''?null:+z,n:n===''?null:+n};
+}
+// Ergebnis: {ok:true} | {near:'Text'} | {ok:false}
+function judgeFrac(x,a,form){
+  const W=x.w||0;const v=x.z===null?[W,1]:[W*x.n+x.z,x.n];
+  const eq=v[0]*a[1]===a[0]*v[1];
+  if(form==='exakt'){if(x.w===null&&x.z===a[0]&&x.n===a[1])return {ok:true};return eq?{near:1}:{ok:false}}
+  if(!eq)return {ok:false};
+  if(form==='unecht'){if(x.w!==null&&x.w!==0)return {near:'Der Wert stimmt! Schreib es aber als unechten Bruch, ohne Ganze.'};
+    if(gcd(x.z,x.n)>1)return {near:'Der Wert stimmt! Kürze noch vollständig.'};return {ok:true}}
+  // red
+  if(x.z===null)return {ok:true};
+  if(x.z===0)return x.w?{near:'Fast! Wenn kein Bruch übrig bleibt, lass Zähler und Nenner leer.'}:{ok:false};
+  if(gcd(x.z,x.n)>1)return {near:'Richtig gerechnet! Kürze aber noch vollständig.'};
+  if(x.z>=x.n)return {near:(v[0]%v[1]===0)?'Richtig gerechnet! Das ist eine ganze Zahl. Schreib sie ins Feld „Ganze“.':'Richtig gerechnet! Wandle noch in eine gemischte Zahl um (Feld „Ganze“).'};
+  return {ok:true};
+}
+const normW=s=>String(s).toLowerCase().trim().replace(/[.,!?;:„“"]/g,'').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\s+/g,' ');
+function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
+function check(){
+  const t=R.tasks[R.i];if(R.done)return;
+  if(t.t==='steps')return checkStep(t);
+  if(t.t==='order'){if((t._sel||[]).length<t.parts.length){toast('Tippe zuerst alle Bausteine an.');return}
+    const ok=t._sel.every((v,i)=>t.parts[v]===t.parts[i]);finish(ok?1:0,t);return}
+  const root=$('#inp');
+  if(t.t==='int'){const v=root.querySelector('input').value.trim();if(v===''){toast('Trag zuerst eine Zahl ein.');return}
+    const ok=+v===t.a&&/^\d+$/.test(v);mark(root.querySelector('input'),ok);finish(ok?1:0,t);return}
+  if(t.t==='word'){const inp=root.querySelector('input');const v=normW(inp.value);if(!v){toast('Schreib zuerst ein Wort in die Lücke.');return}
+    const acc=t.a.map(normW);if(acc.includes(v)){mark(inp,true);finish(1,t);return}
+    if(acc.some(a=>a.length>4&&lev(v,a)<=1)){mark(inp,true);finish(1,t,`Fast richtig geschrieben: <b>${esc(t.a[0])}</b>`);return}
+    mark(inp,false);finish(0,t);return}
+  if(t.t==='frac'){const x=readFrac(root);if(x.empty){toast('Trag zuerst dein Ergebnis ein.');return}if(x.bad){toast(x.bad);return}
+    const j=judgeFrac(x,t.a,t.form);
+    if(j.near&&!R.near){R.near=1;const msg=j.near===1?(t.nearMsg||'Der Wert stimmt, aber gefragt ist eine andere Schreibweise.'):j.near;
+      $('#fb').innerHTML=`<div class="fb near pop"><div class="h">Fast!</div><div>${msg}</div></div>`;$('#act').innerHTML=`<button class="btn wide" data-act="check">Nochmal prüfen</button>`;return}
+    const credit=j.ok?1:j.near?0.5:0;root.querySelectorAll('input').forEach(i=>mark(i,credit>0));finish(credit,t);return}
+}
+function mark(inp,ok){if(inp)inp.classList.add(ok?'ok':'bad')}
+function checkStep(t){
+  const s=t.steps[R.step];const root=$('.step.cur');let ok,near=false;
+  if(s.t==='int'){const v=root.querySelector('input').value.trim();if(v===''){toast('Trag zuerst eine Zahl ein.');return}ok=+v===s.a&&/^\d+$/.test(v)}
+  else{const x=readFrac(root);if(x.empty){toast('Trag zuerst dein Ergebnis ein.');return}if(x.bad){toast(x.bad);return}
+    const j=judgeFrac(x,s.a,s.form);if(j.near&&!R.near){R.near=1;$('#fb').innerHTML=`<div class="fb near pop"><div class="h">Fast!</div><div>${j.near===1?'Der Wert stimmt, aber schreib genau den gefragten Bruch.':j.near}</div></div>`;return}
+    ok=!!j.ok;near=!!j.near}
+  s._ok=ok;if(!ok&&!near)R.stepFail=true;if(near)R.stepNear=true;R.near=0;$('#fb').innerHTML='';
+  R.step++;
+  if(R.step<t.steps.length){$('#inp').innerHTML=stepsHTML(t);if(!ok)toast('Nicht ganz – schau dir den Schritt an.');stepFocus();return}
+  $('#inp').innerHTML=stepsHTML(t);
+  finish(R.stepFail?0:R.stepNear?0.5:1,t);
+}
+function ansHTML(t){
+  if(t.t==='frac')return (t.form==='exakt'||t.form==='unecht')?F(t.a[0],t.a[1]):V(t.a);
+  if(t.t==='int')return String(t.a);
+  if(t.t==='word')return esc(t.a[0]);
+  if(t.t==='tf')return (t.labels||['Richtig','Falsch'])[t.a?0:1];
+  if(t.t==='mc')return fx(t.opts[t.a]);
+  if(t.t==='order')return esc(t.parts.join(' '));
+  if(t.t==='steps'){const s=t.steps[t.steps.length-1];return ansHTML(Object.assign({},s,{t:s.t}))}
+  return '';
+}
+function whyLines(t){const w=t.why;return (Array.isArray(w)?w:[w]).filter(Boolean).map(x=>`<div>${fx(x)}</div>`).join('')}
+function finish(credit,t,extra){
+  R.done=true;R.res.push(credit);if(t.key)record(t.key,credit);
+  if(R.mode==='station'&&R.s==='rechnen'){if(credit===1){R.streakOk++;R.streakBad=0}else{R.streakBad++;R.streakOk=0}
+    const x=stOf(t.key);let sf=x.stufe||1;if(R.streakOk>=3&&sf<3){sf++;R.streakOk=0;toast('Super! Jetzt kommt Stufe '+sf+'.')}else if(R.streakBad>=2&&sf>1){sf--;R.streakBad=0;toast('Wir üben kurz auf Stufe '+sf+'.')}
+    S.st[t.key]=Object.assign({},x,{stufe:sf});
+    // Rest der Runde auf neuer Stufe
+    for(let i=R.i+1;i<R.tasks.length;i++){const nt=G[R.m].rechnen(sf);nt.key=t.key;R.tasks[i]=nt}}
+  save();
+  const ok=credit===1,half=credit===0.5;
+  if(t.t==='tf'||t.t==='mc'){document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const i=+b.dataset.i;const right=t.t==='tf'?(i===0)===t.a:i===t.a;if(right)b.classList.add('ok')})}
+  const showAll=!ok||t.t==='word'||t.t==='tf'||t.t==='mc'||t.t==='order';
+  const lines=whyLines(t);
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':half?'near':'no'} pop">
+    <div class="h">${ok?pick(PRAISE):half?'Fast richtig':'Nicht ganz'}</div>
+    ${extra?`<div>${extra}</div>`:''}
+    ${ok?'':`<div>Richtig ist: <b class="big" style="font-size:24px">${ansHTML(t)}</b>${t.unit&&t.t==='frac'?' '+esc(t.unit):''}</div>`}
+    ${lines?(showAll?`<div class="why"><b>${ok?'So ist es:':'Warum?'}</b>${lines}</div>`:`<button class="linkbtn" data-act="showwhy">Rechenweg zeigen</button><div class="why" id="whybox" hidden><b>So ist es:</b>${lines}</div>`):''}
+  </div>`;
+  $('#act').innerHTML=`<button class="btn wide ${ok?'':'blue'}" data-act="next">Weiter</button>`;
+  const nb=$('[data-act="next"]');if(nb)nb.focus({preventScroll:true});
+  const fb=$('#fb');if(fb&&fb.scrollIntoView)fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  beep(ok);
+}
+let ac=null;
+function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+  o.frequency.value=ok?880:220;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.26)}catch(e){}}
+function next(){R.i++;R.step=0;R.stepFail=false;R.stepNear=false;showTask()}
+
+/* ---------- Ergebnis mit Figur ---------- */
+const FIG_GOOD=[
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Smiley"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M38 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 68 q24 26 48 0 z" fill="#1b2550"/><path d="M46 78 q14 9 28 0" fill="#ff7a8a"/><circle cx="32" cy="66" r="6" fill="#ff9aa2" opacity=".6"/><circle cx="88" cy="66" r="6" fill="#ff9aa2" opacity=".6"/></svg>`,'Spitze, {n}! Das sitzt.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sonnenbrille"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><rect x="28" y="42" width="26" height="16" rx="6" fill="#1b2550"/><rect x="66" y="42" width="26" height="16" rx="6" fill="#1b2550"/><path d="M54 48 h12" stroke="#1b2550" stroke-width="4"/><path d="M40 74 q20 16 40 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Cool gerechnet, {n}!'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sternaugen"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M42 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M78 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M38 74 q22 20 44 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Wow, {n}! Du bist ein Bruch-Profi.']];
+const FIG_BAD=[
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Freundliches Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Nicht schlimm, {n}! Beim nächsten Mal klappt es besser.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Häufchen mit Schleife und Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><path d="M66 40 l10 -6 v12z M66 40 l-8 -7 v13z" fill="#ff7a9a"/><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 87 q8 5 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Dranbleiben, {n}! Übung macht den Bruch-Profi.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><path d="M64 77 q6 -5 12 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 71 l0 -5 M72 71 l2 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Kopf hoch, {n}! Schau dir die Erklärung nochmal an.']];
+function showResult(){
+  const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
+  if(R.mode==='station'&&R.keys.length)afterRound(R.keys,pct);
+  if(R.mode==='station'&&!R.keys.length){const ks=[...new Set(R.tasks.map(t=>t.key).filter(Boolean))];ks.forEach(k=>{const own=R.tasks.map((t,i)=>t.key===k?R.res[i]:null).filter(x=>x!=null);if(own.every(x=>x===1))afterRound([k],100)})}
+  let extra='';
+  if(R.mode==='test'){const x=S.tests[R.testKey]||{};S.tests[R.testKey]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};
+    extra=pct>=90?`<p style="font-weight:800">🏆 Test bestanden!</p>`:`<p class="muted">Bestanden ab 90 %. ${x.best?'Dein bestes Ergebnis: '+Math.max(x.best,pct)+' %':''}</p>`}
+  save();
+  const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
+  const wrong=R.tasks.map((t,i)=>R.res[i]<1?t:null).filter(Boolean);
+  $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
+    <p class="big num">${sum%1?sum.toFixed(1).replace('.',','):sum} von ${n} richtig</p>${extra}
+    ${R.mode==='station'&&R.s==='rechnen'?`<p class="muted">Du bist jetzt auf Stufe ${stOf(R.m+'.rechnen').stufe||1} von 3.</p>`:''}
+    ${wrong.length&&R.mode==='test'?`<p class="muted small">Noch üben: ${wrong.some(t=>t.nr)?'Aufgabe '+wrong.map(t=>t.nr).join(', '):wrong.map(t=>esc(t.kind||'')).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</p>`:''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
+}
+function again(){const r=R;
+  if(r.mode==='station'&&r.m&&r.s){startStation(r.m,r.s);return}
+  if(r.testKey==='ab'){startAB();return}
+  if(r.testKey&&r.testKey.startsWith('mt.')){startModTest(r.testKey.slice(3));return}
+  if(r.title==='Alle Merksätze'){startMerkQuiz();return}
+  startMix()}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='mod'){ui.view='mod';ui.mod=b.dataset.mod;render();window.scrollTo(0,0)}
+  else if(a==='home'){ui.view='home';render();window.scrollTo(0,0)}
+  else if(a==='station')startStation(ui.mod,b.dataset.st);
+  else if(a==='modtest')startModTest(ui.mod);
+  else if(a==='ab')startAB();
+  else if(a==='merkquiz')startMerkQuiz();
+  else if(a==='mix')startMix();
+  else if(a==='close')closePlay();
+  else if(a==='check')check();
+  else if(a==='next')next();
+  else if(a==='again')again();
+  else if(a==='showwhy'){const w=$('#whybox');if(w){w.hidden=false;b.remove()}}
+  else if(a==='say'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(MOD[ui.mod].merksatz);u.lang='de-DE';u.rate=.95;speechSynthesis.speak(u)}catch(err){}}
+  else if(a==='opt'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const ok=t.t==='tf'?(i===0)===t.a:i===t.a;if(!ok)b.classList.add('bad');finish(ok?1:0,t)}
+  else if(a==='ord'||a==='unord'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;if(a==='ord')t._sel.push(i);else t._sel=t._sel.filter(x=>x!==i);$('#inp').innerHTML=inputHTML(t)}
+});
+document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
+  if(e.key==='Enter'){e.preventDefault();if(R.done)next();else check()}
+  if(e.key==='Escape')closePlay()});
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.ex')&&ui.mod&&!e.target.open){S.seen[ui.mod]=1}},true);
+
+if(TEST)$('#testbar').hidden=false;
+render();syncNow();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.__M={G,TEXT,AB,judgeFrac,MODS,makeTasks,get S(){return S}};
+</script>
+</body>
+</html>
