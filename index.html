@@ -19,7 +19,7 @@
 :root{
   --bg:#edf2fb; --surface:#ffffff; --ink:#1b2550; --muted:#5b668e; --line:#d5ddef;
   --brand:#2f5bea; --brand-ink:#ffffff; --sun:#ffc23d; --mint:#14a983; --tomato:#e5463b;
-  --gm:#2f5bea; --gf:#e0362c; --rule:#dde6f8; --rule-red:#f19a9a; --gold:#e8a300;
+  --gm:#2f5bea; --gf:#8a3ad6; --gf-soft:#f1e6fd; --mint-ink:#0b7a5e; --tomato-ink:#c0281e; --rule:#dde6f8; --rule-red:#f19a9a; --gold:#e8a300;
   --soft:#e2e9f8; --mint-soft:#dbf5ec; --tomato-soft:#fde3e0; --sun-soft:#fff2cf;
   --shadow:0 1px 2px rgba(27,37,80,.08),0 8px 24px rgba(27,37,80,.10);
   --f-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
@@ -28,13 +28,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
   --brand:#7c9aff; --brand-ink:#0f1430; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
-  --gm:#8aa6ff; --gf:#ff8077; --rule:#2a3566; --rule-red:#9c4b57; --gold:#ffcc4d;
+  --gm:#8aa6ff; --gf:#c99bff; --gf-soft:#382454; --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --rule:#2a3566; --rule-red:#9c4b57; --gold:#ffcc4d;
   --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
   --brand:#7c9aff; --brand-ink:#0f1430; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
-  --gm:#8aa6ff; --gf:#ff8077; --rule:#2a3566; --rule-red:#9c4b57; --gold:#ffcc4d;
+  --gm:#8aa6ff; --gf:#c99bff; --gf-soft:#382454; --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --rule:#2a3566; --rule-red:#9c4b57; --gold:#ffcc4d;
   --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
 html,body{height:100%}
@@ -173,7 +173,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .word .dt.s2{background:var(--sun);box-shadow:none} .word .dt.s4{background:var(--mint);box-shadow:none}
 .x{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
 .x svg{width:20px;height:20px}
-.gm{color:var(--gm);font-weight:800} .gf{color:var(--gf);font-weight:800}
+.gm{color:var(--gm);font-weight:800} .gf{color:var(--gf);font-weight:800;text-decoration:underline dotted 2px;text-underline-offset:3px}
 
 /* Practice layer */
 .play{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -204,7 +204,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .seite .bsp{font-style:italic;font-size:15px;color:var(--ink);opacity:.85}
 .seite .hint{font-size:13px;font-weight:700;background:var(--sun-soft);padding:4px 10px;border-radius:8px}
 .gchip{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;letter-spacing:.04em;text-transform:none}
-.gchip.m{background:var(--soft);color:var(--gm)} .gchip.f{background:var(--tomato-soft);color:var(--gf)}
+.gchip.m{background:var(--soft);color:var(--gm)} .gchip.f{background:var(--gf-soft);color:var(--gf)}
 .say{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--brand)}
 .say svg{width:22px;height:22px}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -223,7 +223,8 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .fb{border-radius:16px;padding:12px 14px;font-weight:800;display:flex;flex-direction:column;gap:4px}
 .fb.ok{background:var(--mint-soft)} .fb.no{background:var(--tomato-soft)}
 .fb .head{font-family:var(--f-display);font-size:22px}
-.fb.ok .head{color:var(--mint)} .fb.no .head{color:var(--tomato)}
+.fb .why{font-size:14px;background:var(--surface);border-radius:10px;padding:8px 10px;line-height:1.4}
+.fb.ok .head{color:var(--mint-ink)} .fb.no .head{color:var(--tomato-ink)}
 .pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(.92);opacity:.4}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
 .shake{animation:shake .35s}
@@ -247,7 +248,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .days button{height:auto;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:4px 0}
 .days button .wd{font-family:var(--f-body);font-size:11px;font-weight:800;opacity:.75}
 .days button.today{box-shadow:0 0 0 3px var(--sun)}
-.days button.done{background:var(--mint-soft);color:var(--mint)}
+.days button.done{background:var(--mint-soft);color:var(--mint-ink)}
 .days button svg{width:20px;height:20px}
 .days button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
 .lesson .stk.green{background:var(--mint);color:#fff;box-shadow:none;transform:none}
@@ -255,12 +256,20 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .lesson .stk{font-size:16px}
 .lesson .stk.got{font-size:26px}
 .merk p{white-space:pre-line;margin:6px 0 0;font-size:16px;line-height:1.55}
+.fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:18px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:'';width:10px;height:10px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px}
+.fold[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.fold[open]>summary{margin-bottom:4px}
+.lesson .stk svg{width:22px;height:22px}
+.btn.big{font-size:19px;padding-block:16px}
 .merk{background:var(--surface);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-top:12px}
 .task{background:var(--surface);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
 .task .q{font-size:20px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
 .task .big{font-family:var(--f-display);font-size:32px;font-weight:600}
 input.gap{display:inline-block;width:8.5em;max-width:100%;font:inherit;font-weight:800;color:var(--brand);border:0;border-bottom:3px solid var(--brand);background:var(--soft);border-radius:8px 8px 0 0;padding:2px 8px;margin:0 4px;text-align:center}
-input.gap.right{border-color:var(--mint);color:var(--mint)} input.gap.wrong{border-color:var(--tomato);color:var(--tomato)}
+input.gap.right{border-color:var(--mint);color:var(--mint-ink)} input.gap.wrong{border-color:var(--tomato);color:var(--tomato-ink)}
 textarea.answer{font-size:18px;font-family:var(--f-body);min-height:70px;background:var(--surface)}
 textarea.answer.right{border-color:var(--mint)} textarea.answer.wrong{border-color:var(--tomato)}
 .built{min-height:52px;border-bottom:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;align-items:center}
@@ -295,12 +304,12 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 .rlist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:700}
 .merk p.rnote{white-space:normal}
 .glnhero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:22px;padding:16px;color:#fff;
-  background:linear-gradient(135deg,#ff7a45,#e5463b 55%,#c2185b);box-shadow:0 6px 18px rgba(229,70,59,.35)}
-.glnhero .eyebrow{color:rgba(255,255,255,.85)}
+  background:linear-gradient(135deg,#c2410c,#b91c1c 55%,#9d174d);box-shadow:0 6px 18px rgba(185,28,28,.35)}
+.glnhero .eyebrow{color:#fff}
 .glnhero h3{font-size:20px;color:#fff}
-.glnhero .small{opacity:.92;font-weight:700}
+.glnhero .small{font-weight:700}
 .glnhero .grow{flex:1;min-width:0}
-.glnhero .cd{flex:none;width:64px;height:64px;border-radius:18px;background:#fff;color:#e5463b;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.glnhero .cd{flex:none;width:64px;height:64px;border-radius:18px;background:#fff;color:#b91c1c;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .glnhero .cd b{font-family:var(--f-display);font-size:30px;font-weight:700}
 .glnhero .cd span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
 .glnhero .go{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
@@ -636,13 +645,16 @@ function buildTest(lid){
   return {items:items.map(it=>Object.assign({},it,{type:all.filter(p=>p.dir===it.dir&&answerOf(p)!==answerOf(it)).length>=3?'mc':'flip',test:true})),pool:all,extra:false};
 }
 function lessonStats(lid){
-  const its=itemsOf(lid); let neu=0,lern=0,sicher=0,sum=0;
-  its.forEach(it=>{const b=st(it.key).b; if(b===0)neu++; else if(b<=2)lern++; else sicher++; sum+=Math.min(b,4)/4});
-  return {n:its.length,neu,lern,sicher,pct:its.length?Math.round(sum/its.length*100):0,
+  // Zählt Wörter, nicht Karten: ein Wort ist so weit wie seine schwächere Richtung
+  const its=itemsOf(lid); let neu=0,lern=0,sicher=0,sum=0; const W={};
+  its.forEach(it=>{const b=st(it.key).b; W[it.i]=Math.min(W[it.i]??9,b); sum+=Math.min(b,4)/4});
+  const ws=Object.values(W); ws.forEach(b=>{if(b===0)neu++; else if(b<=2)lern++; else sicher++});
+  return {n:ws.length,neu,lern,sicher,pct:its.length?Math.round(sum/its.length*100):0,
     done:its.length>0&&its.every(it=>st(it.key).b>=2), gold:its.length>0&&its.every(it=>st(it.key).b>=4)};
 }
 function cardLevel(lid,i){const c=LESSONS[lid].lesson.karten[i];const ds=isInfo(c)&&S.settings.dir==='mix'?['fd']:dirsNow();return Math.min(...ds.map(d=>st(lid+'#'+i+':'+d).b))}
 function wordsSafe(){let n=0;ORDER.forEach(lid=>LESSONS[lid].lesson.karten.forEach((c,i)=>{if(cardLevel(lid,i)>=3)n++}));return n}
+function dueWords(){const now=Date.now();const w=new Set();ORDER.forEach(lid=>itemsOf(lid).forEach(it=>{const s=st(it.key);if(s.b>=1&&s.due<=now)w.add(lid+'#'+it.i)}));return w.size}
 function dueCount(){const now=Date.now();let n=0;ORDER.forEach(lid=>itemsOf(lid).forEach(it=>{const s=st(it.key);if(s.b>=1&&s.due<=now)n++}));return n}
 function nextLesson(){
   // GLN-Lektionen zuerst, danach Buchreihenfolge
@@ -712,7 +724,7 @@ function frHTML(f,g){
 }
 function gChip(g){
   if(!g) return '';
-  const t={m:'männlich',f:'weiblich',mpl:'männlich · Plural',fpl:'weiblich · Plural'}[g]||g;
+  const t={m:'♂ männlich',f:'♀ weiblich',mpl:'♂ männlich · Plural',fpl:'♀ weiblich · Plural'}[g]||g;
   return '<span class="gchip '+g[0]+'">'+t+'</span>';
 }
 function barHTML(s){
@@ -757,7 +769,7 @@ function viewFaecher(){
     <button class="fach aktiv" data-act="fach" data-fach="${f.id}">
       <span class="fl" style="background:${f.farbe}"></span>
       <span class="fn">${esc(f.name)}</span>
-      <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Karten'}</span>
+      <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Wörtern'}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
     </button>`:`
     <div class="fach bald" aria-disabled="true">
@@ -768,13 +780,34 @@ function viewFaecher(){
   <p class="muted small" style="margin:0">Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
   ${TEST?'':`<button class="testlink${ui.confirmTest?' armed':''}" data-act="testmode">${ui.confirmTest?'Testmodus starten? Emmas Stand bleibt unberührt. Nochmal tippen':'Testmodus für Eltern'}</button>`}`;
 }
+function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
+function glnTodayPlan(){
+  const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], steps=[];
+  const vokKey='lernapp-glnvok-'+dayKey(); let vokDone=false; try{vokDone=localStorage.getItem(vokKey)==='1'}catch(e){}
+  if(!vokDone){
+    if(Array.isArray(D.vokabeln)){const l=D.vokabeln.find(l=>LESSONS[l]&&!lessonStats(l).done);if(l)steps.push({kind:'vok',lids:[l],title:LESSONS[l].lesson.titel})}
+    else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats();if(v.lern+v.neu>0)steps.push({kind:'vok',lids:GLN_LIDS,title:'GLN-Vokabeln'})}
+    else if(dueCount()>0)steps.push({kind:'mix'});
+  }
+  D.uebungen.forEach(id=>{if(blockById(id)&&!blockGreen(id))steps.push({kind:'block',id})});
+  return {D,steps,vokKey};
+}
+function glnToday(){
+  const P=glnTodayPlan(), s=P.steps[0];
+  if(!s){toast('Für heute ist alles geschafft. Super!');ui.tab='gln';return render()}
+  if(s.kind==='block') return openBlock(s.id);
+  try{localStorage.setItem(P.vokKey,'1')}catch(e){}
+  if(s.kind==='mix') return startMix();
+  return startRound(s.lids,s.title);
+}
 function viewHome(){
+  const GM=glnMode();
   const n=todayCount(), goal=S.settings.goal, p=Math.min(1,n/goal), C=2*Math.PI*44;
   const due=dueCount(), nl=nextLesson(), L=LESSONS[nl], ls=lessonStats(nl);
   const hour=new Date().getHours();
   const greet=hour<11?'Bonjour':hour<18?'Salut':'Bonsoir';
   const goalText = n>=goal ? 'Tagesziel geschafft! Jede Karte extra ist ein Bonus.' :
-    due>0 ? due+' Karten warten auf dich. Noch '+(goal-n)+' bis zum Ziel.' : 'Noch '+(goal-n)+' Karten bis zum Tagesziel.';
+    due>0 ? dueWords()+' Wörter warten auf dich. Noch '+(goal-n)+' bis zum Ziel.' : 'Noch '+(goal-n)+' Wörter bis zum Tagesziel.';
   const days=[];for(let i=6;i>=0;i--){const t=Date.now()-i*DAY;days.push({k:dayKey(t),w:['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(t).getDay()],today:i===0})}
   let stickerN=Object.keys(S.stickers).length;
   return `
@@ -783,25 +816,26 @@ function viewHome(){
     <div class="chips"><span class="chip num" title="Tage in Folge">${ICON.flame}${streak()}</span></div></div>
   ${GLN?(()=>{const dl=daysLeft(),D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
     const cd=dl==null?'':dl>1?`<b class="num">${dl}</b><span>Tage</span>`:dl===1?'<b>1</b><span>Tag</span>':dl===0?'<b>!</b><span>heute</span>':'';
-    return `<button class="glnhero${dl!=null&&dl>=0&&dl<=7?' pulse':''}" data-tab="gln">
+    return `<button class="glnhero${GM?' pulse':''}" data-${GM?'act="glntoday"':'tab="gln"'}>
     <div class="cd">${cd}</div>
     <div class="grow"><div class="eyebrow">GLN ${dl!=null&&dl>=0?'am '+new Date(glnDate()+'T00:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'}):''}</div>
-    <h3>Heute: ${esc(D.titel||('Tag '+D.tag))}</h3>
-    <div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Blöcken grün · Vokabeln ${glnVocabStats().pct} %</div></div>
+    <h3>${GM?'Heute für den GLN üben':'Heute: '+esc(D.titel||('Tag '+D.tag))}</h3>
+    ${GM?`<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div>`:''}
+    <div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div></div>
     <span class="go">${ICON.target}</span></button>`})():''}
   <section class="goal" aria-label="Tagesziel">
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="11"/>
       <circle cx="50" cy="50" r="44" fill="none" stroke="var(--sun)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
       <div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>
-    <div><h2>Tagesziel</h2><p>${esc(goalText)}</p><button class="btn sun" data-act="mix">Jetzt üben</button></div>
+    <div><h2>Tagesziel</h2><p>${esc(goalText)}</p>${GM?'':'<button class="btn sun" data-act="mix">Jetzt üben</button>'}</div>
   </section>
-  <section class="panel" aria-label="Weiter lernen">
+  ${GM?'':`<section class="panel" aria-label="Weiter lernen">
     <div class="eyebrow">Weiter lernen</div>
     <div class="row"><div class="grow"><h3>${esc(L.lesson.titel)}</h3><div class="muted small">${esc(L.unit.titel)} · ${L.lesson.karten.length} Wörter · Buch S. ${esc(L.lesson.seiten||'')}</div></div>
       <button class="btn" data-act="lesson" data-lid="${nl}">Üben</button></div>
     ${barHTML(ls)}
     <div class="legend"><span class="l4">${ls.sicher} sicher</span><span class="l2">${ls.lern} am Lernen</span><span class="l0">${ls.neu} neu</span></div>
-  </section>
+  </section>`}
   <section class="panel" aria-label="Diese Woche">
     <div class="row"><h3 class="grow">Diese Woche</h3><span class="muted small">Ziel geschafft = gelber Punkt</span></div>
     <div class="week">${days.map(d=>`<div class="d"><div class="dot${S.met[d.k]?' met':''}${d.today?' today':''}">${ICON.check}</div>${d.w}</div>`).join('')}</div>
@@ -861,18 +895,22 @@ function viewMore(){
   <div class="hello"><h1>Einstellungen</h1></div>
   <section class="panel">
     <div class="opt"><label for="name">Name</label><input type="text" id="name" value="${esc(st_.name)}" autocomplete="off"></div>
-    <div class="opt"><span class="lab">Abfragerichtung</span><div class="pills">${pill('dir','mix','Beide Richtungen')}${pill('dir','df','Deutsch → Französisch')}${pill('dir','fd','Französisch → Deutsch')}</div>
-      <span class="muted small">Bei „Beide Richtungen“ hat jedes Wort zwei Karten mit eigenem Lernstand. Ein neues Wort kommt erst Französisch → Deutsch und in derselben Runde auch andersherum.</span></div>
-    <div class="opt"><span class="lab">Tagesziel (Karten pro Tag)</span><div class="pills">${[10,20,30,40].map(g=>pill('goal',g,g)).join('')}</div></div>
-    ${sw('typing','Schreib-Übungen (mindestens 2 pro Runde)')}
     ${sw('sound','Töne')}
     ${canSpeak?sw('speech','Aussprache vorlesen'):''}
   </section>
   <section class="panel">
     <h3>So funktioniert das Wiederholen</h3>
-    <p class="small muted" style="margin:0">Jede Karte wandert durch 5 Boxen. Richtig: eine Box weiter, die Karte kommt später wieder. Falsch: zwei Boxen zurück, und sie kommt in derselben Runde nochmal. So übt ${esc(st_.name)} vor allem, was noch nicht sitzt.</p>
+    <p class="small muted" style="margin:0">Jede Karte wandert durch 5 Boxen. Richtig: eine Box weiter, die Karte kommt später wieder. Falsch: zwei Boxen zurück, und sie kommt in derselben Runde nochmal. So übst du vor allem, was noch nicht sitzt.</p>
     <div class="boxes">${[1,2,3,4,5].map(b=>`<div><b class="num">${counts[b]}</b>Box ${b}<br>${['sofort','1 Tag','3 Tage','1 Woche','2 Wochen'][b-1]}</div>`).join('')}</div>
     <span class="muted small">Box 5 richtig beantwortet: nächste Abfrage nach einem Monat.</span>
+  </section>
+  ${!ui.parents?`<button class="testlink${ui.confirmParents?' armed':''}" data-act="parents">${ui.confirmParents?'Elternbereich öffnen? Nochmal tippen':'Für Eltern'}</button>`:`
+  <div class="hello" style="margin-top:8px"><h2 style="font-size:22px;margin:0">Für Eltern</h2><button class="btn ghost" data-act="parentsclose">Schließen</button></div>
+  <section class="panel">
+    <div class="opt"><span class="lab">Abfragerichtung</span><div class="pills">${pill('dir','mix','Beide Richtungen')}${pill('dir','df','Deutsch → Französisch')}${pill('dir','fd','Französisch → Deutsch')}</div>
+      <span class="muted small">Bei „Beide Richtungen“ hat jedes Wort zwei Karten mit eigenem Lernstand. Ein neues Wort kommt erst Französisch → Deutsch und in derselben Runde auch andersherum.</span></div>
+    <div class="opt"><span class="lab">Tagesziel (Wörter pro Tag)</span><div class="pills">${[10,20,30,40].map(g=>pill('goal',g,g)).join('')}</div></div>
+    ${sw('typing','Schreib-Übungen (mindestens 2 pro Runde)')}
   </section>
   <section class="panel">
     <h3>iPhone und iPad verbinden</h3>
@@ -895,7 +933,7 @@ function viewMore(){
     <h3>Aufs iPhone oder iPad holen</h3>
     <p class="small muted" style="margin:0">In Safari öffnen, unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Dann startet der Trainer wie eine App.</p>
   </section>
-  <button class="btn ghost wide" data-act="reset" style="color:var(--tomato)">${ui.confirmReset?'Wirklich alles löschen? Nochmal tippen':'Fortschritt zurücksetzen'}</button>
+  <button class="btn ghost wide" data-act="reset" style="color:var(--tomato-ink)">${ui.confirmReset?'Wirklich alles löschen? Nochmal tippen':'Fortschritt zurücksetzen'}</button>`}
   <p class="muted small" style="text-align:center;margin:0">Vokabeln aus À plus! 1 und À plus! 2 (Liste des mots). Module 5 und 6 aus Band 1 folgen.</p>`;
 }
 
@@ -918,11 +956,11 @@ function closeSheet(){$('#sheetHost').innerHTML=''}
 let R=null;
 const play=$('#play');
 const PRAISE=['Super !','Bravo !','Génial !','Très bien !','Parfait !','Excellent !','Chapeau !'];
-const COMFORT=['Pas grave !','Presque !','Courage !'];
+const COMFORT=['Pas grave !','Courage !','On continue !'];
 function startRound(lids,title,mode){
   closeSheet();
   const r=mode==='test'?buildTest(lids[0]):buildRound(lids);
-  if(!r.items.length){toast('Hier gibt es noch keine Karten.');return}
+  if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
   R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test'};
   play.hidden=false; document.body.style.overflow='hidden';
   nextItem();
@@ -1010,10 +1048,10 @@ function answered(correct,{instant=false}={}){
   if(instant){advance();}
 }
 function advance(){R.queue.shift();R.done++;nextItem()}
-function feedback(ok,extraHTML){
+function feedback(ok,extraHTML,near){
   const it=R.cur;
   const fb=$('#fb'); if(!fb) return;
-  fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):pick(COMFORT)}</span>
+  fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):near?'Presque !':pick(COMFORT)}</span>
     ${extraHTML||''}${ok?'':`<span>Richtig ist: ${it.dir==='fd'?esc(it.card.d):frHTML(it.card.f,it.card.g)}</span><span class="muted small">${it.test?'Kein Problem, das Wort übst du ab jetzt in den Runden.':'Die Karte kommt in dieser Runde nochmal.'}</span>`}</div>`;
   const ctl=$('#ctl');
   const btn=`<button class="btn wide ${ok?'ok':''}" data-act="next">Weiter</button>`;
@@ -1044,7 +1082,7 @@ function checkTyped(){
   const close1 = res.kind==='wrong' && R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1) ? '<span>Nur ein Buchstabe ist anders. Schau genau hin!</span>' : '';
   const extra = own + close1 + (res.kind==='accent' ? `<span>Fast perfekt. Achte auf die Akzente: ${frHTML(R.cur.card.f,R.cur.card.g)}</span>` :
                 res.kind==='article' ? `<span>Das Wort stimmt, aber der Artikel fehlt.</span>` : '');
-  feedback(res.ok,extra);
+  feedback(res.ok,extra,!!close1||res.kind==='article');
 }
 function showResult(){
   const keys=Object.keys(R.first), right=keys.filter(k=>R.first[k]).length, n=keys.length;
@@ -1069,9 +1107,9 @@ function showResult(){
   $('#playInner').innerHTML=`<div class="result pop">
     <div class="starsrow">${[1,2,3].map(i=>ICON.star.replace('<svg','<svg class="'+(i<=stars?'on':'')+'"')).join('')}</div>
     <div class="figwrap${FG.good?'':' bad'}">${FG.svg}</div>
-    <h2 style="color:${FG.good?'var(--mint)':'var(--tomato)'}">${head}</h2>
+    <h2 style="color:${FG.good?'var(--mint-ink)':'var(--tomato-ink)'}">${head}</h2>
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Kein Problem, genau dafür ist der Test da.':'Das üben wir nochmal, dann klappt es.'}</p>`}
-    <p style="margin:0;font-weight:700">${R.test?right+' von '+n+' Wörtern kannst du schon!':right+' von '+n+' Karten beim ersten Versuch richtig.'}</p>
+    <p style="margin:0;font-weight:700">${R.test?right+' von '+n+' Wörtern kannst du schon!':right+' von '+n+' beim ersten Versuch richtig.'}</p>
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Tagesziel'}</span></div></div>
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
@@ -1179,39 +1217,47 @@ function viewGLN(){
   if(Array.isArray(D.vokabeln)) D.vokabeln.forEach(l=>{if(!LESSONS[l])return;const s=lessonStats(l);
     dayRows.push(`<button class="lesson" data-act="lesson" data-lid="${l}"><span class="stk${s.done?' got':''}">${s.done?STICKERS[l][0]:'Aa'}</span>
       <span style="min-width:0"><span class="t"><span class="tag Volet">Vokabeln</span>${esc(LESSONS[l].lesson.titel)}</span><span class="m" style="display:block">${esc(LESSONS[l].unit.titel)} · ${LESSONS[l].lesson.karten.length} Wörter</span>${barHTML(s)}</span><span class="pct">${s.pct}%</span></button>`)});
-  else if(/unsicher/.test(D.vokabeln)) dayRows.push(`<button class="lesson" data-act="glnvok"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${glnVocabStats().lern+glnVocabStats().neu} Karten noch nicht sicher</span></span><span class="pct"></span></button>`);
-  else dayRows.push(`<button class="lesson" data-act="mix"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Alle fälligen Karten</span><span class="m" style="display:block">${dueCount()} Karten warten</span></span><span class="pct"></span></button>`);
+  else if(/unsicher/.test(D.vokabeln)) dayRows.push(`<button class="lesson" data-act="glnvok"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${glnVocabStats().lern+glnVocabStats().neu} Wörter noch nicht sicher</span></span><span class="pct"></span></button>`);
+  else dayRows.push(`<button class="lesson" data-act="mix"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Alle fälligen Wörter</span><span class="m" style="display:block">${dueWords()} Wörter warten</span></span><span class="pct"></span></button>`);
   D.uebungen.forEach(id=>{const b=blockById(id);if(b)dayRows.push(blockRow(b))});
+  const P=glnTodayPlan(), isToday=D.tag===P.D.tag;
   return `
-  <div class="hello"><div><div class="eyebrow">Klassenarbeit</div><h1>GLN-Training</h1></div><span class="chip num">${greenN}/${coreBlocks().length} grün</span></div>
-  <p class="muted" style="margin:0">${esc(GLN.titel)} · ${esc(GLN.untertitel||'')}</p>
-  <section class="panel"><div class="row"><div class="grow"><label for="glndate" class="eyebrow">Wann schreibst du den GLN?</label>
-    <div style="font-family:var(--f-display);font-weight:700;font-size:20px">${(()=>{const d=daysLeft();return d==null?'Datum eintragen':d>1?'Noch '+d+' Tage':d===1?'Morgen!':d===0?'Heute! Bonne chance!':'Vorbei. Wie lief es?'})()}</div></div>
-    <input type="date" id="glndate" value="${esc(glnDate()||'')}" style="width:auto;max-width:48%"></div>
-    ${(()=>{const d=daysLeft();return d!=null&&d>0&&d<7?'<span class="muted small">Mach jeden Tag das, was im Plan für heute steht. Dann bist du am GLN-Tag gut vorbereitet.</span>':''})()}</section>
+  <div class="hello"><div><div class="eyebrow">Klassenarbeit · ${(()=>{const d=daysLeft();return d==null?'Datum fehlt':d>1?'noch '+d+' Tage':d===1?'morgen':d===0?'heute':'vorbei'})()}</div><h1>GLN-Training</h1></div><span class="chip num">${greenN}/${coreBlocks().length} grün</span></div>
+  <button class="btn wide big" data-act="glntoday">${P.steps.length?'Heute für den GLN üben':'Heute alles geschafft'}</button>
   <section class="panel">
     <div class="eyebrow">Plan bis zum GLN · heute etwa ${D.minuten} Minuten</div>
     <div class="days" role="group" aria-label="Tag wählen" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button data-act="gday" data-day="${p.tag}" aria-pressed="${p.tag===day}" class="${dayDone(p)?'done':''}${p.datum===dayKey()?' today':''}">${p.datum?`<span class="wd">${esc(p.wochentag||'')}</span>`:''}${dayDone(p)?ICON.check:(p.datum?new Date(p.datum+'T00:00:00').getDate():p.tag)}</button>`).join('')}</div>
     <h3>${esc(dayLabel(D))}${D.titel?' · '+esc(D.titel):''}${D.datum===dayKey()?' · heute':''}</h3>
     ${D.hinweis?`<div class="hint small">${esc(D.hinweis)}</div>`:''}
-    ${!D.uebungen.length?'<span class="muted small">Heute keine neuen Übungen. Merkregeln findest du unten bei den Blöcken.</span>':''}
+    ${!D.uebungen.length?'<span class="muted small">Heute keine neuen Übungen. Merkregeln findest du unten bei „Alle Übungen“.</span>':''}
     <div class="unit">${dayRows.join('')}</div>
   </section>
-  <section class="panel">
-    <div class="row"><h3 class="grow">Vokabeln für den GLN</h3><span class="pct num" style="font-family:var(--f-display);font-weight:700">${vs.pct}%</span></div>
+  <details class="panel fold"><summary><span class="grow">Vokabeln für den GLN</span><span class="pct num">${vs.pct}%</span></summary>
     ${barHTML(vs)}
     <div class="legend"><span class="l4">${vs.sicher} sicher</span><span class="l2">${vs.lern} am Lernen</span><span class="l0">${vs.neu} neu</span></div>
     <p class="small muted" style="margin:0">${esc(tv.ziel||'')}</p>
     ${(tv.tipps||[]).map(t=>`<div class="hint small">${esc(t)}</div>`).join('')}
     <button class="btn wide" data-act="glnvok">GLN-Vokabeln üben</button>
-  </section>
-  <h2 style="font-size:20px">Grammatik, Sprechen, Lesen</h2>
-  <p class="muted small" style="margin:-8px 0 0">Ein Block wird grün, sobald du ihn mit mindestens 85 % schaffst.</p>
-  <div class="unit">${glnBlocks().map(blockRow).join('')}</div>`;
+  </details>
+  <details class="panel fold"><summary><span class="grow">Alle Übungen</span><span class="pct num">${greenN}/${coreBlocks().length} grün</span></summary>
+    <p class="muted small" style="margin:0">Eine Übung wird grün, sobald du sie mit mindestens 85 % schaffst.</p>
+    <div class="unit">${glnBlocks().map(blockRow).join('')}</div>
+  </details>
+  <details class="panel fold"><summary><span class="grow">GLN-Datum ändern</span></summary>
+    <label for="glndate" class="eyebrow">Wann schreibst du den GLN?</label>
+    <input type="date" id="glndate" value="${esc(glnDate()||'')}">
+  </details>`;
+}
+function themaIcon(t){
+  const I={Grammatik:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    Sprechen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    Lesen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg>',
+    'Hören':ICON.speak, Test:ICON.target};
+  return I[t]||(t==='Vokabeln'?'Aa':ICON.star);
 }
 function blockRow(b){
   const pct=blockPct(b.id), tried=blockTried(b.id), n=blockTasks(b.id).length, g=pct>=85;
-  return `<button class="lesson" data-act="block" data-bid="${b.id}"><span class="stk${g?' got green':''}">${g?ICON.check:esc(b.id.slice(0,2).toUpperCase())}</span>
+  return `<button class="lesson" data-act="block" data-bid="${b.id}"><span class="stk${g?' got green':''}" aria-label="${g?'geschafft':esc(b.thema||'')}">${g?ICON.check:themaIcon(b.thema)}</span>
     <span style="min-width:0"><span class="t"><span class="tag ${b.thema==='Test'?'Module':''}">${esc(b.thema||'')}</span>${esc(b.titel)}</span>
     <span class="m" style="display:block">${tried} von ${n} Aufgaben gemacht</span>
     <div class="bar"><i class="${g?'s4':'s2'}" style="width:${pct}%"></i></div></span>
@@ -1223,10 +1269,10 @@ function openBlock(id){
   $('#sheetHost').innerHTML=`<div class="scrim" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(b.titel)}">
     <div class="top"><div class="row"><div class="grow"><div class="eyebrow">${esc(b.thema||'')}</div><h2 style="font-size:24px">${esc(b.titel)}</h2></div>
       <button class="x" data-act="closesheet" aria-label="Schließen">${ICON.close}</button></div>
-      <button class="btn wide" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
-      <span class="muted small">${tried===0?'Lies zuerst die Merkregel. Eine Runde hat höchstens 10 Aufgaben.':`Stand: ${pct} % richtig, ${tried} von ${n} Aufgaben gemacht.`}</span></div>
+      <span class="muted small">${tried===0?(b.regel?'Lies zuerst die Merkregel. Unten geht es los.':'Eine Runde hat höchstens 10 Aufgaben.'):`Stand: ${pct} % richtig, ${tried} von ${n} Aufgaben gemacht.`}</span></div>
     <div class="list">${b.regel?`<div class="merk"><div class="eyebrow">Merkregel</div>${regelHTML(b)}</div>`:''}
       ${b.hinweis?`<div class="hint small" style="margin-top:12px">${esc(b.hinweis)}</div>`:''}
+      <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
 }
@@ -1314,7 +1360,7 @@ function gCheck(){
   }
   inp.classList.add(ok?'right':'wrong');
   gAnswered(ok?1:0);
-  gFeedback(ok, near&&!ok?'<span>Fast! Achte genau auf Akzente und Groß- und Kleinschreibung.</span>':near?'<span>Achte noch auf die Akzente.</span>':'');
+  gFeedback(ok, !ok&&near?'<span>Fast! Achte genau auf Akzente und Groß- und Kleinschreibung.</span>':near?'<span>Achte noch auf die Akzente.</span>':'',!ok&&near);
 }
 function gAnswered(credit){
   if(R.answered) return; R.answered=true;
@@ -1331,11 +1377,11 @@ function solutionText(t){
   if(t.typ==='auswahl'||t.typ==='hoeren') return t.optionen[t.loesung];
   return (t.loesung||[])[0]||'';
 }
-function gFeedback(ok,extra){
+function gFeedback(ok,extra,near){
   const t=R.cur, fb=$('#fb');
-  fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):pick(COMFORT)}</span>${extra||''}
+  fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):near?'Presque !':pick(COMFORT)}</span>${extra||''}
     ${ok?'':`<span>Richtig ist: <b>${esc(solutionText(t))}</b></span>`}
-    ${t.erklaerung?`<span class="small">${esc(t.erklaerung)}</span>`:''}
+    ${t.erklaerung&&!ok?`<span class="why"><b>Warum?</b> ${esc(t.erklaerung)}</span>`:''}
     ${t.typ==='hoeren'?`<span class="small">Gehört hast du: <i lang="fr">${esc(t.vorlesen)}</i></span>`:''}
     ${!ok&&!t.retry?'<span class="muted small">Die Aufgabe kommt am Ende nochmal.</span>':''}</div>`;
   const ctl=$('#ctl'), btn=`<button class="btn wide ${ok?'ok':''}" data-act="next">Weiter</button>`;
@@ -1364,11 +1410,11 @@ function showGlnResult(){
   $('#playInner').innerHTML=`<div class="result pop">
     <div class="starsrow">${[1,2,3].map(i=>ICON.star.replace('<svg','<svg class="'+(i<=stars?'on':'')+'"')).join('')}</div>
     <div class="figwrap${FG.good?'':' bad'}">${FG.svg}</div>
-    <h2 style="color:${FG.good?'var(--mint)':'var(--tomato)'}">${FG.say}</h2>
+    <h2 style="color:${FG.good?'var(--mint-ink)':'var(--tomato-ink)'}">${FG.say}</h2>
     ${FG.good?'':'<p class="muted" style="margin:0;font-weight:700">Schau dir unten deine Fehler an, dann klappt es beim nächsten Mal.</p>'}
     <p style="margin:0;font-weight:700">${pct} % beim ersten Versuch richtig.</p>
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${R.pctBefore} → ${bp} %</b><span>Block-Stand</span></div></div>
-    ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
+    ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
     ${recapG?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">Das merkst du dir</div>${recapG}</div>`:''}
     <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">Nächste Runde</button></div>
@@ -1391,7 +1437,7 @@ function confetti(count){
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act="acc"]');if(b)e.preventDefault()});
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],[data-band],[data-set],[data-toggle]'); if(!t) return;
-  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.confirmReset=ui.confirmImport=false;try{localStorage.setItem(LS+'-tab',ui.tab)}catch(e){}render();window.scrollTo(0,0);if(ui.tab==='lessons'&&ui.band==='b1'){const u=document.getElementById('u-'+LESSONS[nextLesson()].unit.id);if(u)u.scrollIntoView({block:'start'})}if(ui.tab==='more')fillExport();return}
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.confirmReset=ui.confirmImport=false;ui.parents=ui.confirmParents=false;try{localStorage.setItem(LS+'-tab',ui.tab)}catch(e){}render();window.scrollTo(0,0);if(ui.tab==='lessons'&&ui.band==='b1'){const u=document.getElementById('u-'+LESSONS[nextLesson()].unit.id);if(u)u.scrollIntoView({block:'start'})}if(ui.tab==='more')fillExport();return}
   if(t.dataset.band){ui.band=t.dataset.band;render();return}
   if(t.dataset.set){const k=t.dataset.set;S.settings[k]=k==='goal'?+t.dataset.val:t.dataset.val;save();render();fillExport();return}
   if(t.dataset.toggle){const k=t.dataset.toggle;S.settings[k]=!S.settings[k];save();render();fillExport();return}
@@ -1403,6 +1449,9 @@ document.addEventListener('click',e=>{
   if(a==='endtest'){endTest();return}
   if(a==='fach'){ui.confirmTest=false;ui.tab='home';render();window.scrollTo(0,0);return}
   if(a==='mix') return startMix();
+  if(a==='glntoday') return glnToday();
+  if(a==='parents'){if(ui.confirmParents){ui.parents=true;ui.confirmParents=false}else ui.confirmParents=true;render();fillExport();return}
+  if(a==='parentsclose'){ui.parents=false;window.scrollTo(0,0);return render()}
   if(a==='test') return startRound([t.dataset.lid],'Kann ich schon? '+LESSONS[t.dataset.lid].lesson.titel,'test');
   if(a==='introok'){const it=R.cur;R.queue.shift();R.done++;
     const mcOk=d=>R.pool.filter(p=>p.dir===d&&answerOf(p)!==answerOf(it)&&!isInfo(p.card)).length>=3;
