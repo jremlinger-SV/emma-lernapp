@@ -1648,9 +1648,14 @@ function examTask(t){
   if(t.typ==='auswahl'||t.typ==='hoeren'){
     const sol=t.optionen[t.loesung], m=String(t.frage||'').match(/«([^»]*___[^»]*)»/);
     if(m&&t.typ==='auswahl') return Object.assign({},t,{typ:'luecke',satz:m[1],loesung:[sol]});
-    // Kein Freitext (Jens 29.11.): nur kurze Lösungen abschreiben lassen, ganze Sätze bleiben Auswahl
-    if(String(sol).trim().split(/\s+/).length<=2) return Object.assign({},t,{typ:'schreib',loesung:[sol]});
-    return t;
+    if(t.typ==='auswahl'&&/___/.test(t.frage||'')) return Object.assign({},t,{typ:'luecke',satz:t.frage,loesung:[sol]});
+    // Kein Freitext und kein Abschreiben (Jens 29.11.): Fragen, die nur mit den Antworten lösbar sind, bleiben Auswahl.
+    if(/passt nicht|intrus|Welche Form|Wo ist der Fehler|Welches .*(ist|Ursprungs)|Vrai ou faux/i.test(t.frage||'')) return t;
+    if(String(sol).trim().split(/\s+/).length>2) return t;
+    // Kurze Antworten selbst schreiben, ohne sichtbare Antworten. Hilfe in Klammern wie bei den Lückensätzen.
+    const grp=/Zu welcher Gruppe/.test(t.frage||'');
+    const hilfe=grp?'('+[...new Set(t.optionen)].sort().join(', ')+')':'(Tipp: '+String(sol).replace(/\S+/g,w=>w[0]+' '+'_ '.repeat(Math.max(0,[...w].length-1)).trim())+')';
+    return Object.assign({},t,{typ:'schreib',loesung:[sol],hilfe});
   }
   return t; // Satzbau bleibt Wörter-Ordnen, Lückensätze und Konjugation sind ohnehin schriftlich
 }
@@ -1753,8 +1758,8 @@ function nextTask(){
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else if(t.typ==='schreib'){
     body=`${textBox}<div class="task"><div class="eyebrow">Schreib die Antwort</div>${t.vorlesen?`<button class="listen" data-act="listen" aria-label="Anhören">${ICON.speak}<span>Anhören</span></button>`:''}<div class="q">${glossHTML(t.frage)}</div>
-      <div class="optlist">${shuffle(t.optionen.slice()).map(o=>`<span>${esc(o)}</span>`).join('')}</div></div>
-      <input type="text" id="typed" class="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Deine Antwort" placeholder="Richtige Antwort schreiben">
+      ${t.hilfe?`<div class="hint small" lang="fr">${esc(t.hilfe)}</div>`:''}</div>
+      <input type="text" id="typed" class="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Deine Antwort" placeholder="Antwort schreiben">
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else{ // uebersetzen
