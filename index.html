@@ -169,6 +169,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .scrim{position:fixed;inset:0;background:rgba(10,14,35,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet .top{padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.seitesheet{max-height:94%}.seitebox{overflow:auto;-webkit-overflow-scrolling:touch}.seitebox img{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:zoom-in}.seitebox.big img{width:220%;max-width:none;cursor:zoom-out}
 .sheet .list{overflow:auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));-webkit-overflow-scrolling:touch}
 .word{display:grid;grid-template-columns:12px 1fr 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .word .fr{font-weight:800;min-width:0;overflow-wrap:anywhere}
@@ -1501,6 +1502,34 @@ function zAppItems(p){
     if(a.art==='block'){const b=blockById(a.block);if(!b)return '';const g=blockGreen(a.block);return `<button class="zchip${g?' ok':''}" data-act="block" data-bid="${a.block}">${g?ICON.check:''}${esc(b.titel.replace(/\s*\(.*\)$/,''))}</button>`}
     const L=LESSONS[a.lektion];if(!L)return '';const ok=vokOnceShare(a.lektion)>=1;return `<button class="zchip${ok?' ok':''}" data-act="lesson" data-lid="${a.lektion}">${ok?ICON.check:''}Vokabeln: ${esc(L.lesson.titel)}</button>`}).join('');
 }
+/* Originalseiten aus Carnet und Grammatikheft (Jens 29.11.). Die Bilder liegen NICHT im öffentlichen Repo,
+   sondern privat in Supabase hinter dem Familiencode (RPC lernapp_seite). Einmal geladen, bleiben sie offline im Cache. */
+function seiteKey(k){const m=String(k).match(/S\.\s*(\d+)/);if(!m)return null;return (/^[A-H]\|Grammatikheft/.test(k)?'gramm-':'carnet-')+m[1]}
+function seiteTitel(k){const x=k.split('|')[1]||k;return {quelle:/^Grammatikheft/.test(x)?'Grammatikheft':/Fais le point/.test(x)?'Carnet d’activités · Fais le point':'Carnet d’activités',
+  seite:(x.match(/S\.\s*(\d+)/)||[])[1],nr:(x.match(/S\.\s*\d+\/(.+)$/)||[])[1]}}
+async function seiteBild(key){
+  const req=new Request('./_seiten/'+key);
+  try{const c=await caches.open('lernapp-seiten');const hit=await c.match(req);if(hit)return URL.createObjectURL(await hit.blob())}catch(e){}
+  if(!cloud.code) throw new Error('kein Code');
+  const r=await rpc('lernapp_seite',{p_code:cloud.code,p_key:key},20000);
+  if(!r||!r.data) throw new Error('fehlt');
+  const bin=atob(r.data), u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const blob=new Blob([u],{type:r.mime||'image/jpeg'});
+  try{const c=await caches.open('lernapp-seiten');await c.put(req,new Response(blob))}catch(e){}
+  return URL.createObjectURL(blob);
+}
+function openSeite(k,bid){
+  const T=seiteTitel(k), key=seiteKey(k), b=blockById(bid);
+  $('#sheetHost').innerHTML=`<div class="scrim" data-act="closesheet"><div class="sheet seitesheet" role="dialog" aria-modal="true" aria-label="${esc(T.quelle)} Seite ${esc(T.seite||'')}">
+    <div class="top"><div class="row"><div class="grow"><div class="eyebrow">${esc(T.quelle)}</div><h2 style="font-size:22px">Seite ${esc(T.seite||'?')}${T.nr?` · Aufgabe ${esc(T.nr)}`:''}</h2></div>
+      <button class="x" data-act="closesheet" aria-label="Schließen">${ICON.close}</button></div>
+      ${b?`<button class="btn" data-act="block" data-bid="${bid}">In der App üben: ${esc(b.titel.replace(/\s*\(.*\)$/,''))}</button>`:''}
+      <span class="muted small">Zum Vergrößern auf die Seite tippen.</span></div>
+    <div class="list"><div class="seitebox" id="seitebox"><p class="muted small" style="text-align:center;padding:40px 0">Seite wird geladen …</p></div></div>
+  </div></div>`;
+  seiteBild(key).then(url=>{const box=$('#seitebox');if(box)box.innerHTML=`<img src="${url}" alt="${esc(T.quelle)}, Seite ${esc(T.seite||'')}" data-act="seitezoom">`})
+   .catch(()=>{const box=$('#seitebox');if(box)box.innerHTML=`<p class="muted small" style="text-align:center;padding:30px 8px">Die Seite lässt sich gerade nicht laden. Ohne Internet gibt es nur Seiten, die schon einmal geöffnet wurden.</p>`});
+}
 function viewZettel(){
   const Z=zettel(), st_=Z.punkte.map(p=>[p,punktStand(p)]), nDone=st_.filter(x=>x[1].done).length;
   const heftN=st_.reduce((a,x)=>a+x[1].heftN,0), heftD=st_.reduce((a,x)=>a+x[1].heftDone,0);
@@ -1508,7 +1537,7 @@ function viewZettel(){
   return `
   <div class="hello"><div><div class="eyebrow">Lernzettel · ${nDone} von ${Z.punkte.length} Punkten erledigt</div><h1>Abhaken</h1></div></div>
   <div class="bar"><i class="s4" style="width:${nDone/Z.punkte.length*100}%"></i></div>
-  <p class="small muted" style="margin:0">Die App markiert selbst: <span class="zleg part">✎ gelb</span> = schon angefangen, <span class="zleg on">✓ grün</span> = sitzt (85 %). ${heftD} von ${heftN} Seiten abgehakt${heftA?`, ${heftA} angefangen`:''}. Tippe auf eine Seite, um sie zu üben.</p>
+  <p class="small muted" style="margin:0">Die App markiert selbst: <span class="zleg part">✎ gelb</span> = schon angefangen, <span class="zleg on">✓ grün</span> = sitzt (85 %). ${heftD} von ${heftN} Seiten abgehakt${heftA?`, ${heftA} angefangen`:''}. Tippe auf eine Seite: Du siehst die Seite aus dem Heft und kannst sie dann in der App üben.</p>
   <div class="paper">
     <h2 class="ptitle">Checkliste 2. GLN (Module 4 &amp; Unité 5)</h2>
     <table class="ztab">
@@ -1518,7 +1547,7 @@ function viewZettel(){
         <tr class="${x.done?'done':x.begun?'part':''}"><td class="th"><span class="hand${x.done?' ok':x.begun?' part':''}" aria-label="Punkt ${p.punkt}${x.done?' erledigt':x.begun?' angefangen':''}">${x.done?ICON.check:p.punkt+'.'}</span>
           <b>${F[0]}</b><br>${F[1]}
           <div class="zapp"><span class="muted small">In der App · ${x.pct} %</span>${zAppItems(p)}</div></td>
-          <td class="ue">${zLines(p).map(l=>`<div class="zl2">► ${l.q} ${l.items.map(it=>{const kk=p.punkt+'|'+it.k,on=heftOn(kk),pa=!on&&heftPart(kk),rq=zReq(kk),pc=Math.min(...rq.map(reqPct));return `<button class="zs${on?' on':pa?' part':''}" data-act="block" data-bid="${rq[0].split('#')[0]}" aria-label="${esc(it.sei)}${on?' erledigt':pa?' angefangen, '+pc+' Prozent':', noch nicht geübt'}"><span class="box">${on?ICON.check:pa?'✎':''}</span>${esc(it.sei)}${on?'':pa?`<span class="zp2">${pc} %</span>`:''}</button>`}).join(' ')}</div>`).join('')}</td></tr>`}).join('')}
+          <td class="ue">${zLines(p).map(l=>`<div class="zl2">► ${l.q} ${l.items.map(it=>{const kk=p.punkt+'|'+it.k,on=heftOn(kk),pa=!on&&heftPart(kk),rq=zReq(kk),pc=Math.min(...rq.map(reqPct));return `<button class="zs${on?' on':pa?' part':''}" data-act="seite" data-k="${esc(kk)}" data-bid="${rq[0].split('#')[0]}" aria-label="${esc(it.sei)}${on?' erledigt':pa?' angefangen, '+pc+' Prozent':', noch nicht geübt'}"><span class="box">${on?ICON.check:pa?'✎':''}</span>${esc(it.sei)}${on?'':pa?`<span class="zp2">${pc} %</span>`:''}</button>`}).join(' ')}</div>`).join('')}</td></tr>`}).join('')}
       </tbody>
     </table>
   </div>
@@ -1927,6 +1956,8 @@ document.addEventListener('click',e=>{
   if(a==='gday'){ui.glnDay=+t.dataset.day;return render()}
   if(a==='gdaytab'){ui.glnDay=+t.dataset.day;ui.tab='gln';render();window.scrollTo(0,0);return}
   if(a==='block') return openBlock(t.dataset.bid);
+  if(a==='seite') return openSeite(t.dataset.k,t.dataset.bid);
+  if(a==='seitezoom'){t.closest('.seitebox').classList.toggle('big');return}
   if(a==='gstart') return startGLN(t.dataset.bid);
   if(a==='gopt'){if(R.answered)return;const i=+t.dataset.i,ok=i===R.cur.loesung;document.querySelectorAll('#opts button').forEach(b=>{if(+b.dataset.i===R.cur.loesung)b.classList.add('right');else if(b===t)b.classList.add('wrong')});gAnswered(ok?1:0);gFeedback(ok);return}
   if(a==='gcheck') return gCheck();
