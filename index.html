@@ -127,7 +127,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance
 .postcard .back{border-left:2px dashed var(--line);padding:14px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
 .postcard .stamp{align-self:flex-end;width:54px;height:64px;background:var(--sun);border-radius:4px;display:grid;place-items:center;font-size:30px;outline:3px dotted var(--surface);outline-offset:-5px;transform:rotate(4deg)}
 .postcard .lines i{display:block;height:2px;background:var(--line);margin-top:14px}
-.postcard.locked{aspect-ratio:auto;background:none;box-shadow:none;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--muted);font-weight:700;font-size:14px}
+.postcard.locked{background:none;box-shadow:none;border:2px dashed var(--line)}
+.postcard.locked .pic{background:var(--soft);color:var(--line);text-shadow:none;font-size:64px;align-items:center;justify-content:center}
+.postcard.locked .stamp{background:none;border:2px dashed var(--line);outline:none}
 .stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}
 .sticker{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;font-weight:800;color:var(--muted)}
 .sticker .s{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:var(--soft);color:var(--muted);font-family:var(--f-display)}
@@ -135,6 +137,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance
 .sticker.got:nth-child(3n+1) .s{transform:rotate(-7deg)} .sticker.got:nth-child(3n+2) .s{transform:rotate(5deg)}
 .sticker.gold .s{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--gold),0 6px 14px rgba(0,0,0,.18)}
 .sticker.got{color:var(--ink)}
+.sticker.locked .s{background:none;border:2px dashed var(--line)}
+.sticker.locked .s span{filter:grayscale(1) brightness(0);opacity:.13}
 
 /* Settings */
 .opt{display:flex;flex-direction:column;gap:8px}
@@ -218,8 +222,10 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .typer{display:flex;flex-direction:column;gap:10px}
 .typer input{font-size:22px;font-weight:800;padding:14px;text-align:center;border-radius:16px;background:var(--surface)}
 .typer input.right{border-color:var(--mint)} .typer input.wrong{border-color:var(--tomato)}
+.sayw{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 12px;margin:4px 4px 0 0;border-radius:18px;background:var(--soft);color:var(--brand);font-weight:800;font-style:italic}
+.sayw::before{content:'🔊';font-style:normal;font-size:14px}
 .accents{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.accents button{width:40px;height:40px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset;font-weight:800;font-size:18px}
+.accents button{width:44px;height:44px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset;font-weight:800;font-size:18px}
 .fb{border-radius:16px;padding:12px 14px;font-weight:800;display:flex;flex-direction:column;gap:4px}
 .fb.ok{background:var(--mint-soft)} .fb.no{background:var(--tomato-soft)}
 .fb .head{font-family:var(--f-display);font-size:22px}
@@ -309,6 +315,15 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 .glnhero h3{font-size:20px;color:#fff}
 .glnhero .small{font-weight:700}
 .glnhero .grow{flex:1;min-width:0}
+.ipadonly{display:none}
+@media (min-width:700px){.ipadonly{display:flex}}
+.wplan{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.wp{position:relative;border-radius:14px;background:var(--soft);padding:12px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);font-weight:700}
+.wp b{color:var(--ink);font-family:var(--f-display);font-size:16px}
+.wp.today{background:var(--sun-soft);box-shadow:0 0 0 3px var(--sun) inset}
+.wp.done{background:var(--mint-soft)}
+.wp i{position:absolute;top:8px;right:8px;width:22px;height:22px;color:var(--mint-ink)} .wp i svg{width:22px;height:22px}
+.glnhero .hbar{height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin:8px 0 4px;overflow:hidden}.glnhero .hbar i{display:block;height:100%;background:#ffd25e;border-radius:4px}
 .glnhero .cd{flex:none;width:64px;height:64px;border-radius:18px;background:#fff;color:#b91c1c;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .glnhero .cd b{font-family:var(--f-display);font-size:30px;font-weight:700}
 .glnhero .cd span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
@@ -345,7 +360,7 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
   .tabs nav{max-width:720px}
   .tabs button{font-size:13px;padding:10px 0 12px}
   .v-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-  .v-home>.back,.v-home>.hello,.v-home>.glnhero{grid-column:1/-1}
+  .v-home>.back,.v-home>.hello,.v-home>.glnhero,.v-home>.ipadonly{grid-column:1/-1}
   .v-home>.back{justify-self:start}
   .v-home .goal{padding:26px}
   .v-home .panel{justify-content:center}
@@ -769,7 +784,7 @@ function viewFaecher(){
     <button class="fach aktiv" data-act="fach" data-fach="${f.id}">
       <span class="fl" style="background:${f.farbe}"></span>
       <span class="fn">${esc(f.name)}</span>
-      <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Wörtern'}</span>
+      <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben'}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
     </button>`:`
     <div class="fach bald" aria-disabled="true">
@@ -806,8 +821,8 @@ function viewHome(){
   const due=dueCount(), nl=nextLesson(), L=LESSONS[nl], ls=lessonStats(nl);
   const hour=new Date().getHours();
   const greet=hour<11?'Bonjour':hour<18?'Salut':'Bonsoir';
-  const goalText = n>=goal ? 'Tagesziel geschafft! Jede Karte extra ist ein Bonus.' :
-    due>0 ? dueWords()+' Wörter warten auf dich. Noch '+(goal-n)+' bis zum Ziel.' : 'Noch '+(goal-n)+' Wörter bis zum Tagesziel.';
+  const goalText = n>=goal ? 'Geschafft! Jede Aufgabe extra ist ein Bonus.' :
+    'Jede Frage, die du beantwortest, zählt. Noch '+(goal-n)+' bis zum Ziel.'+(due>0?' '+dueWords()+' Wörter warten auf dich.':'');
   const days=[];for(let i=6;i>=0;i--){const t=Date.now()-i*DAY;days.push({k:dayKey(t),w:['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(t).getDay()],today:i===0})}
   let stickerN=Object.keys(S.stickers).length;
   return `
@@ -817,18 +832,18 @@ function viewHome(){
   ${GLN?(()=>{const dl=daysLeft(),D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
     const cd=dl==null?'':dl>1?`<b class="num">${dl}</b><span>Tage</span>`:dl===1?'<b>1</b><span>Tag</span>':dl===0?'<b>!</b><span>heute</span>':'';
     return `<button class="glnhero${GM?' pulse':''}" data-${GM?'act="glntoday"':'tab="gln"'}>
-    <div class="cd">${cd}</div>
+    ${cd?`<div class="cd">${cd}</div>`:""}
     <div class="grow"><div class="eyebrow">GLN ${dl!=null&&dl>=0?'am '+new Date(glnDate()+'T00:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'}):''}</div>
     <h3>${GM?'Heute für den GLN üben':'Heute: '+esc(D.titel||('Tag '+D.tag))}</h3>
-    ${GM?`<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div>`:''}
-    <div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div></div>
+    ${GM?`<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${n} von ${goal} Aufgaben"><i style="width:${Math.min(100,n/goal*100)}%"></i></div><div class="small">${n>=goal?'Tagesziel geschafft: '+n+' Aufgaben':'Heute geübt: '+n+' von '+goal+' Aufgaben'}</div>`:''}
+    ${GM?'':`<div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div>`}</div>
     <span class="go">${ICON.target}</span></button>`})():''}
-  <section class="goal" aria-label="Tagesziel">
+  ${GM?'':`<section class="goal" aria-label="Tagesziel">
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="11"/>
       <circle cx="50" cy="50" r="44" fill="none" stroke="var(--sun)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
       <div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>
-    <div><h2>Tagesziel</h2><p>${esc(goalText)}</p>${GM?'':'<button class="btn sun" data-act="mix">Jetzt üben</button>'}</div>
-  </section>
+    <div><h2>Heute geübt</h2><p>${esc(goalText)}</p><button class="btn sun" data-act="mix">Jetzt üben</button></div>
+  </section>`}
   ${GM?'':`<section class="panel" aria-label="Weiter lernen">
     <div class="eyebrow">Weiter lernen</div>
     <div class="row"><div class="grow"><h3>${esc(L.lesson.titel)}</h3><div class="muted small">${esc(L.unit.titel)} · ${L.lesson.karten.length} Wörter · Buch S. ${esc(L.lesson.seiten||'')}</div></div>
@@ -836,6 +851,8 @@ function viewHome(){
     ${barHTML(ls)}
     <div class="legend"><span class="l4">${ls.sicher} sicher</span><span class="l2">${ls.lern} am Lernen</span><span class="l0">${ls.neu} neu</span></div>
   </section>`}
+  ${GM?`<section class="panel ipadonly" aria-label="Plan bis zum GLN"><div class="row"><h3 class="grow">Plan bis zum GLN</h3><span class="muted small">Tippe auf den roten Button oben</span></div>
+    <div class="wplan">${GLN.plan.map(p=>`<div class="wp${p.datum===dayKey()?' today':''}${dayDone(p)?' done':''}"><b>${esc(dayLabel(p))}</b><span>${esc(p.titel||'')}</span>${dayDone(p)?`<i>${ICON.check}</i>`:''}</div>`).join('')}</div></section>`:''}
   <section class="panel" aria-label="Diese Woche">
     <div class="row"><h3 class="grow">Diese Woche</h3><span class="muted small">Ziel geschafft = gelber Punkt</span></div>
     <div class="week">${days.map(d=>`<div class="d"><div class="dot${S.met[d.k]?' met':''}${d.today?' today':''}">${ICON.check}</div>${d.w}</div>`).join('')}</div>
@@ -875,11 +892,12 @@ function viewAlbum(){
   <div class="postcards">${unitsWith.map((u,i)=>postcardHTML(u,i)).join('')}</div>
   <h2 style="font-size:20px">Sticker</h2>
   <div class="stickers">${ORDER.map(lid=>{const s=STICKERS[lid],got=S.stickers[lid];
-    return `<div class="sticker${got?' got':''}${S.gold[lid]?' gold':''}"><div class="s">${got?s[0]:'?'}</div>${got?esc(s[1]):esc(LESSONS[lid].lesson.titel)}</div>`}).join('')}</div>`;
+    return `<div class="sticker${got?' got':' locked'}${S.gold[lid]?' gold':''}"><div class="s"><span>${s[0]}</span></div>${got?esc(s[1]):esc(LESSONS[lid].lesson.titel)}</div>`}).join('')}</div>`;
 }
 function postcardHTML(u,i){
   const p=POSTCARDS[u.id]||{t:u.untertitel,bg:POSTCARD_FALLBACK[i%3],st:'💌'};
-  if(!S.postcards[u.id]) return `<div class="postcard locked">Schaffe alle Lektionen von ${esc(u.titel)}, dann kommt hier eine Postkarte an.</div>`;
+  if(!S.postcards[u.id]) return `<div class="postcard locked"><div class="pic">?</div>
+    <div class="back"><div class="stamp"></div><div>Schaffe alle Lektionen von ${esc(u.titel)}, dann kommt diese Postkarte an.</div><div class="lines"><i></i><i></i></div></div></div>`;
   const d=new Date(S.postcards[u.id]);
   return `<div class="postcard"><div class="pic" style="background:${p.bg}">${esc(p.t)}</div>
     <div class="back"><div class="stamp">${p.st}</div><div>Chère ${esc(S.settings.name)},<br>bravo pour ${esc(u.titel)}!</div>
@@ -909,7 +927,7 @@ function viewMore(){
   <section class="panel">
     <div class="opt"><span class="lab">Abfragerichtung</span><div class="pills">${pill('dir','mix','Beide Richtungen')}${pill('dir','df','Deutsch → Französisch')}${pill('dir','fd','Französisch → Deutsch')}</div>
       <span class="muted small">Bei „Beide Richtungen“ hat jedes Wort zwei Karten mit eigenem Lernstand. Ein neues Wort kommt erst Französisch → Deutsch und in derselben Runde auch andersherum.</span></div>
-    <div class="opt"><span class="lab">Tagesziel (Wörter pro Tag)</span><div class="pills">${[10,20,30,40].map(g=>pill('goal',g,g)).join('')}</div></div>
+    <div class="opt"><span class="lab">Tagesziel (Aufgaben pro Tag, jede beantwortete Frage zählt)</span><div class="pills">${[10,20,30,40].map(g=>pill('goal',g,g)).join('')}</div></div>
     ${sw('typing','Schreib-Übungen (mindestens 2 pro Runde)')}
   </section>
   <section class="panel">
@@ -1110,7 +1128,7 @@ function showResult(){
     <h2 style="color:${FG.good?'var(--mint-ink)':'var(--tomato-ink)'}">${head}</h2>
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Kein Problem, genau dafür ist der Test da.':'Das üben wir nochmal, dann klappt es.'}</p>`}
     <p style="margin:0;font-weight:700">${R.test?right+' von '+n+' Wörtern kannst du schon!':right+' von '+n+' beim ersten Versuch richtig.'}</p>
-    <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Tagesziel'}</span></div></div>
+    <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
     ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter lernst du jetzt':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
@@ -1139,7 +1157,7 @@ const REGELN={
       {t:'note',x:'Wie bei préférer: Bei stummer Endung wird aus <b>e</b> ein <b class="chg">è</b>.'}],
   bn:[{t:'table',head:['','Singular','Plural'],rows:[['<span class="gm">m</span>','bon','bon<b class="end">s</b>'],['<span class="gf">f</span>','bon<b class="chg">ne</b>','bon<b class="chg">ne</b><b class="end">s</b>'],['<span class="gm">m</span>','nul','nul<b class="end">s</b>'],['<span class="gf">f</span>','nul<b class="chg">le</b>','nul<b class="chg">le</b><b class="end">s</b>']]},
       {t:'table',title:'So benutzt du es',rows:[['être bon / bonne en …','gut sein in …'],['être nul / nulle en …','schlecht sein in …']]},
-      {t:'note',x:'Aussprache: <i>bon, bons</i> [bɔ̃] klingt anders als <i>bonne, bonnes</i> [bɔn]. <i>nul</i> und <i>nulle</i> klingen gleich.'}],
+      {t:'note',x:'Aussprache: <i>bon</i> klingt wie „bong“ durch die Nase, das n hörst du kaum. Bei <i>bonne</i> hörst du das n deutlich: „bonn“. <i>nul</i> und <i>nulle</i> klingen gleich. Tipp auf die Wörter zum Anhören: <button class="sayw" data-act="sayt" data-t="bon">bon</button> <button class="sayw" data-act="sayt" data-t="bonne">bonne</button> <button class="sayw" data-act="sayt" data-t="nul">nul</button>'}],
   tp:[{t:'table',head:['vor …','Artikel','Beispiel'],rows:[['männlich','<b class="end">du</b>','du pain'],['weiblich','<b class="end">de la</b>','de la crème'],['Vokal / h','<b class="end">de l\'</b>','de l\'eau'],['Plural','<b class="end">des</b>','des fraises']]},
       {t:'note',x:'Im Deutschen steht meist nichts: <i>Il faut du sucre.</i> = Man braucht Zucker.'},
       {t:'note',x:'<b>Aber:</b> nach Verneinung und Mengenangaben nur <b class="chg">de / d\'</b>: <i>Je n\'ai pas de sucre. Un kilo de fraises.</i>'},
@@ -1461,6 +1479,7 @@ document.addEventListener('click',e=>{
     if(S.settings.dir==='mix'&&!isInfo(it.card)){const dk=it.lid+'#'+it.i+':df';
       if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:mcOk('df')?'mc':'flip'}));R.total++}}
     return nextItem()}
+  if(a==='sayt'){e.stopPropagation();if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.dataset.t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.8;speechSynthesis.speak(u)}catch(err){}return}
   if(a==='say'){e.stopPropagation();return speak(R.cur.card.f)}
   if(a==='flip'){
     $('#karte').classList.add('flipped');
