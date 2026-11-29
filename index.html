@@ -270,6 +270,10 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .ztab tr.sek td{background:#d9d9d9;text-align:center;font-weight:700}
 .ztab td.th{position:relative;width:50%}
 .ztab tr.done td{background:#effaf3}
+.ztab tr.part td.th{background:linear-gradient(transparent 0,#fff6c2 0)}
+.hand.part{background:#ffe66b;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:18px}
+.zs.part{border-color:#e0b400;background:#fff3b0}.zs.part .box{border-color:#c99a00;font-size:11px;color:#7a5b00}
+.zleg{display:inline-block;padding:0 5px;border-radius:5px;font-weight:700;color:#1b1f2a}.zleg.part{background:#fff3b0}.zleg.on{background:var(--mint-soft)}
 .hand{position:absolute;left:-30px;top:4px;font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#2a3fd1;font-size:22px;line-height:1;width:26px;text-align:center}
 .hand.ok{color:#fff;background:var(--mint);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}.hand.ok svg{width:16px;height:16px}
 .zl2{margin:0 0 6px}.zl2:last-child{margin:0}
@@ -1455,13 +1459,16 @@ const ZMAP={'A|Carnet S. 71/1':['wf'],'A|Carnet S. 71/2':['wf'],'A|Carnet S. 71/
   'H|Carnet S. 72/1':['lv#0'],'H|Carnet S. 62/1':['lv#1'],'H|Carnet S. 77/1a':['lv#2']};
 function zReq(k){return ZMAP[k]||ZMAP[k.split('|')[0]+'|*']||[]}
 function reqPct(r){if(!r.includes('#'))return blockById(r)?blockPct(r):100;const b=r.split('#')[0],T=S.gln.tasks||{},ts=blockTasks(b).filter(t=>t.key.startsWith(r+'.'));return ts.length?Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100):100}
+function reqTouched(r){const b=r.split('#')[0],T=S.gln.tasks||{};if(!blockById(b))return 0;return blockTasks(b).filter(t=>(r.includes('#')?t.key.startsWith(r+'.'):true)&&(t.key in T)).length}
+function heftPart(k){return zReq(k).some(r=>reqTouched(r)>0)}
 function heftOn(k){const rq=zReq(k);return rq.length>0&&rq.every(r=>reqPct(r)>=85)}
 function punktStand(p){
   const parts=(p.app||[]).map(a=>a.art==='block'?(blockById(a.block)?Math.min(1,blockPct(a.block)/85):1):(LESSONS[a.lektion]?vokOnceShare(a.lektion):1));
   const app=parts.length?parts.reduce((x,y)=>x+y,0)/parts.length:1;
   const appDone=parts.every(x=>x>=1);
   const heftN=(p.seiten||[]).length, heftDone=(p.seiten||[]).filter(sei=>heftOn(p.punkt+'|'+sei)).length;
-  return {pct:Math.round(app*100),appDone,heftN,heftDone,done:appDone&&heftDone===heftN};
+  const begun=(p.seiten||[]).some(sei=>heftPart(p.punkt+'|'+sei))||parts.some(x=>x>0);
+  return {pct:Math.round(app*100),appDone,heftN,heftDone,done:appDone&&heftDone===heftN,begun};
 }
 function zettelVerweisHTML(D){
   if(!D||!D.zettel||!D.zettel.length) return '';
@@ -1497,20 +1504,21 @@ function zAppItems(p){
 function viewZettel(){
   const Z=zettel(), st_=Z.punkte.map(p=>[p,punktStand(p)]), nDone=st_.filter(x=>x[1].done).length;
   const heftN=st_.reduce((a,x)=>a+x[1].heftN,0), heftD=st_.reduce((a,x)=>a+x[1].heftDone,0);
+  const heftA=Z.punkte.reduce((a,p)=>a+(p.seiten||[]).filter(sei=>!heftOn(p.punkt+'|'+sei)&&heftPart(p.punkt+'|'+sei)).length,0);
   return `
   <div class="hello"><div><div class="eyebrow">Lernzettel · ${nDone} von ${Z.punkte.length} Punkten erledigt</div><h1>Abhaken</h1></div></div>
   <div class="bar"><i class="s4" style="width:${nDone/Z.punkte.length*100}%"></i></div>
-  <p class="small muted" style="margin:0">Die App hakt selbst ab: Eine Seite bekommt ihren Haken, sobald die passende Übung in der App zu 85 % sitzt (${heftD} von ${heftN} Seiten). Tippe auf eine Seite, um sie zu üben.</p>
+  <p class="small muted" style="margin:0">Die App markiert selbst: <span class="zleg part">✎ gelb</span> = schon angefangen, <span class="zleg on">✓ grün</span> = sitzt (85 %). ${heftD} von ${heftN} Seiten abgehakt${heftA?`, ${heftA} angefangen`:''}. Tippe auf eine Seite, um sie zu üben.</p>
   <div class="paper">
     <h2 class="ptitle">Checkliste 2. GLN (Module 4 &amp; Unité 5)</h2>
     <table class="ztab">
       <thead><tr><th>Themen</th><th>Das kannst du dafür üben</th></tr></thead>
       <tbody>${st_.map(([p,x])=>{const F=ZFMT[p.punkt]||[esc(p.titel),esc(p.titel_de)];
         return `${ZSEK[p.punkt]?`<tr class="sek"><td colspan="2">${ZSEK[p.punkt]}</td></tr>`:''}
-        <tr class="${x.done?'done':''}"><td class="th"><span class="hand${x.done?' ok':''}" aria-label="Punkt ${p.punkt}${x.done?' erledigt':''}">${x.done?ICON.check:p.punkt+'.'}</span>
+        <tr class="${x.done?'done':x.begun?'part':''}"><td class="th"><span class="hand${x.done?' ok':x.begun?' part':''}" aria-label="Punkt ${p.punkt}${x.done?' erledigt':x.begun?' angefangen':''}">${x.done?ICON.check:p.punkt+'.'}</span>
           <b>${F[0]}</b><br>${F[1]}
           <div class="zapp"><span class="muted small">In der App · ${x.pct} %</span>${zAppItems(p)}</div></td>
-          <td class="ue">${zLines(p).map(l=>`<div class="zl2">► ${l.q} ${l.items.map(it=>{const kk=p.punkt+'|'+it.k,on=heftOn(kk),rq=zReq(kk),pc=Math.min(...rq.map(reqPct));return `<button class="zs${on?' on':''}" data-act="block" data-bid="${rq[0].split('#')[0]}" aria-label="${esc(it.sei)}${on?' erledigt':', '+pc+' Prozent'}"><span class="box">${on?ICON.check:''}</span>${esc(it.sei)}${on?'':`<span class="zp2">${pc} %</span>`}</button>`}).join(' ')}</div>`).join('')}</td></tr>`}).join('')}
+          <td class="ue">${zLines(p).map(l=>`<div class="zl2">► ${l.q} ${l.items.map(it=>{const kk=p.punkt+'|'+it.k,on=heftOn(kk),pa=!on&&heftPart(kk),rq=zReq(kk),pc=Math.min(...rq.map(reqPct));return `<button class="zs${on?' on':pa?' part':''}" data-act="block" data-bid="${rq[0].split('#')[0]}" aria-label="${esc(it.sei)}${on?' erledigt':pa?' angefangen, '+pc+' Prozent':', noch nicht geübt'}"><span class="box">${on?ICON.check:pa?'✎':''}</span>${esc(it.sei)}${on?'':pa?`<span class="zp2">${pc} %</span>`:''}</button>`}).join(' ')}</div>`).join('')}</td></tr>`}).join('')}
       </tbody>
     </table>
   </div>
