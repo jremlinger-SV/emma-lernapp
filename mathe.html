@@ -114,6 +114,32 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .st .go{font-weight:800;color:var(--brand)}
 .st.test{background:var(--sun-soft)}
 .st.green .ic{background:var(--mint-soft)}
+.explore{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.explore .eh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.explore .eh h2{font-size:21px}
+.exq{font-size:18px;font-weight:800;text-align:center;line-height:1.5}
+.exnote{font-size:17px;font-weight:800;text-align:center;min-height:28px;line-height:1.6}
+.exnote.ok{color:var(--mint-ink)} .exnote.no{color:var(--tomato-ink)}
+.exrow{display:flex;align-items:center;gap:14px;justify-content:center}
+.exrow .big{min-width:56px;text-align:center}
+.exbars{display:flex;flex-direction:column;gap:10px;align-items:center}
+.exbars svg{width:100%;max-width:420px;height:auto;display:block}
+.exbars .tap{cursor:pointer}
+.exbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:center}
+.stepper button{width:56px;height:56px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font:700 30px var(--f-display);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.stepper button:active{transform:translateY(2px)}
+.stepper .v{font:600 34px var(--f-display);min-width:40px;text-align:center}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--soft);border-radius:16px;padding:8px}
+.mini .lbl{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.mini .stepper button{width:40px;height:40px;font-size:22px}
+.mini .stepper .v{font-size:26px}
+.divbtn{min-width:64px;min-height:56px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset,0 3px 0 rgba(0,0,0,.1);font:700 22px var(--f-display)}
+.divbtn.no{background:var(--tomato-soft);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.colorbar svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+.colorbar .cnt{text-align:center;font-weight:800;color:var(--muted);margin-top:6px}
 .sync{font-size:12px;color:var(--muted);text-align:center;font-weight:700}
 .vorlesen{align-self:flex-start}
 
@@ -215,6 +241,83 @@ function properRed(maxD,minD=2){for(;;){const f=properFrac(maxD,minD);if(gcd(f[0
 const BAR=(n,d,col)=>{const W=260,H=28,w=W/d;let s=`<svg class="fbar" viewBox="0 0 ${W+2} ${H+2}" role="img" aria-label="${n} von ${d} Teilen">`;for(let i=0;i<d;i++)s+=`<rect x="${(1+i*w).toFixed(2)}" y="1" width="${w.toFixed(2)}" height="${H}" style="fill:${i<n?col||'var(--brand)':'var(--surface)'};stroke:var(--ink)" stroke-width="1.3"/>`;return s+'</svg>'};
 const BARS=rows=>`<div class="bars">${rows.map(([n,d,c])=>`<div class="lb"><span>${F(n,d)}</span>${BAR(n,d,c)}</div>`).join('')}</div>`;
 
+// Balken für die Mitmach-Bilder: segs = Liste von Farben (null = leer); act/op machen Teile antippbar
+function XBAR(segs,{h=46,act='',op='',idx=null,whole=false}={}){const d=segs.length,W=420,w=W/d;
+  let s=`<svg viewBox="0 0 ${W+4} ${h+4}" role="img" aria-label="${segs.filter(Boolean).length} von ${d} Teilen"${whole&&act?` class="tap" data-act="${act}" data-op="${op}"${idx!=null?` data-i="${idx}"`:''}`:''}>`;
+  for(let i=0;i<d;i++)s+=`<rect x="${(2+i*w).toFixed(2)}" y="2" width="${w.toFixed(2)}" height="${h}" rx="${d===1?10:2}" style="fill:${segs[i]||'var(--surface)'};stroke:var(--ink)" stroke-width="2"${act&&!whole?` class="tap" data-act="${act}" data-op="${op}" data-i="${i}"`:''}/>`;
+  return s+'</svg>'}
+const fill=(n,d,c='var(--brand)')=>Array.from({length:d},(_,i)=>i<n?c:null);
+const C1='#2f5bea',C2='#ffc23d';
+const EXS={};
+const EXI={
+ er:()=>({k:1,a:2,b:5}),
+ kz:()=>{const f=pick([[12,16],[18,24],[8,12],[20,30],[16,24],[9,12]]);return {f:f.slice(),msg:'',cls:''}},
+ as:()=>{const p=pick([[[1,4],[1,2]],[[1,3],[1,6]],[[1,2],[1,6]],[[3,8],[1,4]],[[1,2],[1,3]]]);return {A:p[0],B:p[1],step:0}},
+ mu:()=>({a:2,b:3,c:4,d:5}),
+ dv:()=>({n:3,k:2,f:0}),
+ gm:()=>({w:2,n:1,d:3,cut:[]})
+};
+function exState(m){if(!EXS[m])EXS[m]=EXI[m]();return EXS[m]}
+function exHTML(m){const x=exState(m);
+ if(m==='er'){const k=x.k,a=x.a,b=x.b;return `
+  <p class="exq">${k===1?'Schneide die Stücke kleiner!':`Jedes Stück in <b>${k}</b> Teile geschnitten`}</p>
+  <div class="stepper"><button data-act="ex" data-op="-" aria-label="weniger">−</button><span class="v num">${k}</span><button data-act="ex" data-op="+" aria-label="mehr">+</button></div>
+  <div class="exbars">${XBAR(fill(a,b,C1))}${XBAR(fill(a*k,b*k,C1))}</div>
+  <div class="exrow big">${F(a,b)} = ${F(a*k,b*k)}</div>
+  <p class="exnote ${k>1?'ok':''}">${k===1?'Tippe auf +':'Gleich viel Blau! Zähler und Nenner mal '+k+'.'}</p>`}
+ if(m==='kz'){const [n,d]=x.f;const done=gcd(n,d)===1;return `
+  <p class="exq">Womit kannst du kürzen? Tippe an!</p>
+  <div class="exrow big">${F(n,d)}</div>
+  <div class="exbars">${XBAR(fill(n,d,'#8a3ad6'))}</div>
+  ${done?'':`<div class="exbtns">${[2,3,4,5,6].map(v=>`<button class="divbtn${x.cls==='no'+v?' no':''}" data-act="ex" data-op="${v}">: ${v}</button>`).join('')}</div>`}
+  <p class="exnote ${done?'ok':x.cls?'no':''}">${done?'🎉 Fertig gekürzt!':x.msg}</p>
+  ${done?`<div class="exbtns"><button class="btn sm" data-act="ex" data-op="neu">Neuer Bruch</button></div>`:''}`}
+ if(m==='as'){const {A,B,step}=x;const hn=lcm(A[1],B[1]);const a=A[0]*hn/A[1],b=B[0]*hn/B[1];
+  if(step===0)return `<p class="exq">${F(...A)} + ${F(...B)}</p>
+   <div class="exbars">${XBAR(fill(A[0],A[1],C1))}${XBAR(fill(B[0],B[1],C2))}</div>
+   <p class="exnote no">Verschieden große Stücke. So kann man nicht zählen.</p>
+   <div class="exbtns"><button class="btn" data-act="ex" data-op="next">✂️ Gleich groß schneiden</button></div>`;
+  if(step===1)return `<p class="exq">${F(a,hn)} + ${F(b,hn)}</p>
+   <div class="exbars">${XBAR(fill(a,hn,C1))}${XBAR(fill(b,hn,C2))}</div>
+   <p class="exnote ok">Jetzt sind alle Stücke ${hn}tel.</p>
+   <div class="exbtns"><button class="btn" data-act="ex" data-op="next">➕ Zusammenschieben</button></div>`;
+  const segs=Array.from({length:hn},(_,i)=>i<a?C1:i<a+b?C2:null);
+  return `<p class="exq">${F(a,hn)} + ${F(b,hn)} = ${F(a+b,hn)}${gcd(a+b,hn)>1?' = '+V([a+b,hn]):''}</p>
+   <div class="exbars">${XBAR(segs)}</div>
+   <p class="exnote ok">Nur die Zähler zählen. Der Nenner bleibt ${hn}.</p>
+   <div class="exbtns"><button class="btn sm ghost" data-act="ex" data-op="neu">Anderes Beispiel</button></div>`}
+ if(m==='mu'){const {a,b,c,d}=x;const st=(k,v,l)=>`<div class="mini"><span class="lbl">${l}</span><div class="stepper"><button data-act="ex" data-op="${k}-">−</button><span class="v num">${v}</span><button data-act="ex" data-op="${k}+">+</button></div></div>`;
+  return `<p class="exq">${F(a,b)} <b>von</b> ${F(c,d)}</p>
+   <div class="minis">${st('a',a,'Zähler 1')}${st('c',c,'Zähler 2')}${st('b',b,'Nenner 1')}${st('d',d,'Nenner 2')}</div>
+   <div class="exbars">${GRID(a,b,c,d).replace('class="fbar"','style="width:100%;max-width:420px"')}</div>
+   <div class="exrow big">${F(a,b)} · ${F(c,d)} = ${F(a*c,b*d)}</div>
+   <p class="exnote ok">${a*c} grüne von ${b*d} Kästchen. Zähler mal Zähler, Nenner mal Nenner.</p>`}
+ if(m==='dv'){const {n,k,f}=x;const all=n*k;const bars=[];for(let i=0;i<n;i++)bars.push(XBAR(Array.from({length:k},(_,j)=>{const idx=i*k+j;return idx<f?(idx%2?C2:'#14a983'):null}),{act:'ex',op:'put',whole:true}));
+  return `<p class="exq">Wie oft passt ${F(1,k)} in ${n}?</p>
+   <div class="exbtns">${[2,3,4].map(v=>`<button class="divbtn${v===k?' sel':''}" data-act="ex" data-op="k${v}" style="${v===k?'box-shadow:0 0 0 3px var(--brand) inset':''}">${F(1,v)}</button>`).join('')}</div>
+   <div class="exbars">${bars.join('')}</div>
+   <p class="exnote ${f===all?'ok':''}">${f===0?'Tippe auf die Pizzen und lege Stücke hinein!':f<all?f+' Stück'+(f>1?'e':''):`🎉 Passt ${all}-mal! ${n} : ${F(1,k)} = ${n} · ${k} = ${all}`}</p>
+   ${f===all?`<p class="exnote">Geteilt durch ${F(1,k)} ist dasselbe wie mal ${k} (der Kehrwert).</p>`:''}`}
+ if(m==='gm'){const {w,n,d,cut}=x;const bars=[];for(let i=0;i<w;i++)bars.push(cut.includes(i)?XBAR(fill(d,d,'#b07a4f')):XBAR(['#b07a4f'],{act:'ex',op:'cut',idx:i,whole:true}));
+  bars.push(XBAR(fill(n,d,C2)));const done=cut.length===w;
+  return `<p class="exq">${M(w,n,d)} = ${done?F(w*d+n,d):F('?',d)}</p>
+   <div class="exbars">${bars.join('')}</div>
+   <p class="exnote ${done?'ok':''}">${done?`🎉 ${w} · ${d} + ${n} = ${w*d+n} Stücke!`:'Tippe die ganzen Pizzen an, um sie zu schneiden.'}</p>
+   ${done?`<div class="exbtns"><button class="btn sm ghost" data-act="ex" data-op="neu">Andere Zahl</button></div>`:''}`}
+ return '';
+}
+function exAct(op,i){const m=ui.mod,x=exState(m);
+ if(op==='neu'){if(m==='gm'){x.w=ri(1,3);x.d=ri(2,5);x.n=ri(1,x.d-1);x.cut=[]}else EXS[m]=EXI[m]();
+   if(m==='kz'&&gcd(...EXS[m].f)===1)EXS[m]=EXI[m]()}
+ else if(m==='er'){x.k=Math.max(1,Math.min(6,x.k+(op==='+'?1:-1)))}
+ else if(m==='kz'){const v=+op;const [n,d]=x.f;if(n%v===0&&d%v===0){x.f=[n/v,d/v];x.msg=`${n} : ${v} = ${n/v} und ${d} : ${v} = ${d/v} ✓`;x.cls=''}else{x.msg=`${v} passt nicht in ${n%v?n:d}.`;x.cls='no'+v}}
+ else if(m==='as'){x.step=Math.min(2,x.step+1)}
+ else if(m==='mu'){const k=op[0],dl=op[1]==='+'?1:-1;x[k]=Math.max(1,Math.min(6,x[k]+dl));if(x.a>x.b)x[k==='a'?'b':'a']=x.a;if(x.c>x.d)x[k==='c'?'d':'c']=x.c;if(x.a>x.b)x.a=x.b;if(x.c>x.d)x.c=x.d}
+ else if(m==='dv'){if(op==='put')x.f=Math.min(x.n*x.k,x.f+1);else if(op[0]==='k'){x.k=+op.slice(1);x.f=0}}
+ else if(m==='gm'&&op==='cut'){if(!x.cut.includes(+i))x.cut.push(+i)}
+ const el=$('#explore .exin');if(el)el.innerHTML=exHTML(m);
+}
+
 /* ---------- Rechenwege (Erklärungen) ---------- */
 // vom rohen Ergebnis n/d zum Endergebnis: kürzen, dann ggf. gemischte Zahl
 function finishLines(n,d){
@@ -281,7 +384,7 @@ const MODS=[
   st:['text','schritt','rechnen']}
 ];
 const MOD=Object.fromEntries(MODS.map(m=>[m.id,m]));
-const STN={text:{t:'Merksatz üben',ic:'💬',m:'Lückensätze, richtig oder falsch, Fehler finden'},
+const STN={text:{t:'Merksatz üben',ic:'💬',m:'Lücken, richtig/falsch, Fehler finden'},
   schritt:{t:'Schritt für Schritt',ic:'🪜',m:'Jeden Rechenschritt einzeln'},
   rechnen:{t:'Rechnen',ic:'✏️',m:'Wird von Stufe 1 bis 3 schwerer'},
   sach:{t:'Sachaufgaben',ic:'🍰',m:'Rechnen im Alltag'}};
@@ -464,6 +567,7 @@ G.er={
  rechnen(s){
   const k=s===1?ri(2,4):ri(2,6);const [a,b]=s===1?properRed(6):properRed(10);
   const r=Math.random();
+  if(s<3&&Math.random()<(s===1?.35:.15)){const kk=ri(2,s===1?3:4);return colorTask(a,b,b*kk,`Färbe ${F(a,b)} ein.`,[`Jedes ${b}tel besteht hier aus ${kk} Stücken.`,`${F(a,b)} = ${F(a*kk,b*kk)}: also ${a*kk} Stücke färben.`])}
   if(s===1&&r<.5||s===2&&r<.3)return {t:'frac',form:'exakt',kind:'Erweitern',q:`Erweitere ${F(a,b)} mit ${k}.`,a:[a*k,b*k],
     why:[`Zähler: ${a} · ${k} = ${a*k}`,`Nenner: ${b} · ${k} = ${b*k}`,`${F(a,b)} = ${F(a*k,b*k)}`],nearMsg:`Der Wert stimmt, aber du sollst mit ${k} erweitern.`};
   if(s<3&&r<.75)return {t:'int',kind:'Lücke füllen',q:`${F(a,b)} = ${F('?',b*k)}`,qcalc:1,a:a*k,label:'Zähler',
@@ -489,6 +593,7 @@ G.kz={
  rechnen(s){
   const [p,q]=properRed(s===1?6:s===2?10:12);const m=s===1?ri(2,5):s===2?ri(2,8):ri(3,12);const a=p*m,b=q*m;
   const r=Math.random();
+  if(s===1&&Math.random()<.3&&b<=24){const t=colorTask(p,q,b,`${F(a,b)} gekürzt ist ${F(p,q)}.<br>Färbe ${F(p,q)} ein.`,[`${F(p,q)} = ${F(a,b)}: Es sind ${a} von ${b} Stücken.`],'#8a3ad6');return t}
   if(s===1&&r<.55){const k=m;return {t:'frac',form:'exakt',kind:'Kürzen',q:`Kürze ${F(a,b)} mit ${k}.`,a:[a/k,b/k],
     why:[`Zähler: ${a} : ${k} = ${a/k}`,`Nenner: ${b} : ${k} = ${b/k}`],nearMsg:`Der Wert stimmt, aber du sollst genau mit ${k} kürzen.`}}
   if(s>=2&&r<.25)return {t:'int',kind:'Größter Teiler',q:`Mit welcher <b>größten</b> Zahl kannst du ${F(a,b)} kürzen?`,a:m,
@@ -508,12 +613,15 @@ G.kz={
    why:[`${F(a,b)} = ${F(p,q)}`]};
  }
 };
+function colorTask(a,b,d,q,why,col){return {t:'color',kind:'Einfärben',q,d,need:a*d/b,col,why}}
 function divs(n){const r=[];for(let i=1;i<=n;i++)if(n%i===0)r.push(i);return r}
 G.as={
  rechnen(s){
   const r=Math.random();let ops,sg;
   if(s===1){
-    if(r<.2){let b,d;do{b=ri(2,10);d=ri(2,12)}while(b===d||lcm(b,d)>60);const hn=lcm(b,d);
+    if(r<.15){const p=pick([[[1,4],[1,2]],[[1,3],[1,6]],[[1,2],[1,6]],[[1,4],[3,8]],[[1,2],[1,8]],[[1,3],[1,2]]]);const hn=lcm(p[0][1],p[1][1]);const v=add(p[0],p[1]);
+      return colorTask(v[0],v[1],hn,`Färbe ${F(...p[0])} + ${F(...p[1])} ein.`,[`Gleichnamig: ${F(p[0][0]*hn/p[0][1],hn)} + ${F(p[1][0]*hn/p[1][1],hn)} = ${F(p[0][0]*hn/p[0][1]+p[1][0]*hn/p[1][1],hn)}`],'#e8890c')}
+    if(r<.3){let b,d;do{b=ri(2,10);d=ri(2,12)}while(b===d||lcm(b,d)>60);const hn=lcm(b,d);
       return {t:'int',kind:'Hauptnenner',q:`Hauptnenner von ${F(1,b)} und ${F(1,d)}?`,a:hn,why:[`Vielfache von ${Math.max(b,d)}: ${mults(Math.max(b,d),hn).join(', ')}`,`${hn} ist die kleinste Zahl, in die ${b} und ${d} passen.`]}}
     if(r<.6){const d=ri(3,12);let a=ri(1,d-1),c=ri(1,d-1);const plus=Math.random()<.6||a===c;if(!plus&&a<c)[a,c]=[c,a];
       ops=[O(0,a,d),O(0,c,d)];sg=[plus?'+':'−']}
@@ -779,11 +887,10 @@ function viewMod(){
   return `
   <button class="back" data-act="home">‹ Bruchrechnung</button>
   <div class="hello"><div><div class="eyebrow">Merksatz ${m.nr==='★'?'Tipp':m.nr}</div><h1>${esc(m.titel)}</h1></div></div>
-  <div class="merksatz"><small>Merksatz</small>${esc(m.merksatz)}</div>
-  <ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>
-  ${'speechSynthesis' in window?`<button class="btn ghost sm vorlesen" data-act="say">🔊 Merksatz vorlesen</button>`:''}
-  <details class="ex"${S.seen[m.id]?'':' open'}><summary>Erklärung</summary><div class="in">${EXPL[m.id]()}</div></details>
-  <h2 style="font-size:22px">Üben und vertiefen</h2>
+  <div class="merksatz"><small>Merksatz${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>${esc(m.merksatz)}</div>
+  <section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>
+  <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
+  <h2 style="font-size:22px">Üben</h2>
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':STN[s].ic}</span>
@@ -838,6 +945,7 @@ function fracInput(form,cls=''){const w=form==='red';return `<div class="fin ${c
 function inputHTML(t){
   if(t.t==='frac')return `<div class="ans"><span class="eq">${t.qcalc?'':''}</span>${fracInput(t.form)}${t.unit?`<span class="unit">${esc(t.unit)}</span>`:''}</div>
     ${t.form==='red'?`<p class="hint" style="text-align:center">Kürze vollständig. Ist es mehr als 1 Ganzes, nutze das Feld „Ganze“.</p>`:''}`;
+  if(t.t==='color'){const on=t._on||[];return `<div class="colorbar">${XBAR(Array.from({length:t.d},(_,i)=>on.includes(i)?(t.col||C1):null),{h:70,act:'seg'})}<div class="cnt num">${on.length} von ${t.d} Stücken gefärbt</div></div>`}
   if(t.t==='int')return `<div class="ans">${t.label?`<span class="unit">${esc(t.label)}:</span>`:''}<input class="int" inputmode="numeric" pattern="[0-9]*" aria-label="Antwort" autocomplete="off">${t.unit?`<span class="unit">${esc(t.unit)}</span>`:''}</div>`;
   if(t.t==='word')return `<div class="ans"><input class="word" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Wort für die Lücke"></div><p class="hint" style="text-align:center">Hilfe: (${esc(t.hint)})</p>`;
   if(t.t==='tf'){const L=t.labels||['Richtig','Falsch'];return `<div class="opts two">${L.map((l,i)=>`<button class="opt" data-act="opt" data-i="${i}">${l}</button>`).join('')}</div>`}
@@ -863,7 +971,7 @@ function showTask(){
     <div class="${qcls}">${t.t==='tf'&&!t.labels?'Richtig oder falsch?<br>'+qh:qh}</div>
     <div id="inp">${t.t==='steps'?stepsHTML(t):inputHTML(t)}</div>
     <div id="fb"></div>
-    <div id="act">${['frac','int','word','steps','order'].includes(t.t)?`<button class="btn wide" data-act="check">Prüfen</button>`:''}</div></div>`;
+    <div id="act">${['frac','int','word','steps','order','color'].includes(t.t)?`<button class="btn wide" data-act="check">Prüfen</button>`:''}</div></div>`;
   const f=$('#inp input');if(f&&!('ontouchstart' in window))f.focus();
 }
 function stepFocus(){const f=$('.step.cur input');if(f)f.focus()}
@@ -897,6 +1005,7 @@ function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;
 function check(){
   const t=R.tasks[R.i];if(R.done)return;
   if(t.t==='steps')return checkStep(t);
+  if(t.t==='color'){const n=(t._on||[]).length;if(!n){toast('Tippe Stücke an, um sie zu färben.');return}finish(n===t.need?1:0,t);return}
   if(t.t==='order'){if((t._sel||[]).length<t.parts.length){toast('Tippe zuerst alle Bausteine an.');return}
     const ok=t._sel.every((v,i)=>t.parts[v]===t.parts[i]);finish(ok?1:0,t);return}
   const root=$('#inp');
@@ -932,6 +1041,7 @@ function ansHTML(t){
   if(t.t==='tf')return (t.labels||['Richtig','Falsch'])[t.a?0:1];
   if(t.t==='mc')return fx(t.opts[t.a]);
   if(t.t==='order')return esc(t.parts.join(' '));
+  if(t.t==='color')return t.need+' von '+t.d+' Stücken';
   if(t.t==='steps'){const s=t.steps[t.steps.length-1];return ansHTML(Object.assign({},s,{t:s.t}))}
   return '';
 }
@@ -946,7 +1056,7 @@ function finish(credit,t,extra){
   save();
   const ok=credit===1,half=credit===0.5;
   if(t.t==='tf'||t.t==='mc'){document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const i=+b.dataset.i;const right=t.t==='tf'?(i===0)===t.a:i===t.a;if(right)b.classList.add('ok')})}
-  const showAll=!ok||t.t==='word'||t.t==='tf'||t.t==='mc'||t.t==='order';
+  const showAll=!ok||t.t==='color'||t.t==='word'||t.t==='tf'||t.t==='mc'||t.t==='order';
   const lines=whyLines(t);
   $('#fb').innerHTML=`<div class="fb ${ok?'ok':half?'near':'no'} pop">
     <div class="h">${ok?pick(PRAISE):half?'Fast richtig':'Nicht ganz'}</div>
@@ -1010,6 +1120,8 @@ document.addEventListener('click',e=>{
   else if(a==='check')check();
   else if(a==='next')next();
   else if(a==='again')again();
+  else if(a==='ex')exAct(b.dataset.op,b.dataset.i);
+  else if(a==='seg'){const t=R&&R.tasks[R.i];if(!t||R.done)return;const i=+b.dataset.i;t._on=t._on||[];t._on=t._on.includes(i)?t._on.filter(x=>x!==i):t._on.concat([i]);$('#inp').innerHTML=inputHTML(t)}
   else if(a==='showwhy'){const w=$('#whybox');if(w){w.hidden=false;b.remove()}}
   else if(a==='say'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(MOD[ui.mod].merksatz);u.lang='de-DE';u.rate=.95;speechSynthesis.speak(u)}catch(err){}}
   else if(a==='opt'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const ok=t.t==='tf'?(i===0)===t.a:i===t.a;if(!ok)b.classList.add('bad');finish(ok?1:0,t)}
@@ -1020,7 +1132,7 @@ document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
   if(e.key==='Escape')closePlay()});
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.ex')&&ui.mod&&!e.target.open){S.seen[ui.mod]=1}},true);
 
-if(TEST)$('#testbar').hidden=false;
+if(TEST){$('#testbar').hidden=false;const fit=()=>{$('#play').style.top=$('#testbar').offsetHeight+'px'};fit();window.addEventListener('resize',fit)}
 render();syncNow();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 window.__M={G,TEXT,AB,judgeFrac,MODS,makeTasks,get S(){return S}};
