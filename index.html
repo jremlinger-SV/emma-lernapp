@@ -1585,9 +1585,9 @@ function openBlock(id){
       <span class="muted small">${tried===0?(b.regel?'Lies zuerst die Merkregel. Unten geht es los.':'Eine Runde hat höchstens 10 Aufgaben.'):`Stand: ${pct} % richtig, ${tried} von ${n} Aufgaben gemacht.`}</span></div>
     <div class="list">${b.regel?`<div class="merk"><div class="eyebrow">Merkregel</div>${regelHTML(b)}</div>`:''}
       ${b.hinweis?`<div class="hint small" style="margin-top:12px">${esc(b.hinweis)}</div>`:''}
+      <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
       <button class="btn wide examen" style="margin-top:14px" data-act="gtest" data-bid="${id}">${ICON.target} Abschlusstest: ${n} Aufgaben</button>
       <span class="muted small" style="display:block;margin-top:6px">${testInfo('g:'+id)}Wenn du meinst, du kannst es: alles aus diesem Modul, neu gemischt, du schreibst die Antworten.</span>
-      <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
       ${blockZettel(id).length?`<div class="zettelref" style="margin-top:14px"><div class="eyebrow">Auf dem Lernzettel</div>${blockZettel(id).map(z=>`<div class="zr"><span class="zl">${esc(z.punkt==='Probe'?'★':z.punkt)}</span><span><b>${esc(z.titel)}</b><span class="muted small" style="display:block">${esc(z.titel_de)}</span><span class="small" style="display:block;margin-top:2px">Übt: ${esc(z.deckt)}</span></span></div>`).join('')}</div>`:''}
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
