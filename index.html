@@ -1605,33 +1605,43 @@ function openBlock(id){
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
 }
-/* Abschlusstest komplett schriftlich (Jens 29.11.): Auswahl-, Hör- und Satzbau-Aufgaben werden zu Schreibaufgaben */
+/* Abschlusstest schriftlich (Jens 29.11.), aber ohne Freitext: Auswahl mit Lücke wird Lückensatz, kurze Antworten werden geschrieben */
 function examTask(t){
   const sentClean=x=>String(x).replace(/\s+([.?!,])/g,'$1').trim();
   if(t.typ==='auswahl'||t.typ==='hoeren'){
     const sol=t.optionen[t.loesung], m=String(t.frage||'').match(/«([^»]*___[^»]*)»/);
     if(m&&t.typ==='auswahl') return Object.assign({},t,{typ:'luecke',satz:m[1],loesung:[sol]});
-    return Object.assign({},t,{typ:'schreib',loesung:[sol]});
+    // Kein Freitext (Jens 29.11.): nur kurze Lösungen abschreiben lassen, ganze Sätze bleiben Auswahl
+    if(String(sol).trim().split(/\s+/).length<=2) return Object.assign({},t,{typ:'schreib',loesung:[sol]});
+    return t;
   }
-  if(t.typ==='satzbau') return Object.assign({},t,{typ:'uebersetzen',selbstkontrolle:false,loesung:t.loesung.map(sentClean),woerterHint:t.woerter,deutsch:t.deutsch||'Schreib den Satz aus diesen Wörtern.'});
-  if(t.typ==='uebersetzen') return Object.assign({},t,{selbstkontrolle:false});
-  return t;
+  return t; // Satzbau bleibt Wörter-Ordnen, Lückensätze und Konjugation sind ohnehin schriftlich
 }
 function saveTest(k,pct){S.tests=S.tests||{};const x=S.tests[k]||{};S.tests[k]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};save()}
 function testInfo(k){const x=(S.tests||{})[k];return x?`<b>${x.best>=90?'Bestanden! ':''}Dein bester Test: ${x.best} %.</b> `:''}
 const testBadge=acc=>acc>=.9?'<span class="pass">Bestanden!</span> ':'';
+const konjFirst=q=>q.filter(t=>t.typ==='konjugation').concat(q.filter(t=>t.typ!=='konjugation'));
 function startGLN(id,examen){
   closeSheet();
   const b=blockById(id), all=blockTasks(id), T=S.gln.tasks||(S.gln.tasks={});
   if(examen){ // Abschlusstest: alle Aufgaben des Moduls, neu gemischt, ohne zweiten Versuch
-    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:shuffle(all.map(examTask)),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:konjFirst(shuffle(all.map(examTask))),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
     R.start=Date.now(); logEv('runde',{m:'gtest',b:id,ti:b.titel,n:R.total});
     play.hidden=false; document.body.style.overflow='hidden'; return nextItem();
   }
-  // Erst Neues in Buchreihenfolge, dann Fehler, sonst gemischte Wiederholung. Höchstens 10 je Runde.
-  let tasks=all.filter(t=>!(t.key in T)).slice(0,10);
-  if(tasks.length<10) tasks=tasks.concat(shuffle(all.filter(t=>(t.key in T)&&T[t.key]<1)).slice(0,10-tasks.length));
-  if(!tasks.length) tasks=shuffle(all.slice()).slice(0,8);
+  // Verb-Module (Jens 29.11.): jede Runde beginnt mit Konjugieren, danach die Sätze.
+  const konj=all.filter(t=>t.typ==='konjugation'), rest=all.filter(t=>t.typ!=='konjugation');
+  let warm=[];
+  if(konj.length){
+    const neu=konj.filter(t=>!(t.key in T)), fehl=shuffle(konj.filter(t=>(t.key in T)&&T[t.key]<1)), alt=shuffle(konj.filter(t=>(t.key in T)&&T[t.key]>=1));
+    warm=neu.concat(fehl,alt).slice(0,6);
+  }
+  const lim=konj.length?8:10, src=konj.length?rest:all;
+  // Erst Neues in Buchreihenfolge, dann Fehler, sonst gemischte Wiederholung.
+  let tasks=src.filter(t=>!(t.key in T)).slice(0,lim);
+  if(tasks.length<lim) tasks=tasks.concat(shuffle(src.filter(t=>(t.key in T)&&T[t.key]<1)).slice(0,lim-tasks.length));
+  if(!tasks.length) tasks=shuffle(src.slice()).slice(0,8);
+  tasks=warm.concat(tasks);
   R={pctBefore:blockPct(id)};
   R={pctBefore:R.pctBefore,mode:'gln',bid:id,title:b.titel,queue:tasks,total:tasks.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
   R.start=Date.now(); logEv('runde',{m:'gln',b:id,ti:b.titel,n:R.total});
