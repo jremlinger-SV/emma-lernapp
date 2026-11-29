@@ -695,9 +695,11 @@ function isNewOk(it){
 function chooseType(it,pool){
   const b=st(it.key).b, f=it.card.f;
   if(isInfo(it.card)) return 'flip';
-  if(b===0) return it.dir==='fd' ? 'intro' : 'flip';
+  if(b===0 && it.dir==='fd') return 'intro';
+  // Deutsch → Französisch wird geschrieben, sobald das Wort einmal vorgestellt wurde (Jens: mehr schreiben)
+  if(it.dir==='df' && S.settings.typing && canType(it.card)) return 'type';
+  if(b===0) return 'flip';
   const canMC = pool.filter(p=>answerOf(p)!==answerOf(it)).length>=3;
-  if(it.dir==='df' && S.settings.typing && canType(it.card) && (b>=3 ? Math.random()<.75 : b===2 && Math.random()<.4)) return 'type';
   if(b>=3 && it.dir==='fd') return canMC && Math.random()<.5 ? 'mc' : 'flip';
   return canMC ? 'mc' : 'flip';
 }
@@ -719,10 +721,10 @@ function buildRound(lids,{size=12,maxNew=5}={}){
   }
   shuffle(picked);
   const items=picked.map(it=>Object.assign({},it,{type:chooseType(it,all)}));
-  // Ab und zu schreiben: mindestens 2 Schreibaufgaben pro Runde, wenn Wörter dafür bereit sind
+  // Viel schreiben: mindestens die Hälfte der Runde wird getippt, wenn Wörter dafür bereit sind
   if(S.settings.typing){
-    let nType=items.filter(x=>x.type==='type').length;
-    for(const x of items){ if(nType>=2) break;
+    let nType=items.filter(x=>x.type==='type').length; const want=Math.max(2,Math.ceil(items.filter(x=>x.type!=='intro').length/2));
+    for(const x of items){ if(nType>=want) break;
       if(x.type!=='type' && x.dir==='df' && st(x.key).b>=1 && canType(x.card)){x.type='type';nType++} }
   }
   return {items,pool:all,extra};
@@ -1133,8 +1135,9 @@ function topHTML(){
 }
 function nextItem(){
   if(R.mode==='gln'){ if(!R.queue.length) return showGlnResult(); return nextTask(); }
-  if(!R.queue.length) return showResult();
-  const it=R.queue[0]; R.cur=it; R.answered=false; R.shown=Date.now(); R.kind=null;
+  if(!R.queue.length && !startFinal()) return showResult();
+  const it=R.queue[0]; R.cur=it;
+  if(!it.final&&!isInfo(it.card)){R.seen=R.seen||new Map();R.seen.set(it.lid+'#'+it.cid,it)} R.answered=false; R.shown=Date.now(); R.kind=null;
   const inner=$('#playInner');
   const fr=it.dir==='fd';
   const promptHTML = fr ? frHTML(it.card.f,it.card.g) : esc(it.card.d);
@@ -1164,7 +1167,7 @@ function nextItem(){
       <div class="opts" id="opts">${opts.map(o=>`<button data-act="mc" data-val="${esc(o)}">${fr?esc(o):frHTML(o,null)}</button>`).join('')}</div>
       <div id="fb"></div>`;
   }else{
-    body=`<div class="karte static"><div class="karte-in"><div class="seite"><div class="kopf"><span>Deutsch</span>${it.card.g?gChip(it.card.g):''}</div>
+    body=`<div class="karte static"><div class="karte-in"><div class="seite"><div class="kopf"><span>${it.final?`Zum Schluss alles schreiben · noch ${new Set(R.queue.map(q=>q.key)).size}`:'Deutsch'}</span>${it.card.g?gChip(it.card.g):''}</div>
       <div class="wort"><div class="big">${esc(it.card.d)}</div><div class="sub">Schreib es auf Französisch${it.card.g?', mit Artikel':''}.</div></div></div></div></div>
       <div class="typer"><input type="text" id="typed" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" enterkeyhint="done" aria-label="Deine Antwort auf Französisch">
       <div class="accents">${['é','è','ê','à','â','ç','ô','î','ï','ù','û','ë','œ',"'"].map(a=>`<button data-act="acc" data-val="${a}" aria-label="${a} einfügen">${a}</button>`).join('')}</div></div>
@@ -1193,21 +1196,33 @@ function mcOptions(it){
 function answered(correct,{instant=false}={}){
   if(R.answered) return; R.answered=true;
   const it=R.cur;
+  if(it.final){ // Abschlussrunde: zählt nicht für Sterne/Lernstand, Falsches kommt hinten wieder dran
+    logEv('ans',{k:it.key,ty:'final',ok:correct,ms:msSince(R.shown)});beep(correct);R.combo=correct?R.combo+1:0;
+    if(!correct){R.queue.push(Object.assign({},it));R.total++}
+    if(instant)advance(); return}
   if(!it.retry) R.first[it.key]=correct;
   logEv('ans',{k:it.key,ty:it.type,ok:correct,f:correct?(R.kind==='accent'?'akzent':null):(R.kind||it.type),ms:msSince(R.shown),r:it.retry?1:null,x:it.test?1:null,n:st(it.key).b===0?1:null});
   grade(it,correct);
   beep(correct);
   R.combo = correct ? R.combo+1 : 0;
-  if(!correct && !it.retry && !it.test){R.queue.push(Object.assign({},it,{retry:true,type:R.pool.filter(p=>answerOf(p)!==answerOf(it)).length>=3?'mc':'flip'}));R.total++}
+  if(!correct && !it.retry && !it.test){R.queue.push(Object.assign({},it,{retry:true,type:it.type==='type'?'type':R.pool.filter(p=>answerOf(p)!==answerOf(it)).length>=3?'mc':'flip'}));R.total++}
   if(!correct && it.retry && !it.test){R.queue.push(Object.assign({},it,{type:'flip'}));R.total++}
   if(instant){advance();}
+}
+/* Abschluss jeder Runde (Jens): alle Wörter der Runde auf Französisch schreiben, falsche kommen wieder, bis alle sitzen */
+function startFinal(){
+  if(R.final||R.test||!S.settings.typing||!R.seen) return false;
+  const list=[...R.seen.values()].filter(it=>canType(it.card)).map(it=>Object.assign({},it,{dir:'df',key:it.lid+'#'+it.cid+':df',type:'type',final:true,retry:false}));
+  R.final=true; if(!list.length) return false;
+  R.queue=shuffle(list); R.total+=list.length; R.finalN=list.length;
+  return true;
 }
 function advance(){R.queue.shift();R.done++;nextItem()}
 function feedback(ok,extraHTML,near){
   const it=R.cur;
   const fb=$('#fb'); if(!fb) return;
   fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><span class="head">${ok?pick(PRAISE):near?'Presque !':pick(COMFORT)}</span>
-    ${extraHTML||''}${ok?'':`<span>Richtig ist: ${it.dir==='fd'?esc(it.card.d):frHTML(it.card.f,it.card.g)}</span><span class="muted small">${it.test?'Kein Problem, das Wort übst du ab jetzt in den Runden.':'Die Karte kommt in dieser Runde nochmal.'}</span>`}</div>`;
+    ${extraHTML||''}${ok?'':`<span>Richtig ist: ${it.dir==='fd'?esc(it.card.d):frHTML(it.card.f,it.card.g)}</span><span class="muted small">${it.test?'Kein Problem, das Wort übst du ab jetzt in den Runden.':it.final?'Das Wort kommt am Ende nochmal.':'Die Karte kommt in dieser Runde nochmal.'}</span>`}</div>`;
   const ctl=$('#ctl');
   const btn=`<button class="btn wide ${ok?'ok':''}" data-act="next">Weiter</button>`;
   if(ctl){ctl.className='controls one';ctl.innerHTML=btn}else{fb.insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+btn+'</div>')}
@@ -1729,7 +1744,7 @@ document.addEventListener('click',e=>{
     R.queue.splice(Math.min(3,R.queue.length),0,test);R.total++;
     // gleich danach auch andersherum: Deutsch -> Französisch, weiter hinten in der Runde
     if(S.settings.dir==='mix'&&!isInfo(it.card)){const dk=it.lid+'#'+it.cid+':df';
-      if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:mcOk('df')?'mc':'flip'}));R.total++}}
+      if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:S.settings.typing&&canType(it.card)?'type':mcOk('df')?'mc':'flip'}));R.total++}}
     return nextItem()}
   if((a==='say'||a==='sayt'||a==='listen')&&!window._sndHint){window._sndHint=true;setTimeout(()=>toast('Hörst du nichts? Stummschalter am iPhone aus und lauter stellen.'),400)}
   if(a==='sayt'){e.stopPropagation();if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.dataset.t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.8;speechSynthesis.speak(u)}catch(err){}return}
