@@ -262,6 +262,27 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .lesson .stk{font-size:16px}
 .lesson .stk.got{font-size:26px}
 .merk p{white-space:pre-line;margin:6px 0 0;font-size:16px;line-height:1.55}
+.paper{background:#fff;color:#1b1f2a;border-radius:6px;box-shadow:var(--shadow);padding:18px 12px 18px 34px;font-family:Arial,Helvetica,sans-serif}
+.ptitle{text-align:center;text-decoration:underline;font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:700;margin:0 0 14px}
+.ztab{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.4}
+.ztab th,.ztab td{border:1px solid #444;padding:6px 7px;vertical-align:top;text-align:left}
+.ztab thead th{background:#d9d9d9;font-weight:700}
+.ztab tr.sek td{background:#d9d9d9;text-align:center;font-weight:700}
+.ztab td.th{position:relative;width:50%}
+.ztab tr.done td{background:#effaf3}
+.hand{position:absolute;left:-30px;top:4px;font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#2a3fd1;font-size:22px;line-height:1;width:26px;text-align:center}
+.hand.ok{color:#fff;background:var(--mint);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}.hand.ok svg{width:16px;height:16px}
+.zl2{margin:0 0 6px}.zl2:last-child{margin:0}
+.zs{display:inline-flex;align-items:center;gap:4px;margin:2px 2px 2px 0;padding:3px 6px;min-height:32px;border:1.5px solid #9aa3b5;border-radius:8px;background:#fff;font:inherit;font-size:13px;color:#1b1f2a;cursor:pointer}
+.zs .zp2{font-size:11px;color:#6b7385;margin-left:2px}
+.zs{cursor:pointer}
+.zs .box{width:16px;height:16px;border:1.5px solid #6b7385;border-radius:4px;display:grid;place-items:center}
+.zs.on{border-color:var(--mint);background:var(--mint-soft)}.zs.on .box{background:var(--mint);border-color:var(--mint);color:#fff}.zs .box svg{width:12px;height:12px}
+.zapp{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.zapp .muted{width:100%}
+.zchip{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;line-height:1.25;text-align:left;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.zchip.ok{background:var(--mint-soft);border-color:var(--mint)}.zchip svg{width:12px;height:12px}
+.zlink .stk svg{width:24px;height:24px}
+@media (max-width:420px){.ztab{font-size:12.5px}.paper{padding:14px 8px 14px 30px}}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -644,6 +665,7 @@ const ICON = {
   cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><path d="M6 11h8M6 15h5"/></svg>',
   album:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',
+  zettel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8.5h3M14 14.5h3"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   flame:'<svg viewBox="0 0 24 24" fill="#ff8a2a"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-7 1-9.5z"/></svg>',
@@ -805,7 +827,7 @@ const ui={tab:'faecher',band:'b1',sheet:null,confirmReset:false,confirmImport:fa
 
 
 function renderTabs(){
-  const tabs=[['home','Heute',ICON.home],['lessons','Lektionen',ICON.cards]].concat(GLN?[['gln','GLN',ICON.target]]:[]).concat([['album','Album',ICON.album],['more','Mehr',ICON.more]]);
+  const tabs=[['home','Heute',ICON.home],['lessons','Lektionen',ICON.cards]].concat(GLN?[['gln','GLN',ICON.target]]:[]).concat(zettel()?[['zettel','Zettel',ICON.zettel]]:[]).concat([['album','Album',ICON.album],['more','Mehr',ICON.more]]);
   $('#tabs nav').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
   const dl=GLN?daysLeft():null;
   $('#tabs nav').innerHTML=tabs.map(([id,l,ic])=>'<button data-tab="'+id+'"'+(ui.tab===id?' aria-current="page"':'')+(id==='gln'?' class="glntab"':'')+'>'+ic+l+(id==='gln'&&dl!=null&&dl>=0?'<span class="tbadge num">'+(dl===0?'!':dl)+'</span>':'')+'</button>').join('');
@@ -816,7 +838,8 @@ function render(){
   renderTabs();
   if(!ORDER.length){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Einen Moment …</h1></div><p class="muted">Die Vokabeln werden geladen.</p></div>';return}
   if(ui.tab==='gln'&&!GLN) ui.tab='home';
-  const v={home:viewHome,lessons:viewLessons,gln:viewGLN,album:viewAlbum,more:viewMore}[ui.tab]||viewHome;
+  if(ui.tab==='zettel'&&!zettel()) ui.tab='home';
+  const v={home:viewHome,lessons:viewLessons,gln:viewGLN,zettel:viewZettel,album:viewAlbum,more:viewMore}[ui.tab]||viewHome;
   $('#app').innerHTML='<div class="view v-'+(v===viewHome?'home':ui.tab)+'">'+v()+'</div>';
 }
 
@@ -1360,7 +1383,13 @@ function glnDayRows(D){
 /* ---------- Lernzettel der Lehrkraft (Punkte A–H) als Checkliste ---------- */
 function zettel(){return GLN&&GLN.lernzettel||null}
 function vokOnceShare(lid){const its=itemsOf(lid);if(!its.length)return 1;return its.filter(it=>(st(it.key).ok||0)>=1).length/its.length}
-function heftOn(k){const v=(S.gln.heft||{})[k];return !!v&&v>0}
+/* Jede Heftseite vom Zettel ist einer App-Übung zugeordnet. Die Seite gilt als abgehakt, sobald diese Übung zu mind. 85 % sitzt. */
+const ZMAP={'A|Carnet S. 71/1':['wf'],'A|Carnet S. 71/2':['wf'],'A|Carnet S. 71/3':['tp'],'A|Carnet S. 80/1':['qt'],'A|Carnet, Fais le point, S. 84/1':['wf'],
+  'B|*':['dit'],'C|*':['pv'],'D|*':['pa'],'E|*':['qt'],'F|*':['bn'],'G|*':['ach'],'G|Carnet S. 78/2a–b':['ach','tp'],
+  'H|Carnet S. 72/1':['lv#0'],'H|Carnet S. 62/1':['lv#1'],'H|Carnet S. 77/1a':['lv#2']};
+function zReq(k){return ZMAP[k]||ZMAP[k.split('|')[0]+'|*']||[]}
+function reqPct(r){if(!r.includes('#'))return blockById(r)?blockPct(r):100;const b=r.split('#')[0],T=S.gln.tasks||{},ts=blockTasks(b).filter(t=>t.key.startsWith(r+'.'));return ts.length?Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100):100}
+function heftOn(k){const rq=zReq(k);return rq.length>0&&rq.every(r=>reqPct(r)>=85)}
 function punktStand(p){
   const parts=(p.app||[]).map(a=>a.art==='block'?(blockById(a.block)?Math.min(1,blockPct(a.block)/85):1):(LESSONS[a.lektion]?vokOnceShare(a.lektion):1));
   const app=parts.length?parts.reduce((x,y)=>x+y,0)/parts.length:1;
@@ -1374,20 +1403,52 @@ function zettelVerweisHTML(D){
   return `<div class="zettelref"><div class="eyebrow">Auf dem Lernzettel</div>${D.zettel.map(z=>{const p=byP[z.punkt];
     return `<div class="zr"><span class="zl">${esc(z.punkt)}</span><span><b>${esc(p?p.titel_de:z.punkt==='A–H'?'Alles vom Zettel':'')}</b><span class="muted small" style="display:block">${esc(z.seiten)}</span></span></div>`}).join('')}</div>`;
 }
-function zettelChecklistHTML(){
-  const Z=zettel(); if(!Z) return '';
-  const st_=Z.punkte.map(p=>[p,punktStand(p)]), nDone=st_.filter(x=>x[1].done).length;
-  return `<details class="panel fold zettel"${ui.zettelOpen?' open':''} data-fold="zettel"><summary><span class="grow">Lernzettel-Checkliste</span><span class="pct num">${nDone}/${Z.punkte.length}</span></summary>
-    <p class="small" style="margin:0"><b>${nDone} von ${Z.punkte.length} Punkten erledigt.</b> <span class="muted">Ein Punkt ist erledigt, wenn die App-Übungen geschafft sind (Übungen grün, jedes Wort in beiden Richtungen einmal richtig) und alle Heftseiten abgehakt sind.</span></p>
-    ${st_.map(([p,x])=>`<div class="zp${x.done?' done':''}">
-      <div class="zph"><span class="zl${x.done?' ok':''}">${x.done?ICON.check:esc(p.punkt)}</span><span class="grow"><b>${esc(p.titel)}</b><span class="muted small" style="display:block">${esc(p.titel_de)}</span></span><span class="pct num">${x.pct}%</span></div>
-      <div class="bar"><i class="s4" style="width:${x.pct}%"></i></div>
-      <div class="muted small">In der App: ${[...new Set((p.app||[]).map(a=>{const d=GLN.plan.find(q=>q.datum===a.tag);return (a.art==='block'?(blockById(a.block)||{}).titel:(LESSONS[a.lektion]?LESSONS[a.lektion].lesson.titel:a.titel))+(d?' ('+(d.wochentag||'')+')':'')}))].map(esc).join(' · ')}</div>
-      ${(Z.seitenpruefung||[]).some(x=>x.punkt===p.punkt)?`<details class="sp"><summary class="small">Welche Heftseite übt die App wo?</summary>${Z.seitenpruefung.filter(x=>x.punkt===p.punkt).map(x=>`<div class="small"><b>${esc(x.seite)}</b>: ${esc(String(x.app).replace(/\b(wf|tp|qt|pv|pa|bn|ach|dit|lv|mix|au|ec)\b/g,id=>'„'+((blockById(id)||{}).titel||id)+'“'))}</div>`).join('')}</details>`:''}
-      <div class="heft">${(p.seiten||[]).map(sei=>{const k=p.punkt+'|'+sei,on=heftOn(k);return `<button class="hk${on?' on':''}" data-act="heft" data-k="${esc(k)}" aria-pressed="${on}"><span class="box">${on?ICON.check:''}</span>${esc(sei)}</button>`}).join('')}</div>
-    </div>`).join('')}
-    <p class="muted small" style="margin:0">Heftseiten abhaken, wenn die Übung im Carnet oder Grammatikheft gemacht ist.${(Z.extras_nicht_auf_dem_zettel||[]).length?' Nicht auf dem Zettel (freiwillig): '+Z.extras_nicht_auf_dem_zettel.map(e=>esc((blockById(e.block)||{}).titel||e.block)).join(', ')+'.':''}</p>
-  </details>`;
+/* ---------- Eigener Menüpunkt: Lernzettel, so wie er auf Papier aussieht ---------- */
+const ZFMT={ // Wortlaut und Hervorhebungen genau wie auf dem Zettel
+  A:['Vocabulaire de l’Unité 5 et Module 4','<i>Wortschatz der Unité 5 und Module 4</i>'],
+  B:['Qu’est-ce qu’on dit ?','<i>Wie sagst du auf Französisch?</i>'],
+  C:['Les verbes irréguliers <i>pouvoir</i> et <i>vouloir</i>','<i>Die unregelmäßigen Verben</i> <b>pouvoir</b> <i>und</i> <b>vouloir</b>'],
+  D:['Les verbes <i>préférer</i> et <i>appeler</i>','<i>Die unregelmäßigen Verben</i> <b>préférer</b> <i>und</i> <b>appeler</b>'],
+  E:['Les quantifiants (1)','Die Mengenangaben (1)'],
+  F:['Les adjectifs bon et nul','Die Adjektive bon und nul'],
+  G:['Le verbe <i>acheter</i>','<i>Das Verb</i> <b>acheter</b>'],
+  H:['Compréhension de l’écrit','<i>Leseverstehen</i>']};
+const ZSEK={A:'Vocabulaire/<i>Wortschatz</i>',C:'Grammaire/<i>Grammatik</i>',H:'Lire / <i>Lesen</i>'};
+function zLines(p){ // Seiten zu Zeilen wie auf dem Zettel: ► Quelle, S. …, S. …
+  const out=[];(p.seiten||[]).forEach(k=>{
+    const q=/Fais le point/.test(k)?'Carnet d’activités, Fais le point,':/^Grammatikheft/.test(k)?'Grammatikheft,':'Carnet d’activités,';
+    const sei=k.replace(/^.*?(S\. )/,'$1');
+    const last=out[out.length-1]; if(last&&last.q===q) last.items.push({k,sei}); else out.push({q,items:[{k,sei}]});
+  });return out;
+}
+function zAppItems(p){
+  const les=[...new Set((p.app||[]).filter(a=>a.art!=='block'&&LESSONS[a.lektion]).map(a=>a.lektion))], lok=les.filter(l=>vokOnceShare(l)>=1).length;
+  const vchip=les.length?`<button class="zchip${lok===les.length?' ok':''}" data-tab="gln">${lok===les.length?ICON.check:''}Vokabeln ${lok}/${les.length}</button>`:'';
+  const seen=new Set();return vchip+(p.app||[]).filter(a=>a.art==='block').filter(a=>{const id=a.lektion||a.block;if(seen.has(id))return false;seen.add(id);return true}).map(a=>{
+    if(a.art==='block'){const b=blockById(a.block);if(!b)return '';const g=blockGreen(a.block);return `<button class="zchip${g?' ok':''}" data-act="block" data-bid="${a.block}">${g?ICON.check:''}${esc(b.titel.replace(/\s*\(.*\)$/,''))}</button>`}
+    const L=LESSONS[a.lektion];if(!L)return '';const ok=vokOnceShare(a.lektion)>=1;return `<button class="zchip${ok?' ok':''}" data-act="lesson" data-lid="${a.lektion}">${ok?ICON.check:''}Vokabeln: ${esc(L.lesson.titel)}</button>`}).join('');
+}
+function viewZettel(){
+  const Z=zettel(), st_=Z.punkte.map(p=>[p,punktStand(p)]), nDone=st_.filter(x=>x[1].done).length;
+  const heftN=st_.reduce((a,x)=>a+x[1].heftN,0), heftD=st_.reduce((a,x)=>a+x[1].heftDone,0);
+  return `
+  <div class="hello"><div><div class="eyebrow">Lernzettel · ${nDone} von ${Z.punkte.length} Punkten erledigt</div><h1>Abhaken</h1></div></div>
+  <div class="bar"><i class="s4" style="width:${nDone/Z.punkte.length*100}%"></i></div>
+  <p class="small muted" style="margin:0">Die App hakt selbst ab: Eine Seite bekommt ihren Haken, sobald die passende Übung in der App zu 85 % sitzt (${heftD} von ${heftN} Seiten). Tippe auf eine Seite, um sie zu üben.</p>
+  <div class="paper">
+    <h2 class="ptitle">Checkliste 2. GLN (Module 4 &amp; Unité 5)</h2>
+    <table class="ztab">
+      <thead><tr><th>Themen</th><th>Das kannst du dafür üben</th></tr></thead>
+      <tbody>${st_.map(([p,x])=>{const F=ZFMT[p.punkt]||[esc(p.titel),esc(p.titel_de)];
+        return `${ZSEK[p.punkt]?`<tr class="sek"><td colspan="2">${ZSEK[p.punkt]}</td></tr>`:''}
+        <tr class="${x.done?'done':''}"><td class="th"><span class="hand${x.done?' ok':''}" aria-label="Punkt ${p.punkt}${x.done?' erledigt':''}">${x.done?ICON.check:p.punkt+'.'}</span>
+          <b>${F[0]}</b><br>${F[1]}
+          <div class="zapp"><span class="muted small">In der App · ${x.pct} %</span>${zAppItems(p)}</div></td>
+          <td class="ue">${zLines(p).map(l=>`<div class="zl2">► ${l.q} ${l.items.map(it=>{const kk=p.punkt+'|'+it.k,on=heftOn(kk),rq=zReq(kk),pc=Math.min(...rq.map(reqPct));return `<button class="zs${on?' on':''}" data-act="block" data-bid="${rq[0].split('#')[0]}" aria-label="${esc(it.sei)}${on?' erledigt':', '+pc+' Prozent'}"><span class="box">${on?ICON.check:''}</span>${esc(it.sei)}${on?'':`<span class="zp2">${pc} %</span>`}</button>`}).join(' ')}</div>`).join('')}</td></tr>`}).join('')}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" style="margin:0">Nicht auf dem Zettel, freiwillig: ${(Z.extras_nicht_auf_dem_zettel||[]).map(e=>esc(((blockById(e.block)||{}).titel||e.block).replace(/^Extra[^:]*:\s*/,''))).join(', ')}.</p>`;
 }
 function viewGLN(){
   const vs=glnVocabStats(), tv=GLN.teil_vokabeln;
@@ -1423,7 +1484,7 @@ function viewGLN(){
     ${sel?`<div class="selday"><div class="row"><h3 class="grow">${esc(dayLabel(sel))}${sel.titel?' · '+esc(sel.titel):''}</h3><button class="btn ghost" data-act="gday" data-day="${T.tag}">Schließen</button></div>
       ${sel.hinweis?`<div class="hint small">${esc(sel.hinweis)}</div>`:''}<div class="unit">${selR.rows.join('')}</div>${zettelVerweisHTML(sel)}</div>`:'<span class="muted small">Tipp auf einen Tag, um seinen Plan anzusehen.</span>'}
   </section>
-  ${zettelChecklistHTML()}
+  ${zettel()?`<button class="lesson zlink" data-tab="zettel"><span class="stk">${ICON.zettel}</span><span><span class="t">Lernzettel der Lehrerin</span><span class="m" style="display:block">${zettel().punkte.filter(p=>punktStand(p).done).length} von ${zettel().punkte.length} Punkten abgehakt</span></span><span class="pct">›</span></button>`:''}
   <details class="panel fold"><summary><span class="grow">Vokabeln für den GLN</span><span class="pct num">${vs.pct}%</span></summary>
     <div class="legend"><span class="l4">${vs.sicher} sicher</span><span class="l2">${vs.lern} am Lernen</span><span class="l0">${vs.neu} neu</span></div>
     <p class="small muted" style="margin:0">${esc(tv.ziel||'')}</p>
