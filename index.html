@@ -296,6 +296,12 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .gwhint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}
 button.wp{font:inherit;border:0;text-align:left;cursor:pointer;width:100%}
 button.wp:active{transform:scale(.98)}
+.sayc{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;display:inline;border-bottom:2px dotted #c3c9d6}
+.sayc:active{background:var(--sun-soft)}
+.conj th .sayc{font-weight:800}
+.sayall{display:inline-flex;align-items:center;gap:3px;margin-top:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font:inherit;font-size:11px;font-weight:700;color:var(--ink);cursor:pointer}.sayall svg{width:14px;height:14px}
+.say.inl{display:inline-grid;vertical-align:middle;width:38px;height:38px}
+.sayline{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}.sayline svg{width:18px;height:18px}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -1255,7 +1261,7 @@ function feedback(ok,extraHTML,near){
   if(ctl){ctl.className='controls one';ctl.innerHTML=btn}else{fb.insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+btn+'</div>')}
   if(ok && it.type==='mc') setTimeout(()=>{if(R&&R.cur===it&&!play.hidden)advance()},900);
   if(it.dir==='df'||it.type!=='type') {/* nothing */}
-  if(ok && (it.dir==='df')) speak(it.card.f);
+  if(it.dir==='df' || !ok) speak(it.card.f);
 }
 function normA(s){return s.toLowerCase().replace(/[’`´]/g,"'").replace(/…|\.\.\./g,' ').replace(/[«»"!?.,;:¿¡()]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim()}
 const noAcc = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe');
@@ -1360,6 +1366,10 @@ const REGELN={
       {t:'note',x:'Beispiel: viele Hausaufgaben = <i>beaucoup <b class="chg">de</b> devoirs</i>'}],
   au:[{t:'table',head:['à +','wird zu','Beispiel'],rows:[['le','<b class="end">au</b>','un sandwich au jambon'],['la','<b class="end">à la</b>','un gâteau à la crème'],['l\'','<b class="end">à l\'</b>','des biscuits à l\'orange'],['les','<b class="end">aux</b>','une quiche aux légumes']]}]
 };
+function sayForm(pron,f){ // "il / elle / on" + "peu|t" -> "il peut", "je / j'" + "appell|e" -> "j'appelle"
+  const w=String(f).replace(/[{}|]/g,''), p=String(pron).split('/')[0].trim();
+  return (/^j/.test(p)&&/^[aeiouéèêh]/i.test(w))?"j'"+w:(p==="j'"?"j'"+w:p+' '+w);
+}
 function formHTML(f){
   // "préf{è}r|e": {…} = Stammänderung, nach | = Endung
   const [stem,end]=f.split('|');
@@ -1371,8 +1381,9 @@ function regelHTML(b){
   return '<div class="regel">'+R.map(part=>{
     if(part.t==='conj'){
       const pron=part.pron||PRON;
-      return `<div class="rtab"><table class="conj"><thead><tr><th></th>${part.verbs.map(v=>`<th>${esc(v.v)}<span>${esc(v.de)}</span></th>`).join('')}</tr></thead>
-        <tbody>${pron.map((p,i)=>`<tr><td class="pr">${esc(p)}</td>${part.verbs.map(v=>`<td>${formHTML(v.f[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      return `<div class="rtab"><table class="conj"><thead><tr><th></th>${part.verbs.map(v=>`<th><button class="sayc" data-act="sayt" data-t="${esc(v.v)}" aria-label="${esc(v.v)} anhören">${esc(v.v)}</button><span>${esc(v.de)}</span>
+          <button class="sayall" data-act="sayt" data-t="${esc(v.v+'. '+pron.map((p,i)=>sayForm(p,v.f[i])).join('. ')+'.')}" aria-label="Alle Formen von ${esc(v.v)} anhören">${ICON.speak}<span>alle</span></button></th>`).join('')}</tr></thead>
+        <tbody>${pron.map((p,i)=>`<tr><td class="pr">${esc(p)}</td>${part.verbs.map(v=>`<td><button class="sayc" data-act="sayt" data-t="${esc(sayForm(p,v.f[i]))}" aria-label="${esc(sayForm(p,v.f[i]))} anhören">${formHTML(v.f[i])}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <div class="rlegend"><span><b class="end">Endung</b></span>${part.verbs.some(v=>v.f.some(x=>x.includes('{')))?'<span><b class="chg">Stamm ändert sich</b></span>':''}</div>`;
     }
     if(part.t==='table') return `${part.title?`<div class="rtitle">${esc(part.title)}</div>`:''}<div class="rtab"><table class="conj">${part.head?`<thead><tr>${part.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`:''}
@@ -1669,7 +1680,7 @@ function nextTask(){
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else if(t.typ==='konjugation'){
-    body=`<div class="task"><div class="eyebrow">Konjugiere <span class="gwhint">· Verb antippen = Bedeutung</span></div><div class="q" style="text-align:center"><span class="big">${glossHTML(t.verb)}</span></div>
+    body=`<div class="task"><div class="eyebrow">Konjugiere <span class="gwhint">· Verb antippen = Bedeutung</span></div><div class="q" style="text-align:center"><span class="big">${glossHTML(t.verb)}</span> <button class="say inl" data-act="sayt" data-t="${esc(t.verb)}" aria-label="${esc(t.verb)} anhören">${ICON.speak}</button></div>
       <div class="q" style="text-align:center">${esc(t.person)} <input type="text" id="typed" class="gap" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Verbform"></div></div>
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
@@ -1732,6 +1743,17 @@ function gAnswered(credit){
   R.combo=credit>=1?R.combo+1:0;
   beep(credit>=.5); save();
 }
+/* Was nach der Antwort auf Französisch vorgelesen wird (Jens 29.11.: Sprachausgabe nach Eingaben, wo sinnvoll) */
+function frSpoken(t){
+  const sol=solutionText(t); if(!sol) return '';
+  const clean=x=>String(x).replace(/\s*\([^)]*\)/g,'').replace(/\s+([.?!,])/g,'$1').replace(/(['’])\s+/g,'$1').replace(/^[–-]\s*/,'').trim();
+  if(t.typ==='konjugation') return sayForm(t.person,sol);
+  if(t.typ==='luecke') return clean(String(t.satz).replace('___',sol));
+  if(t.typ==='satzbau'||t.typ==='uebersetzen') return clean(sol);
+  if(t.typ==='auswahl'){const m=String(t.frage||'').match(/«([^»]*___[^»]*)»/); if(m) return clean(m[1].replace('___',sol));
+    if(/^(Welcher Satz|Welche Form|Wo steht|«)/.test(t.frage||'')&&!/^(vrai|faux)$/.test(sol)) return clean(sol);}
+  return '';
+}
 function solutionText(t){
   if(t.typ==='auswahl'||t.typ==='hoeren') return t.optionen[t.loesung];
   return (t.loesung||[])[0]||'';
@@ -1753,12 +1775,16 @@ function gFeedback(ok,extra,near){
     ${!ok&&!t.retry?'<span class="muted small">Die Aufgabe kommt am Ende nochmal.</span>':''}</div>`;
   const ctl=$('#ctl'), btn=`<button class="btn wide ${ok?'ok':''}" data-act="next">Weiter</button>`;
   if(ctl){ctl.className='controls one';ctl.innerHTML=btn}else fb.insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+btn+'</div>');
+  const f=frSpoken(t);
+  if(f){fb.querySelector('.fb').insertAdjacentHTML('beforeend',`<button class="sayline" data-act="sayt" data-t="${esc(f)}">${ICON.speak} Anhören: ${esc(f)}</button>`); speak(f);}
 }
 function gSolve(){
   const t=R.cur;
   const inp=$('#typed'); if(inp) inp.readOnly=true;
   $('#fb').innerHTML=`<div class="fb pop" style="background:var(--soft)"><span class="eyebrow">Musterlösung</span>${t.loesung.map(l=>`<span style="font-size:18px">${esc(l)}</span>`).join('')}
+    ${frSpoken(t)?`<button class="sayline" data-act="sayt" data-t="${esc(frSpoken(t))}">${ICON.speak} Anhören</button>`:''}
     <span class="muted small">Vergleiche ehrlich mit deiner Antwort.</span></div>`;
+  speak(frSpoken(t)||'');
   $('#ctl').className='controls three';
   $('#ctl').innerHTML='<button class="btn no" data-act="gself" data-val="0">Nicht gewusst</button><button class="btn sun" data-act="gself" data-val="0.5">Fast</button><button class="btn ok" data-act="gself" data-val="1">Gewusst</button>';
 }
