@@ -1538,7 +1538,7 @@ function themaIcon(t){
 function blockZettel(id){const Z=zettel();if(!Z)return [];const out=[];Z.punkte.forEach(p=>(p.app||[]).forEach(a=>{if(a.art==='block'&&a.block===id)out.push({punkt:p.punkt,titel:p.titel,titel_de:p.titel_de,deckt:a.deckt||(p.seiten||[]).join(', ')})}));
   if(!out.length&&Z.generalprobe&&Z.generalprobe.block===id)out.push({punkt:'Probe',titel:'Generalprobe',titel_de:'Generalprobe über '+Z.generalprobe.deckt.join(', '),deckt:'wie Fais le point, Carnet S. 84'});return out}
 function blockLetters(id){const z=blockZettel(id);return z.length&&z[0].punkt!=='Probe'?[...new Set(z.map(x=>x.punkt))].join(', '):''}
-function blockSortKey(b){const l=blockLetters(b.id);return l?l.split(', ').slice(-1)[0]:(blockZettel(b.id).length?'Y':'Z')}
+function blockSortKey(b){const o=GLN&&GLN.block_reihenfolge;if(o&&o.includes(b.id))return String(o.indexOf(b.id)).padStart(3,'0');const l=blockLetters(b.id);return l?l.split(', ').slice(-1)[0]:(blockZettel(b.id).length?'Y':'Z')}
 function blockRow(b){
   const pct=blockPct(b.id), tried=blockTried(b.id), n=blockTasks(b.id).length, g=pct>=85;
   return `<button class="lesson" data-act="block" data-bid="${b.id}"><span class="stk${g?' got green':''}" aria-label="${g?'geschafft':esc(b.thema||'')}">${g?ICON.check:themaIcon(b.thema)}</span>
