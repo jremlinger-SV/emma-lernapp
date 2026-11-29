@@ -537,7 +537,7 @@ function unitComplete(u){
 /* ---------- Speicher ---------- */
 const LS = 'emma-vokabeln-v2'; // v2: Neustart am 29.11.2026, alle Zähler auf Null
 const DAY = 86400000;
-const INTERVAL = [0,0,1,3,7,14]; // Tage bis zur nächsten Abfrage, je Box
+const INTERVAL = [0,0,1,2,4,8]; // Tage bis zur nächsten Abfrage, je Box (Jens 29.11.: öfter wiederholen)
 function freshState(){return {v:1,cards:{},days:{},met:{},xp:0,stars:0,stickers:{},gold:{},postcards:{},gln:{blocks:{},tasks:{},date:null},
   settings:{name:'Emma',dir:'mix',goal:20,typing:true,sound:true,speech:true,log:true},updatedAt:0,resetAt:0}}
 function mergeDefaults(s){const f=freshState();return Object.assign(f,s,{settings:Object.assign(f.settings,s&&s.settings||{})})}
@@ -764,12 +764,12 @@ function grade(it,correct){
   const s=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[it.key]); const now=Date.now(); const prev=s.b;
   if(it.test){
     // Schnelltest: gewusst = beide Richtungen sicher (Box 3), nicht gewusst = normal lernen
-    if(correct){[it.lid+'#'+it.cid+':fd',it.lid+'#'+it.cid+':df'].forEach(k=>{if(k===it.key)return;const o=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[k]);if(o.b<3){o.b=3;o.due=now+3*DAY;o.last=now;S.cards[k]=o}});s.b=Math.max(s.b,3);s.ok++}
+    if(correct){[it.lid+'#'+it.cid+':fd',it.lid+'#'+it.cid+':df'].forEach(k=>{if(k===it.key)return;const o=Object.assign({b:0,due:0,ok:0,bad:0},S.cards[k]);if(o.b<3){o.b=3;o.due=now+INTERVAL[3]*DAY;o.last=now;S.cards[k]=o}});s.b=Math.max(s.b,3);s.ok++}
     else{s.b=Math.max(1,s.b);s.bad++}
   }else if(!it.retry){
     if(correct){s.b=Math.min(5,s.b+1);s.ok++}else{s.b=Math.max(1,s.b-2);s.bad++}
   }else if(!correct){s.b=1}
-  s.due = correct ? now + (prev===5&&!it.retry ? 30 : INTERVAL[s.b])*DAY : now;
+  s.due = correct ? now + (prev===5&&!it.retry ? 14 : INTERVAL[s.b])*DAY : now;
   s.last=now; S.cards[it.key]=s;
   const k=dayKey(); S.days[k]=(S.days[k]||0)+1;
   if(S.days[k]>=S.settings.goal && !S.met[k]){S.met[k]=true; R && (R.goalJustMet=true)}
@@ -1198,7 +1198,9 @@ function answered(correct,{instant=false}={}){
   const it=R.cur;
   if(it.final){ // Abschlussrunde: zählt nicht für Sterne/Lernstand, Falsches kommt hinten wieder dran
     logEv('ans',{k:it.key,ty:'final',ok:correct,ms:msSince(R.shown)});beep(correct);R.combo=correct?R.combo+1:0;
-    if(!correct){R.queue.push(Object.assign({},it));R.total++}
+    // jedes Wort muss im Abschluss zweimal richtig geschrieben werden, mit Abstand dazwischen
+    if(correct){it.ok=(it.ok||0)+1; if(it.ok<FINAL_NEED){R.queue.splice(Math.min(4,R.queue.length),0,Object.assign({},it));R.total++}}
+    else{R.queue.push(Object.assign({},it));R.total++}
     if(instant)advance(); return}
   if(!it.retry) R.first[it.key]=correct;
   logEv('ans',{k:it.key,ty:it.type,ok:correct,f:correct?(R.kind==='accent'?'akzent':null):(R.kind||it.type),ms:msSince(R.shown),r:it.retry?1:null,x:it.test?1:null,n:st(it.key).b===0?1:null});
@@ -1210,6 +1212,7 @@ function answered(correct,{instant=false}={}){
   if(instant){advance();}
 }
 /* Abschluss jeder Runde (Jens): alle Wörter der Runde auf Französisch schreiben, falsche kommen wieder, bis alle sitzen */
+const FINAL_NEED=2;
 function startFinal(){
   if(R.final||R.test||!S.settings.typing||!R.seen) return false;
   const list=[...R.seen.values()].filter(it=>canType(it.card)).map(it=>Object.assign({},it,{dir:'df',key:it.lid+'#'+it.cid+':df',type:'type',final:true,retry:false}));
