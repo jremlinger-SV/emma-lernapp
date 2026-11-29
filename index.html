@@ -302,6 +302,7 @@ button.wp:active{transform:scale(.98)}
 .sayall{display:inline-flex;align-items:center;gap:3px;margin-top:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font:inherit;font-size:11px;font-weight:700;color:var(--ink);cursor:pointer}.sayall svg{width:14px;height:14px}
 .say.inl{display:inline-grid;vertical-align:middle;width:38px;height:38px}
 .sayline{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}.sayline svg{width:18px;height:18px}
+.optlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.optlist span{padding:4px 10px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -1603,6 +1604,18 @@ function openBlock(id){
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
 }
+/* Abschlusstest komplett schriftlich (Jens 29.11.): Auswahl-, Hör- und Satzbau-Aufgaben werden zu Schreibaufgaben */
+function examTask(t){
+  const sentClean=x=>String(x).replace(/\s+([.?!,])/g,'$1').trim();
+  if(t.typ==='auswahl'||t.typ==='hoeren'){
+    const sol=t.optionen[t.loesung], m=String(t.frage||'').match(/«([^»]*___[^»]*)»/);
+    if(m&&t.typ==='auswahl') return Object.assign({},t,{typ:'luecke',satz:m[1],loesung:[sol]});
+    return Object.assign({},t,{typ:'schreib',loesung:[sol]});
+  }
+  if(t.typ==='satzbau') return Object.assign({},t,{typ:'uebersetzen',selbstkontrolle:false,loesung:t.loesung.map(sentClean),woerterHint:t.woerter,deutsch:t.deutsch||'Schreib den Satz aus diesen Wörtern.'});
+  if(t.typ==='uebersetzen') return Object.assign({},t,{selbstkontrolle:false});
+  return t;
+}
 function saveTest(k,pct){S.tests=S.tests||{};const x=S.tests[k]||{};S.tests[k]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};save()}
 function testInfo(k){const x=(S.tests||{})[k];return x?`<b>${x.best>=90?'Bestanden! ':''}Dein bester Test: ${x.best} %.</b> `:''}
 const testBadge=acc=>acc>=.9?'<span class="pass">Bestanden!</span> ':'';
@@ -1610,7 +1623,7 @@ function startGLN(id,examen){
   closeSheet();
   const b=blockById(id), all=blockTasks(id), T=S.gln.tasks||(S.gln.tasks={});
   if(examen){ // Abschlusstest: alle Aufgaben des Moduls, neu gemischt, ohne zweiten Versuch
-    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:shuffle(all.slice()),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:shuffle(all.map(examTask)),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
     R.start=Date.now(); logEv('runde',{m:'gtest',b:id,ti:b.titel,n:R.total});
     play.hidden=false; document.body.style.overflow='hidden'; return nextItem();
   }
@@ -1662,7 +1675,7 @@ function nextTask(){
   const t=R.queue[0]; R.cur=t; R.answered=false; R.built=[]; R.shown=Date.now(); R.kind=null;
   let body='';
   const B=blockById(R.bid);
-  const peek=B&&B.regel?`<details class="lesetext regelpeek"><summary>Merkregel ansehen</summary>${regelHTML(B)}</details>`:'';
+  const peek=B&&B.regel&&!R.examen?`<details class="lesetext regelpeek"><summary>Merkregel ansehen</summary>${regelHTML(B)}</details>`:'';
   const textBox=t.text?`<details class="lesetext" open><summary>${esc(t.ttitel?t.ttitel.replace(/\s*\(wie .*\)$/,''):'Text')}</summary><p>${glossHTML(t.text)}</p></details>`:'';
   if(t.typ==='hoeren'){
     const order=shuffle(t.optionen.map((o,i)=>i));
@@ -1690,15 +1703,21 @@ function nextTask(){
       <div class="built" id="built" aria-label="Dein Satz"></div></div>
       <div class="chipsrow" id="chipsrow"></div><div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
+  }else if(t.typ==='schreib'){
+    body=`${textBox}<div class="task"><div class="eyebrow">Schreib die Antwort</div>${t.vorlesen?`<button class="listen" data-act="listen" aria-label="Anhören">${ICON.speak}<span>Anhören</span></button>`:''}<div class="q">${glossHTML(t.frage)}</div>
+      <div class="optlist">${shuffle(t.optionen.slice()).map(o=>`<span>${esc(o)}</span>`).join('')}</div></div>
+      <input type="text" id="typed" class="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Deine Antwort" placeholder="Richtige Antwort schreiben">
+      ${accHTML()}<div id="fb"></div>
+      <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else{ // uebersetzen
-    body=`<div class="task"><div class="eyebrow">Übersetze ins Französische</div><div class="q">${esc(t.deutsch)}</div></div>
+    body=`<div class="task"><div class="eyebrow">Übersetze ins Französische</div><div class="q">${esc(t.deutsch)}</div>${t.woerterHint?`<div class="optlist">${shuffle(t.woerterHint.slice()).map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}</div>
       <textarea id="typed" class="answer" rows="2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" lang="fr" placeholder="${t.selbstkontrolle?'Erst selbst versuchen (schreiben oder laut sagen)':'Deine Übersetzung'}" aria-label="Deine Übersetzung"></textarea>
       ${accHTML()}<div id="fb"></div>
       <div class="controls one" id="ctl">${t.selbstkontrolle?'<button class="btn wide" data-act="gsolve">Lösung zeigen</button>':'<button class="btn wide" data-act="gcheck">Prüfen</button>'}</div>`;
   }
   $('#playInner').innerHTML=topHTML()+`<div class="stage pop">${body}${peek}</div>`;
   if(t.typ==='satzbau') drawChips();
-  if(t.typ==='hoeren') speakSeq(t.vorlesen,true);
+  if(t.typ==='hoeren'||(t.typ==='schreib'&&t.vorlesen)) speakSeq(t.vorlesen,true);
   const inp=$('#typed'); if(inp&&inp.tagName==='INPUT'){inp.focus({preventScroll:true});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gCheck()}})}
 }
 function drawChips(){
@@ -1720,7 +1739,7 @@ function gCheck(){
   if(!strictN(v)){inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),400);return}
   inp.readOnly=true;
   let ok=false,near=false;
-  if(t.typ==='uebersetzen'){
+  if(t.typ==='uebersetzen'||t.typ==='schreib'){
     const r=t.loesung.map(l=>checkAnswer(v,l)); ok=r.some(x=>x.ok); near=r.some(x=>x.kind==='accent');
   }else{
     ok=t.loesung.some(l=>strictN(l)===strictN(v));
@@ -1750,7 +1769,7 @@ function frSpoken(t){
   if(t.typ==='konjugation') return sayForm(t.person,sol);
   if(t.typ==='luecke') return clean(String(t.satz).replace('___',sol));
   if(t.typ==='satzbau'||t.typ==='uebersetzen') return clean(sol);
-  if(t.typ==='auswahl'){const m=String(t.frage||'').match(/«([^»]*___[^»]*)»/); if(m) return clean(m[1].replace('___',sol));
+  if(t.typ==='auswahl'||(t.typ==='schreib'&&!t.vorlesen)){const m=String(t.frage||'').match(/«([^»]*___[^»]*)»/); if(m) return clean(m[1].replace('___',sol));
     if(/^(Welcher Satz|Welche Form|Wo steht|«)/.test(t.frage||'')&&!/^(vrai|faux)$/.test(sol)) return clean(sol);}
   return '';
 }
