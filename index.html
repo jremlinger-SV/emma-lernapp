@@ -263,6 +263,14 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .lesson .stk.got{font-size:26px}
 .merk p{white-space:pre-line;margin:6px 0 0;font-size:16px;line-height:1.55}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
+.heute{background:var(--sun-soft);border:3px solid var(--sun);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.heute h2{font-size:22px;margin:2px 0 0}
+.heute .hcount{font-family:var(--f-display);font-weight:700;font-size:22px;background:var(--surface);border-radius:14px;padding:6px 12px}
+.hbar2{height:12px;border-radius:6px;background:var(--surface);overflow:hidden}.hbar2 i{display:block;height:100%;background:var(--sun);border-radius:6px}
+.gesamt-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:16px;border-top:2px solid var(--line)}
+.gesamt-head h2{font-size:20px;margin:0}
+.gstat{display:flex;justify-content:space-between;font-weight:700;font-size:15px}.gstat b{font-family:var(--f-display)}
+.selday{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .fold>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:18px}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:'';width:10px;height:10px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px}
@@ -1227,37 +1235,58 @@ function suggestedDay(){const p=GLN.plan;
   if(p[0]&&p[0].datum){const t=dayKey();const d=p.find(x=>x.datum===t);if(d)return d.tag;if(t<p[0].datum)return p[0].tag;return p[p.length-1].tag}
   const d=p.find(x=>!dayDone(x));return d?d.tag:p[p.length-1].tag}
 function dayLabel(p){if(!p.datum)return 'Tag '+p.tag;const d=new Date(p.datum+'T00:00:00');return (p.wochentag||'')+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'}
+function glnDayRows(D){
+  const rows=[]; let done=0,n=0;
+  if(Array.isArray(D.vokabeln)) D.vokabeln.forEach(l=>{if(!LESSONS[l])return;const s=lessonStats(l);n++;if(s.done)done++;
+    rows.push(`<button class="lesson" data-act="lesson" data-lid="${l}"><span class="stk${s.done?' got green':''}">${s.done?ICON.check:'Aa'}</span>
+      <span style="min-width:0"><span class="t"><span class="tag Volet">Vokabeln</span>${esc(LESSONS[l].lesson.titel)}</span><span class="m" style="display:block">${esc(LESSONS[l].unit.titel)} · ${LESSONS[l].lesson.karten.length} Wörter</span>${barHTML(s)}</span><span class="pct">${s.pct}%</span></button>`)});
+  else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats(),ok=v.n>0&&v.lern+v.neu===0;n++;if(ok)done++;
+    rows.push(`<button class="lesson" data-act="glnvok"><span class="stk${ok?' got green':''}">${ok?ICON.check:'Aa'}</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${v.lern+v.neu} Wörter noch nicht sicher</span></span><span class="pct"></span></button>`)}
+  else {const ok=dueCount()===0;n++;if(ok)done++;
+    rows.push(`<button class="lesson" data-act="mix"><span class="stk${ok?' got green':''}">${ok?ICON.check:'Aa'}</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Alle fälligen Wörter</span><span class="m" style="display:block">${dueWords()} Wörter warten</span></span><span class="pct"></span></button>`)}
+  D.uebungen.forEach(id=>{const b=blockById(id);if(b){n++;if(blockGreen(id))done++;rows.push(blockRow(b))}});
+  return {rows,done,n};
+}
 function viewGLN(){
   const vs=glnVocabStats(), tv=GLN.teil_vokabeln;
-  const day=ui.glnDay||suggestedDay(), D=GLN.plan.find(x=>x.tag===day)||GLN.plan[0];
-  const greenN=coreBlocks().filter(b=>blockGreen(b.id)).length;
-  const dayRows=[];
-  if(Array.isArray(D.vokabeln)) D.vokabeln.forEach(l=>{if(!LESSONS[l])return;const s=lessonStats(l);
-    dayRows.push(`<button class="lesson" data-act="lesson" data-lid="${l}"><span class="stk${s.done?' got':''}">${s.done?STICKERS[l][0]:'Aa'}</span>
-      <span style="min-width:0"><span class="t"><span class="tag Volet">Vokabeln</span>${esc(LESSONS[l].lesson.titel)}</span><span class="m" style="display:block">${esc(LESSONS[l].unit.titel)} · ${LESSONS[l].lesson.karten.length} Wörter</span>${barHTML(s)}</span><span class="pct">${s.pct}%</span></button>`)});
-  else if(/unsicher/.test(D.vokabeln)) dayRows.push(`<button class="lesson" data-act="glnvok"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${glnVocabStats().lern+glnVocabStats().neu} Wörter noch nicht sicher</span></span><span class="pct"></span></button>`);
-  else dayRows.push(`<button class="lesson" data-act="mix"><span class="stk">Aa</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Alle fälligen Wörter</span><span class="m" style="display:block">${dueWords()} Wörter warten</span></span><span class="pct"></span></button>`);
-  D.uebungen.forEach(id=>{const b=blockById(id);if(b)dayRows.push(blockRow(b))});
-  const P=glnTodayPlan(), isToday=D.tag===P.D.tag;
+  const T=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
+  const sel=ui.glnDay&&ui.glnDay!==T.tag?GLN.plan.find(x=>x.tag===ui.glnDay):null;
+  const today=glnDayRows(T), selR=sel?glnDayRows(sel):null;
+  const greenN=coreBlocks().filter(b=>blockGreen(b.id)).length, coreN=coreBlocks().length;
+  const daysDone=GLN.plan.filter(dayDone).length;
+  const dl=daysLeft();
+  const isTodayDate=T.datum===dayKey();
   return `
-  <div class="hello"><div><div class="eyebrow">Klassenarbeit · ${(()=>{const d=daysLeft();return d==null?'Datum fehlt':d>1?'noch '+d+' Tage':d===1?'morgen':d===0?'heute':'vorbei'})()}</div><h1>GLN-Training</h1></div><span class="chip num">${greenN}/${coreBlocks().length} grün</span></div>
-  <button class="btn wide big" data-act="glntoday">${P.steps.length?'Heute für den GLN üben':'Heute alles geschafft'}</button>
-  <section class="panel">
-    <div class="eyebrow">Plan bis zum GLN · heute etwa ${D.minuten} Minuten</div>
-    <div class="days" role="group" aria-label="Tag wählen" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button data-act="gday" data-day="${p.tag}" aria-pressed="${p.tag===day}" class="${dayDone(p)?'done':''}${p.datum===dayKey()?' today':''}">${p.datum?`<span class="wd">${esc(p.wochentag||'')}</span>`:''}${dayDone(p)?ICON.check:(p.datum?new Date(p.datum+'T00:00:00').getDate():p.tag)}</button>`).join('')}</div>
-    <h3>${esc(dayLabel(D))}${D.titel?' · '+esc(D.titel):''}${D.datum===dayKey()?' · heute':''}</h3>
-    ${D.hinweis?`<div class="hint small">${esc(D.hinweis)}</div>`:''}
-    ${!D.uebungen.length?'<span class="muted small">Heute keine neuen Übungen. Merkregeln findest du unten bei „Alle Übungen“.</span>':''}
-    <div class="unit">${dayRows.join('')}</div>
+  <div class="hello"><div><div class="eyebrow">Klassenarbeit · ${dl==null?'Datum fehlt':dl>1?'noch '+dl+' Tage':dl===1?'morgen':dl===0?'heute':'vorbei'}</div><h1>GLN-Training</h1></div></div>
+
+  <section class="heute" aria-label="Heute">
+    <div class="row"><div class="grow"><div class="eyebrow">${isTodayDate?'Heute':'Als Nächstes'} · ${esc(dayLabel(T))} · etwa ${T.minuten} Minuten</div><h2>${esc(T.titel||'Tag '+T.tag)}</h2></div>
+      <span class="hcount num">${today.done}/${today.n}</span></div>
+    <div class="hbar2" role="img" aria-label="Heute ${today.done} von ${today.n} erledigt"><i style="width:${today.n?today.done/today.n*100:0}%"></i></div>
+    <span class="small" style="font-weight:700">${today.done>=today.n?'Heute ist alles geschafft. Super!':'Heute erledigt: '+today.done+' von '+today.n}</span>
+    ${T.hinweis?`<div class="hint small">${esc(T.hinweis)}</div>`:''}
+    <div class="unit">${today.rows.join('')}</div>
+    <button class="btn wide big" data-act="glntoday">${today.done>=today.n?'Noch etwas üben':'Heute für den GLN üben'}</button>
+  </section>
+
+  <div class="gesamt-head"><h2>Gesamt bis zum GLN</h2><span class="muted small">alles zusammen, über alle Tage</span></div>
+  <section class="panel gesamt" aria-label="Gesamt bis zum GLN">
+    <div class="gstat"><span>Übungen grün</span><b class="num">${greenN} von ${coreN}</b></div>
+    <div class="bar"><i class="s4" style="width:${coreN?greenN/coreN*100:0}%"></i></div>
+    <div class="gstat"><span>GLN-Vokabeln</span><b class="num">${vs.pct} %</b></div>
+    ${barHTML(vs)}
+    <div class="gstat"><span>Tage erledigt</span><b class="num">${daysDone} von ${GLN.plan.length}</b></div>
+    <div class="days" role="group" aria-label="Tag ansehen" style="grid-template-columns:repeat(${GLN.plan.length},1fr)">${GLN.plan.map(p=>`<button data-act="gday" data-day="${p.tag}" aria-pressed="${sel?p.tag===sel.tag:p.tag===T.tag}" class="${dayDone(p)?'done':''}${p.datum===dayKey()?' today':''}">${p.datum?`<span class="wd">${esc(p.wochentag||'')}</span>`:''}${dayDone(p)?ICON.check:(p.datum?new Date(p.datum+'T00:00:00').getDate():p.tag)}</button>`).join('')}</div>
+    ${sel?`<div class="selday"><div class="row"><h3 class="grow">${esc(dayLabel(sel))}${sel.titel?' · '+esc(sel.titel):''}</h3><button class="btn ghost" data-act="gday" data-day="${T.tag}">Schließen</button></div>
+      ${sel.hinweis?`<div class="hint small">${esc(sel.hinweis)}</div>`:''}<div class="unit">${selR.rows.join('')}</div></div>`:'<span class="muted small">Tipp auf einen Tag, um seinen Plan anzusehen.</span>'}
   </section>
   <details class="panel fold"><summary><span class="grow">Vokabeln für den GLN</span><span class="pct num">${vs.pct}%</span></summary>
-    ${barHTML(vs)}
     <div class="legend"><span class="l4">${vs.sicher} sicher</span><span class="l2">${vs.lern} am Lernen</span><span class="l0">${vs.neu} neu</span></div>
     <p class="small muted" style="margin:0">${esc(tv.ziel||'')}</p>
     ${(tv.tipps||[]).map(t=>`<div class="hint small">${esc(t)}</div>`).join('')}
     <button class="btn wide" data-act="glnvok">GLN-Vokabeln üben</button>
   </details>
-  <details class="panel fold"><summary><span class="grow">Alle Übungen</span><span class="pct num">${greenN}/${coreBlocks().length} grün</span></summary>
+  <details class="panel fold"><summary><span class="grow">Alle Übungen</span><span class="pct num">${greenN}/${coreN} grün</span></summary>
     <p class="muted small" style="margin:0">Eine Übung wird grün, sobald du sie mit mindestens 85 % schaffst.</p>
     <div class="unit">${glnBlocks().map(blockRow).join('')}</div>
   </details>
