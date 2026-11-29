@@ -180,7 +180,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .ptop{display:flex;align-items:center;gap:12px}
 .ptop .bar{flex:1;height:14px}
 .ptop .bar i{background:var(--mint);transition:width .3s}
-.combo{font-family:var(--f-display);font-weight:700;color:var(--gold);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.combo{font-family:var(--f-display);font-weight:700;color:var(--gold);min-width:44px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;font-size:15px}.combo svg{width:18px;height:18px}
 .stage{flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center;min-height:0}
 .lessonname{text-align:center;font-weight:800;color:var(--muted);font-size:13px}
 
@@ -935,7 +935,7 @@ function topHTML(){
   const pct=R.total?R.done/R.total*100:0;
   return `<div class="ptop"><button class="x" data-act="quit" aria-label="Runde beenden">${ICON.close}</button>
     <div class="bar" role="progressbar" aria-valuenow="${R.done}" aria-valuemax="${R.total}"><i style="width:${pct}%"></i></div>
-    <span class="combo">${R.combo>=3?'×'+R.combo:''}</span></div>
+    <span class="combo" title="richtige Antworten hintereinander">${R.combo>=3?ICON.flame+R.combo+' in Folge':''}</span></div>
     <div class="lessonname">${esc(R.title)}${R.extra?' · Extra-Runde':''}</div>`;
 }
 function nextItem(){
