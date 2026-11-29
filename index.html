@@ -283,6 +283,8 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .zchip.ok{background:var(--mint-soft);border-color:var(--mint)}.zchip svg{width:12px;height:12px}
 .zlink .stk svg{width:24px;height:24px}
 @media (max-width:420px){.ztab{font-size:12.5px}.paper{padding:14px 8px 14px 30px}}
+.btn.examen{background:var(--tomato,#e4572e);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}.btn.examen svg{width:20px;height:20px}
+.pass{display:inline-block;background:var(--mint);color:#fff;border-radius:999px;padding:2px 10px;margin-right:4px}
 .fold{display:block}.fold[open]>*+*{margin-top:12px}.fold>summary .grow{flex:1}
 .zettelref{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .zr{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
@@ -582,6 +584,7 @@ function mergeStates(a,b){
   if(og.vok){m.gln.vok=Object.assign({},og.vok,m.gln.vok||{})}
   if(og.heft){m.gln.heft=m.gln.heft||{};Object.entries(og.heft).forEach(([k,v])=>{const x=m.gln.heft[k];if(x==null||Math.abs(v)>Math.abs(x))m.gln.heft[k]=v})}
   Object.entries(og.blocks||{}).forEach(([k,v])=>{const x=m.gln.blocks[k];if(!x||(v&&v.runs||0)>(x.runs||0))m.gln.blocks[k]=v});
+  m.tests=m.tests||{}; Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x||(v.best||0)>(x.best||0))m.tests[k]=Object.assign({},x||{},{best:v.best});if(x&&(v.at||0)>(x.at||0))Object.assign(m.tests[k],{last:v.last,at:v.at})});
   m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0); m.resetAt=ra;
   return m;
 }
@@ -730,11 +733,11 @@ function buildRound(lids,{size=12,maxNew=5}={}){
   return {items,pool:all,extra};
 }
 function buildTest(lid){
-  // Schnelltest: alle noch nicht sicheren Wörter einmal als Auswahl, gemischte Richtung. Richtig = gleich in Box 3.
+  // Abschlusstest (Jens 29.11.): ALLE Wörter der Lektion einmal, schriftlich Deutsch → Französisch, neu gemischt.
+  // Richtig = gleich sicher (Box 3), falsch = wird normal weiter geübt. Kein zweiter Versuch im Test.
   const all=itemsOf(lid);
-  let items=all.filter(it=>st(it.key).b<3&&!isInfo(it.card));
-  const seen=new Set(); items=shuffle(items).filter(it=>{if(seen.has(it.i))return false;seen.add(it.i);return true});
-  return {items:items.map(it=>Object.assign({},it,{type:all.filter(p=>p.dir===it.dir&&answerOf(p)!==answerOf(it)).length>=3?'mc':'flip',test:true})),pool:all,extra:false};
+  const items=shuffle(all.filter(it=>it.dir==='df'&&!isInfo(it.card)));
+  return {items:items.map(it=>Object.assign({},it,{type:canType(it.card)?'type':all.filter(p=>p.dir==='df'&&answerOf(p)!==answerOf(it)).length>=3?'mc':'flip',test:true})),pool:all,extra:false};
 }
 function lessonStats(lid){
   // Zählt Wörter, nicht Karten: ein Wort ist so weit wie seine schwächere Richtung
@@ -1099,8 +1102,8 @@ function openSheet(lid){
     <div class="top"><div class="row"><div class="grow"><div class="eyebrow">${esc(L.unit.titel)} · ${esc(L.unit.untertitel)}</div><h2 style="font-size:24px">${esc(L.lesson.titel)}</h2></div>
       <button class="x" data-act="closesheet" aria-label="Schließen">${ICON.close}</button></div>
       ${barHTML(s)}<div class="legend"><span class="l4">${s.sicher} sicher</span><span class="l2">${s.lern} am Lernen</span><span class="l0">${s.neu} neu</span></div>
-      <div class="controls"><button class="btn ghost" data-act="test" data-lid="${lid}">Kann ich schon? Test</button><button class="btn" data-act="lesson" data-lid="${lid}">Runde starten</button></div>
-      <span class="muted small">Der Test fragt jedes Wort einmal ab. Was du schon kannst, gilt sofort als sicher und kommt seltener.</span></div>
+      <div class="controls"><button class="btn" data-act="lesson" data-lid="${lid}">Runde starten</button><button class="btn examen" data-act="test" data-lid="${lid}">${ICON.target} Abschlusstest</button></div>
+      <span class="muted small">${testInfo('v:'+lid)}Mach den Abschlusstest, wenn du meinst, dass du die Lektion kannst. Alle ${s.n} Wörter kommen einmal, in neuer Reihenfolge, und du schreibst es auf Französisch.</span></div>
     <div class="list">${L.lesson.karten.map((c,i)=>{const lv=cardLevel(lid,i);
       return `<div class="word"><span class="dt ${lv>=3?'s4':lv>=1?'s2':''}"></span><span class="fr">${frHTML(c.f,c.g)}</span><span class="de">${esc(c.d)}</span></div>`}).join('')}</div>
   </div></div>`;
@@ -1271,6 +1274,7 @@ function nextGlnLabel(id){
 function showResult(){
   const keys=Object.keys(R.first), right=keys.filter(k=>R.first[k]).length, n=keys.length;
   const acc=n?right/n:0, stars=acc>=.9?3:acc>=.7?2:1;
+  if(R.test) saveTest('v:'+R.lids[0],Math.round(acc*100));
   logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
   S.stars+=stars;
   // Belohnungen
@@ -1293,12 +1297,12 @@ function showResult(){
     <div class="starsrow">${[1,2,3].map(i=>ICON.star.replace('<svg','<svg class="'+(i<=stars?'on':'')+'"')).join('')}</div>
     <div class="figwrap${FG.good?'':' bad'}">${FG.svg}</div>
     <h2 style="color:${FG.good?'var(--mint-ink)':'var(--tomato-ink)'}">${head}</h2>
-    ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Kein Problem, genau dafür ist der Test da.':'Das üben wir nochmal, dann klappt es.'}</p>`}
-    <p style="margin:0;font-weight:700">${R.test?right+' von '+n+' Wörtern kannst du schon!':right+' von '+n+' beim ersten Versuch richtig.'}</p>
+    ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Die Wörter unten übst du jetzt in den Runden, dann klappt der Test beim nächsten Mal.':'Das üben wir nochmal, dann klappt es.'}</p>`}
+    <p style="margin:0;font-weight:700">${R.test?testBadge(acc)+right+' von '+n+' Wörtern richtig geschrieben.':right+' von '+n+' beim ersten Versuch richtig.'}</p>
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
-    ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter lernst du jetzt':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
+    ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter übst du jetzt nochmal':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
     <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${R.test?'Jetzt üben':nextVokLabel(R.lids)}</button></div>
   </div>`;
   if(newCards.length||newStk.length||R.goalJustMet) confetti(newCards.length?260:120);
@@ -1556,14 +1560,24 @@ function openBlock(id){
       <span class="muted small">${tried===0?(b.regel?'Lies zuerst die Merkregel. Unten geht es los.':'Eine Runde hat höchstens 10 Aufgaben.'):`Stand: ${pct} % richtig, ${tried} von ${n} Aufgaben gemacht.`}</span></div>
     <div class="list">${b.regel?`<div class="merk"><div class="eyebrow">Merkregel</div>${regelHTML(b)}</div>`:''}
       ${b.hinweis?`<div class="hint small" style="margin-top:12px">${esc(b.hinweis)}</div>`:''}
+      <button class="btn wide examen" style="margin-top:14px" data-act="gtest" data-bid="${id}">${ICON.target} Abschlusstest: ${n} Aufgaben</button>
+      <span class="muted small" style="display:block;margin-top:6px">${testInfo('g:'+id)}Wenn du meinst, du kannst es: alles aus diesem Modul, neu gemischt, du schreibst die Antworten.</span>
       <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
       ${blockZettel(id).length?`<div class="zettelref" style="margin-top:14px"><div class="eyebrow">Auf dem Lernzettel</div>${blockZettel(id).map(z=>`<div class="zr"><span class="zl">${esc(z.punkt==='Probe'?'★':z.punkt)}</span><span><b>${esc(z.titel)}</b><span class="muted small" style="display:block">${esc(z.titel_de)}</span><span class="small" style="display:block;margin-top:2px">Übt: ${esc(z.deckt)}</span></span></div>`).join('')}</div>`:''}
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
 }
-function startGLN(id){
+function saveTest(k,pct){S.tests=S.tests||{};const x=S.tests[k]||{};S.tests[k]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};save()}
+function testInfo(k){const x=(S.tests||{})[k];return x?`<b>${x.best>=90?'Bestanden! ':''}Dein bester Test: ${x.best} %.</b> `:''}
+const testBadge=acc=>acc>=.9?'<span class="pass">Bestanden!</span> ':'';
+function startGLN(id,examen){
   closeSheet();
   const b=blockById(id), all=blockTasks(id), T=S.gln.tasks||(S.gln.tasks={});
+  if(examen){ // Abschlusstest: alle Aufgaben des Moduls, neu gemischt, ohne zweiten Versuch
+    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:shuffle(all.slice()),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+    R.start=Date.now(); logEv('runde',{m:'gtest',b:id,ti:b.titel,n:R.total});
+    play.hidden=false; document.body.style.overflow='hidden'; return nextItem();
+  }
   // Erst Neues in Buchreihenfolge, dann Fehler, sonst gemischte Wiederholung. Höchstens 10 je Runde.
   let tasks=all.filter(t=>!(t.key in T)).slice(0,10);
   if(tasks.length<10) tasks=tasks.concat(shuffle(all.filter(t=>(t.key in T)&&T[t.key]<1)).slice(0,10-tasks.length));
@@ -1654,7 +1668,7 @@ function gAnswered(credit){
   const t=R.cur;
   logEv('gans',{k:t.key,ty:t.typ,ok:credit>=1,c:credit,f:credit>=1?null:(R.kind||t.typ),ms:msSince(R.shown),r:t.retry?1:null});
   if(!t.retry){R.first[t.key]=credit;S.gln.tasks=S.gln.tasks||{};S.gln.tasks[t.key]=credit}
-  if(credit<1&&!t.retry){R.queue.push(Object.assign({},t,{retry:true}));R.total++}
+  if(credit<1&&!t.retry&&!R.examen){R.queue.push(Object.assign({},t,{retry:true}));R.total++}
   const k=dayKey(); S.days[k]=(S.days[k]||0)+1;
   if(S.days[k]>=S.settings.goal&&!S.met[k]){S.met[k]=true;R.goalJustMet=true}
   const xp=credit>=1?(t.retry?5:10):credit>0?5:1; S.xp+=xp; R.xp+=xp;
@@ -1694,7 +1708,8 @@ function gSolve(){
 function showGlnResult(){
   const keys=Object.keys(R.first), n=keys.length, sum=keys.reduce((a,k)=>a+R.first[k],0);
   const pct=n?Math.round(sum/n*100):0, stars=pct>=90?3:pct>=70?2:1;
-  logEv('round',{m:'gln',b:R.bid,ti:R.title,n:R.total,p:pct,ms:Date.now()-R.start});
+  logEv('round',{m:R.examen?'gtest':'gln',b:R.bid,ti:R.title,n:R.total,p:pct,ms:Date.now()-R.start});
+  if(R.examen) saveTest('g:'+R.bid,pct);
   const FG=figurHTML(pct);
   const recapG=keys.filter(k=>R.first[k]<1).map(k=>{const t=blockTasks(R.bid).find(x=>x.key===k);if(!t)return'';
     const q=t.typ==='konjugation'?t.verb+': '+t.person+' …':t.satz||t.frage||t.deutsch||'';
@@ -1709,7 +1724,7 @@ function showGlnResult(){
     <div class="figwrap${FG.good?'':' bad'}">${FG.svg}</div>
     <h2 style="color:${FG.good?'var(--mint-ink)':'var(--tomato-ink)'}">${FG.say}</h2>
     ${FG.good?'':'<p class="muted" style="margin:0;font-weight:700">Schau dir unten deine Fehler an, dann klappt es beim nächsten Mal.</p>'}
-    <p style="margin:0;font-weight:700">${pct} % beim ersten Versuch richtig.</p>
+    <p style="margin:0;font-weight:700">${R.examen?testBadge(pct/100)+pct+' % richtig im Abschlusstest.':pct+' % beim ersten Versuch richtig.'}</p>
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${R.pctBefore} → ${bp} %</b><span>Block-Stand</span></div></div>
     ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
@@ -1750,7 +1765,8 @@ document.addEventListener('click',e=>{
   if(a==='glntoday') return glnToday();
   if(a==='parents'){if(ui.confirmParents){ui.parents=true;ui.confirmParents=false}else ui.confirmParents=true;render();fillExport();return}
   if(a==='parentsclose'){ui.parents=false;window.scrollTo(0,0);return render()}
-  if(a==='test') return startRound([t.dataset.lid],'Kann ich schon? '+LESSONS[t.dataset.lid].lesson.titel,'test');
+  if(a==='test') return startRound([t.dataset.lid],'Abschlusstest: '+LESSONS[t.dataset.lid].lesson.titel,'test');
+  if(a==='gtest') return startGLN(t.dataset.bid,true);
   if(a==='introok'){const it=R.cur;R.queue.shift();R.done++;
     const mcOk=d=>R.pool.filter(p=>p.dir===d&&answerOf(p)!==answerOf(it)&&!isInfo(p.card)).length>=3;
     const test=Object.assign({},it,{type:mcOk('fd')?'mc':'flip'});
