@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deutsch · Emmas LernApp</title>
+<meta name="theme-color" content="#e5463b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LernApp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Deutsch-Bereich: eigene Seite neben index.html, gleicher Look, eigener Lernstand (Fach "deutsch"). */
+:root{
+  --bg:#edf2fb; --surface:#ffffff; --ink:#1b2550; --muted:#5b668e; --line:#d5ddef;
+  --brand:#d8402f; --brand-ink:#ffffff; --blue:#2f5bea; --sun:#ffc23d; --mint:#14a983; --tomato:#e5463b;
+  --mint-ink:#0b7a5e; --tomato-ink:#c0281e; --gold:#e8a300; --lila:#8a3ad6;
+  --soft:#e2e9f8; --mint-soft:#dbf5ec; --tomato-soft:#fde3e0; --sun-soft:#fff2cf; --blue-soft:#e3eaff;
+  --shadow:0 1px 2px rgba(27,37,80,.08),0 8px 24px rgba(27,37,80,.10);
+  --f-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
+  --brand:#ff7b6f; --brand-ink:#0f1430; --blue:#7c9aff; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
+  --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --gold:#ffcc4d; --lila:#c99bff;
+  --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e; --blue-soft:#232c5a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1430; --surface:#1a2147; --ink:#eef1ff; --muted:#a4add6; --line:#2d3766;
+  --brand:#ff7b6f; --brand-ink:#0f1430; --blue:#7c9aff; --sun:#ffd25e; --mint:#3dd6a9; --tomato:#ff7b6f;
+  --mint-ink:#3dd6a9; --tomato-ink:#ff7b6f; --gold:#ffcc4d; --lila:#c99bff;
+  --soft:#232c5a; --mint-soft:#163f3a; --tomato-soft:#4a2230; --sun-soft:#433a1e; --blue-soft:#232c5a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;line-height:1.15;text-wrap:balance}
+p{margin:0}
+.app{max-width:760px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.view{display:flex;flex-direction:column;gap:16px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--muted);padding:8px 0;font-size:15px;align-self:flex-start;text-decoration:none}
+.hello{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hello h1{font-size:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);font-weight:800;font-size:14px;box-shadow:var(--shadow);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:16px;font-weight:800;font-size:17px;background:var(--brand);color:var(--brand-ink);box-shadow:0 3px 0 rgba(0,0,0,.18);transition:transform .08s;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.btn.sun{background:var(--sun);color:#1b2550}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn.wide{width:100%}
+.btn.sm{min-height:40px;font-size:15px;padding:0 14px;border-radius:12px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.panel{background:var(--surface);border-radius:20px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{font-size:18px}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint);border-radius:99px}
+.bar.y i{background:var(--sun)}
+
+/* Ziel */
+.goal{background:var(--brand);color:var(--brand-ink);border-radius:24px;padding:20px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ring{width:96px;height:96px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-display);line-height:1}
+.ring .lbl b{font-size:28px} .ring .lbl span{font-size:12px;opacity:.85;margin-top:4px}
+.goal h2{font-size:22px} .goal p{margin:4px 0 12px;opacity:.92;font-size:15px}
+
+/* Module */
+.mods{display:grid;gap:12px}
+@media (min-width:740px){.mods{grid-template-columns:1fr 1fr}}
+.mod{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:var(--surface);border-radius:20px;padding:14px;box-shadow:var(--shadow);text-align:left;width:100%}
+.mod .nr{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:24px;color:#fff}
+.mod .t{font-weight:800;font-size:17px;line-height:1.2}
+.mod .m{font-size:14px;color:var(--muted);font-weight:700;margin:2px 0 8px}
+.mod .due{font-size:12px;font-weight:800;color:var(--tomato-ink)}
+.trophy{font-size:18px}
+.merksatz{border-radius:18px;padding:16px;background:var(--sun-soft);border-left:6px solid var(--sun);font-weight:800;font-size:18px;line-height:1.4}
+.merksatz small{display:block;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tipp{font-size:15px;line-height:1.5;padding-left:18px;margin:0}
+.tipp li{margin:4px 0}
+details.ex{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+details.ex summary{list-style:none;padding:16px;font-family:var(--f-display);font-weight:600;font-size:19px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+details.ex summary::-webkit-details-marker{display:none}
+details.ex summary::after{content:"▾";font-size:18px;color:var(--muted);transition:transform .15s}
+details.ex[open] summary::after{transform:rotate(180deg)}
+details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:16px}
+.ex h4{margin:6px 0 0;font-size:15px;font-weight:800;color:var(--mint-ink)}
+.calc{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:18px;line-height:1.9;overflow-x:auto}
+.fbar{width:100%;max-width:300px;height:auto;display:block}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bars .lb{display:flex;align-items:center;gap:10px;font-size:18px}
+.bars .lb>span:first-child{min-width:44px}
+.st{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:12px;box-shadow:var(--shadow);width:100%;text-align:left}
+.st .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
+.st .t{font-weight:800;font-size:16px;line-height:1.2}
+.st .m{font-size:13px;color:var(--muted);font-weight:700;margin:2px 0 6px}
+.st .go{font-weight:800;color:var(--brand)}
+.st.test{background:var(--sun-soft)}
+.st.green .ic{background:var(--mint-soft)}
+.explore{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.explore .eh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.explore .eh h2{font-size:21px}
+.exq{font-size:18px;font-weight:800;text-align:center;line-height:1.5}
+.exnote{font-size:17px;font-weight:800;text-align:center;min-height:28px;line-height:1.6}
+.exnote.ok{color:var(--mint-ink)} .exnote.no{color:var(--tomato-ink)}
+.exrow{display:flex;align-items:center;gap:14px;justify-content:center}
+.exrow .big{min-width:56px;text-align:center}
+.exbars{display:flex;flex-direction:column;gap:10px;align-items:center}
+.exbars svg{width:100%;max-width:420px;height:auto;display:block}
+.exbars .tap{cursor:pointer}
+.exbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:center}
+.stepper button{width:56px;height:56px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font:700 30px var(--f-display);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.stepper button:active{transform:translateY(2px)}
+.stepper .v{font:600 34px var(--f-display);min-width:40px;text-align:center}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--soft);border-radius:16px;padding:8px}
+.mini .lbl{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.mini .stepper button{width:40px;height:40px;font-size:22px}
+.mini .stepper .v{font-size:26px}
+.divbtn{min-width:64px;min-height:56px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset,0 3px 0 rgba(0,0,0,.1);font:700 22px var(--f-display)}
+.divbtn.no{background:var(--tomato-soft);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.colorbar svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+.colorbar .cnt{text-align:center;font-weight:800;color:var(--muted);margin-top:6px}
+.sync{font-size:12px;color:var(--muted);text-align:center;font-weight:700}
+.vorlesen{align-self:flex-start}
+
+/* Üben */
+.play{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.play .wrap{max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;min-height:100%}
+.top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}
+.x{width:44px;height:44px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);font-size:22px;font-weight:800;display:grid;place-items:center}
+.top .cnt{font-weight:800;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border-radius:24px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px}
+.card .kind{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card .q{font-size:20px;font-weight:700;line-height:1.55}
+.card .q.calc-q{font-family:var(--f-display);font-size:32px;font-weight:600;line-height:1.4;text-align:center}
+.card .q.calc-q .fr>span{font-size:.82em}
+.gap{display:inline-block;min-width:3.2em;border-bottom:3px dashed var(--brand);margin:0 .2em;text-align:center;color:var(--brand)}
+.hint{font-size:14px;color:var(--muted);font-weight:700}
+.ans{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.ans .unit{font-weight:800;font-size:18px;color:var(--muted)}
+.ans .eq{font-family:var(--f-display);font-size:30px}
+.fin{display:flex;align-items:center;gap:8px}
+.fz{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fz i{display:block;width:84px;height:3px;background:var(--ink);border-radius:2px}
+.fin input,.ans input.int,.ans input.word{font:700 26px var(--f-display);text-align:center;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:6px 4px;width:84px;height:54px}
+.fin input.w{width:70px;height:64px;font-size:30px}
+.fin .wl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ans input.word{width:min(100%,300px);font-size:22px;font-family:var(--f-body)}
+.ans input.ok{border-color:var(--mint);background:var(--mint-soft)}
+.ans input.bad{border-color:var(--tomato);background:var(--tomato-soft)}
+.opts{display:grid;gap:10px}
+@media (min-width:740px){.opts.two{grid-template-columns:1fr 1fr}}
+.opt{background:var(--surface);border-radius:16px;padding:14px 16px;font-weight:800;font-size:18px;box-shadow:0 0 0 2px var(--line) inset;text-align:left;min-height:56px}
+.opt.ok{background:var(--mint-soft);box-shadow:0 0 0 3px var(--mint) inset}
+.opt.bad{background:var(--tomato-soft);box-shadow:0 0 0 3px var(--tomato) inset}
+.opt[disabled]{cursor:default}
+.chipsrow{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:8px;border-radius:14px}
+.chipsrow.line{background:var(--soft)}
+.ch{background:var(--surface);border-radius:12px;padding:10px 12px;font-weight:800;font-size:16px;box-shadow:0 0 0 2px var(--line) inset,0 2px 0 rgba(0,0,0,.08)}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:700;padding:10px 12px;border-radius:14px;background:var(--soft)}
+.step.done{background:var(--mint-soft)} .step.fail{background:var(--tomato-soft)}
+.step .sv{font-family:var(--f-display);font-size:22px}
+.step .ans{justify-content:flex-start}
+.fb{border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:16px}
+.fb.ok{background:var(--mint-soft)} .fb.no{background:var(--tomato-soft)} .fb.near{background:var(--sun-soft)}
+.fb .h{font-family:var(--f-display);font-size:22px;font-weight:600}
+.fb .why{display:flex;flex-direction:column;gap:4px;line-height:1.8}
+.fb .why div{font-size:17px}
+.linkbtn{font-weight:800;color:var(--blue);align-self:flex-start;padding:4px 0}
+.result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:12px}
+.result h2{font-size:30px}
+.figur{width:150px;height:150px}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.testbar{position:fixed;left:0;right:0;top:0;z-index:30;background:#ff8a00;color:#1b2550;font-weight:800;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:90vw;text-align:center}
+
+/* Deutsch: Kommas und Satzzeichen */
+.glnban{border-radius:20px;padding:14px 16px;background:linear-gradient(135deg,#ff5a36,#ff9a1f);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.glnban b{font-family:var(--f-display);font-size:22px;font-weight:600;display:block;line-height:1.15}
+.glnban span{font-size:14px;font-weight:700;opacity:.95}
+.glnban .cd{font-family:var(--f-display);font-size:34px;font-weight:600;text-align:center;line-height:1}
+.glnban .cd small{display:block;font-family:var(--f-body);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.plan{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.dnav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.dnav button.arr{width:44px;height:44px;border-radius:50%;background:var(--soft);font-size:22px;font-weight:800}
+.dnav button.arr[disabled]{opacity:.3}
+.dnav .dt{text-align:center}
+.dnav .dt b{font-family:var(--f-display);font-size:21px;font-weight:600;display:block}
+.dnav .dt span{font-size:13px;font-weight:800;color:var(--muted)}
+.dtheme{font-weight:800;color:var(--muted);font-size:15px;text-align:center}
+.steps2{display:flex;flex-direction:column;gap:8px}
+.ps{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:var(--soft);border-radius:16px;padding:12px;text-align:left;width:100%}
+.ps .ck{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset;font-weight:800;font-size:18px}
+.ps.done{background:var(--mint-soft)}
+.ps.done .ck{background:var(--mint);color:#fff;box-shadow:none}
+.ps.open{background:var(--sun-soft)}
+.ps .t{font-weight:800;font-size:16px;line-height:1.25}
+.ps .m{font-size:13px;color:var(--muted);font-weight:700;display:block;margin-top:2px}
+.ps .go{font-weight:800;color:var(--brand);font-size:15px;white-space:nowrap}
+.sub{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.merk{background:var(--blue-soft);border-radius:18px;padding:14px 16px;border-left:6px solid var(--blue);display:flex;flex-direction:column;gap:8px}
+.merk small{font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.merk ul{margin:0;padding-left:18px;font-size:16px;line-height:1.5;font-weight:700}
+.merk li{margin:3px 0}
+.merk .bsp{font-style:italic;font-size:15px;line-height:1.5}
+.merk .bsp div{margin:2px 0}
+/* Zeichen setzen */
+.zs{font-size:20px;line-height:2.2;font-weight:600;word-spacing:0}
+.zs.long{font-size:19px;line-height:2.15}
+.zs .wd{white-space:nowrap}
+.sl{display:inline-block;min-width:18px;height:34px;vertical-align:middle;margin:0 1px;padding:0 3px;border-radius:8px;font:800 24px/34px var(--f-body);color:var(--blue);position:relative;text-align:center}
+.sl::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--line)}
+.sl.f{background:var(--blue-soft);min-width:22px}
+.sl.f::after{display:none}
+.sl.cur{box-shadow:0 0 0 3px var(--sun) inset;background:var(--sun-soft)}
+.sl.ok{background:var(--mint-soft);color:var(--mint-ink)}
+.sl.miss{background:var(--tomato-soft);color:var(--tomato-ink);outline:2px dashed var(--tomato);outline-offset:-2px}
+.sl.extra{background:var(--surface);color:var(--tomato-ink);text-decoration:line-through;text-decoration-thickness:3px;box-shadow:0 0 0 2px var(--tomato) inset}
+.sl.opt{color:var(--muted)}
+.sl.ok::after,.sl.miss::after,.sl.extra::after,.sl.opt::after{display:none}
+.gp{display:inline-block;min-width:64px;padding:0 10px;height:38px;border-radius:10px;background:var(--sun-soft);box-shadow:0 0 0 2px var(--sun) inset;font:800 19px/38px var(--f-body);vertical-align:middle;margin:0 2px}
+.gp.ok{background:var(--mint-soft);box-shadow:0 0 0 2px var(--mint) inset}
+.gp.bad{background:var(--tomato-soft);box-shadow:0 0 0 2px var(--tomato) inset}
+.picker{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;justify-content:center;background:var(--surface);border-radius:18px;padding:10px;box-shadow:var(--shadow),0 0 0 2px var(--line) inset;z-index:5}
+.picker button{min-width:50px;height:52px;border-radius:14px;background:var(--blue-soft);font:800 28px var(--f-body);color:var(--ink)}
+.picker button.del{background:var(--tomato-soft);font-size:20px}
+.picker .lbl{align-self:center;font-size:12px;font-weight:800;color:var(--muted);max-width:70px;line-height:1.2}
+.pair{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:18px;line-height:1.5;font-weight:700}
+.pair div{margin:2px 0}
+.optlong{font-size:17px;font-weight:700;line-height:1.45}
+.ruleline{font-size:16px;line-height:1.5}
+.ruleline b{color:var(--ink)}
+.corr{font-size:17px;line-height:1.6;background:var(--surface);border-radius:12px;padding:8px 12px}
+.leg{font-size:13px;color:var(--muted);font-weight:700;display:flex;gap:12px;flex-wrap:wrap}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="testbar" id="testbar" hidden><span>Testmodus · Emmas Stand bleibt unberührt</span><a class="btn sm ghost" href="index.html">Beenden</a></div>
+<main class="app" id="app"></main>
+<div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+'use strict';
+/* =========================================================
+   Deutsch · Kommas und Satzzeichen (Klasse 6, GLN am 8.12.2026)
+   Quelle: Deutschbuch 6 Gymnasium (Cornelsen), Arbeitsheft S. 57–61 und 88–89,
+           Schülerbuch S. 308–310. Übungen bleiben nah an den Heftaufgaben.
+   Zeichen-Schreibweise in den Texten:
+     wort[,#G]   nach "wort" gehört ein Komma (Grund G)
+     wort[(,)#R] Komma darf stehen, muss aber nicht
+     [„]Wort     Anführungszeichen unten vor "Wort"
+     {das}       Lücke, Emma tippt die richtige Form an
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const DAY=86400000;
+const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const GLN_DATE='2026-12-08';
+
+/* ---------- Regeln (Erklärung nach einem Fehler) ---------- */
+const RULE={
+  R:'<b>Satzreihe:</b> Zwischen zwei Hauptsätzen steht ein Komma. Nur vor <i>und</i> / <i>oder</i> darf es wegfallen.',
+  G:'<b>Satzgefüge:</b> Zwischen Hauptsatz und Nebensatz steht immer ein Komma. Der Nebensatz beginnt mit einer Konjunktion (weil, wenn, damit, bevor …), das gebeugte Verb steht am Ende.',
+  L:'<b>Relativsatz:</b> Er wird mit Komma abgetrennt. Ist er eingeschoben, steht vor <i>und</i> hinter ihm ein Komma.',
+  D:'<b>dass-Satz:</b> Vor <i>dass</i> steht ein Komma. Der dass-Satz ist ein Nebensatz, das Verb steht am Ende.',
+  A:'<b>Aufzählung:</b> Aufgezählte Wörter werden durch Komma getrennt, außer vor <i>und</i> / <i>oder</i>. Vor <i>aber</i> steht immer ein Komma.',
+  W1:'<b>Begleitsatz vorne:</b> Nach dem Begleitsatz steht ein Doppelpunkt, dann „ …“. Beispiel: Max erklärt: „Springreiten ist toll.“',
+  W2:'<b>Begleitsatz hinten:</b> Erst das Schlusszeichen “, dann das Komma. Der Punkt der wörtlichen Rede fällt weg. Beispiel: „Springreiten ist toll“, erklärt Max.',
+  W3:'<b>Begleitsatz in der Mitte:</b> Er wird von zwei Kommas eingeschlossen. Beispiel: „Springreiten“, erklärt Tom, „ist toll.“',
+  Q:'<b>Anführungszeichen:</b> Die wörtliche Rede beginnt mit „ (unten) und endet mit “ (oben).',
+  X:'<b>Hier gehört kein Zeichen hin.</b> Prüfe: Beginnt hier ein neuer Hauptsatz oder ein Nebensatz?'
+};
+
+/* ---------- Themen (je eine Heftseite) ---------- */
+const MODS=[
+ {id:'sr',nr:1,titel:'Satzreihe',seite:'AH S. 57',kurz:'Hauptsatz + Hauptsatz',farbe:'#2f5bea',
+  merk:['Eine Satzreihe besteht aus zwei oder mehr Hauptsätzen. Sie werden durch ein Komma getrennt.','Im Hauptsatz steht das gebeugte Verb an zweiter Satzgliedstelle.','Oft werden die Hauptsätze mit und, oder, aber, sondern, denn, doch verbunden.','Achtung: Nur vor und bzw. oder darf das Komma wegfallen.'],
+  bsp:['Der Zoodirektor ist verzweifelt, heute wurden Tiere gestohlen.','Der Zoodirektor ist verzweifelt, denn heute wurden Tiere gestohlen.','Du fütterst die Zebras, ich reinige den Stall.'],
+  st:['verk','komma']},
+ {id:'sg',nr:2,titel:'Satzgefüge',seite:'AH S. 58',kurz:'Hauptsatz + Nebensatz',farbe:'#14a983',
+  merk:['Ein Satzgefüge besteht aus einem Hauptsatz und mindestens einem Nebensatz.','Zwischen Hauptsatz und Nebensatz muss immer ein Komma stehen.','Der Nebensatz beginnt oft mit einer Konjunktion: weil, da, obwohl, damit, wenn, dass, sodass, nachdem, während, bevor.','Im Nebensatz steht das gebeugte Verb am Satzende.'],
+  bsp:['Die Imker tragen Handschuhe bei ihrer Arbeit, damit die Bienen sie nicht stechen.','Wenn Bienen einen Honigdieb wittern, senden sie Duftstoffe aus.'],
+  st:['verk','komma','plan']},
+ {id:'rs',nr:3,titel:'Relativsätze',seite:'AH S. 59',kurz:'der, die, das, welcher …',farbe:'#8a3ad6',
+  merk:['Relativsätze sind Nebensätze, die ein Bezugswort (Nomen oder Pronomen) näher erklären.','Sie beginnen mit einem Relativpronomen: der, die, das oder welcher, welche, welches.','Ein Relativsatz wird immer durch ein Komma vom Hauptsatz abgetrennt.','Ist er eingeschoben, steht vor und hinter dem Relativsatz ein Komma.'],
+  bsp:['Die Polizei hat auch tierische Beamte, die mit ihrem Geruchssinn bei der Spurensuche helfen.','Hunde, die eine gute Spürnase besitzen, werden von der Polizei ausgebildet.'],
+  st:['luecke','verb']},
+ {id:'dd',nr:4,titel:'das oder dass',seite:'AH S. 60',kurz:'Probe mit „welches“',farbe:'#e8a300',
+  merk:['Nebensätze mit das oder dass werden durch Komma abgetrennt.','Das Relativpronomen das bezieht sich auf ein Bezugswort davor (meist ein Nomen).','Die Konjunktion dass bezieht sich auf ein Verb (z. B. sagen, hoffen, wissen, merken, meinen).','Probe: Kannst du welches einsetzen, schreibst du das. Geht das nicht, schreibst du dass.'],
+  bsp:['In Krimis gibt es oft ein Rätsel, das (welches) von einem Detektiv gelöst wird.','Während eines Krimis merkt man oft, dass die Spannung steigt.'],
+  st:['luecke','verk']},
+ {id:'wr',nr:5,titel:'Wörtliche Rede',seite:'AH S. 88',kurz:'„ “ : und Komma',farbe:'#e5463b',
+  merk:['Die wörtliche Rede steht in Anführungszeichen: „ unten am Anfang, “ oben am Ende.','Begleitsatz vorne: Doppelpunkt. Max erklärt: „Springreiten ist ein tolles Hobby.“','Begleitsatz hinten: Komma nach dem “. „Springreiten ist ein tolles Hobby“, erklärt Max.','Begleitsatz in der Mitte: zwei Kommas. „Springreiten“, erklärt Tom, „ist ein tolles Hobby.“'],
+  bsp:[],
+  st:['umf','zeichen','begl']}
+];
+const MOD=Object.fromEntries(MODS.map(m=>[m.id,m]));
+
+/* ---------- Übungen ---------- */
+// mc: q (Frage), ctx (Sätze), o (Antworten, erste ist richtig), ok (weitere richtige Indizes), why
+// zs: x (Text), mode 'komma' oder 'alle', gap (Auswahl für Lücken)
+const C=(x,o={})=>Object.assign({t:'zs',mode:'komma',x},o);
+const Z=(x,o={})=>Object.assign({t:'zs',mode:'alle',x},o);
+const MC=(q,o,why,ex={})=>Object.assign({t:'mc',q,o,why},ex);
+const TF=(q,a,why)=>({t:'mc',q:'Richtig oder falsch?',ctx:[q],o:['Richtig','Falsch'],a:a?0:1,keep:true,why});
+
+const KONJ=['und','sondern','denn','aber','doch'];
+function konj(a,b,ans,res,also){const o=[ans].concat(KONJ.filter(k=>k!==ans));const ok=(also||[]).map(k=>o.indexOf(k));
+  return MC('Verknüpfe die beiden Sätze. Welches Bindewort passt?',o,`So heißt der Satz: <i>${res}</i>`,{ctx:[a,b],ok,src:'AH S. 57/1'})}
+
+const ST={
+ sr:{
+  verk:{t:'Sätze verknüpfen',ic:'🔗',m:'Bindewort aus dem Wortspeicher wählen · AH S. 57/1',n:0,items:[
+   konj('Totenkopfäffchen sehen sehr lieb und niedlich aus.','In Wirklichkeit handelt es sich um wilde, gefährliche Tiere.','doch','Totenkopfäffchen sehen sehr lieb und niedlich aus, doch in Wirklichkeit handelt es sich um wilde, gefährliche Tiere.',['aber']),
+   konj('Die Gewaltbereitschaft dieser Affen sah ein Dieb nicht nur aus der Ferne.','Er spürte sie auch am eigenen Leib.','sondern','Die Gewaltbereitschaft dieser Affen sah ein Dieb nicht nur aus der Ferne, sondern er spürte sie auch am eigenen Leib.'),
+   konj('In Neuseeland brach dieser Dieb in einen Zoo ein.','Er wollte dort ein Totenkopfäffchen stehlen.','denn','In Neuseeland brach dieser Dieb in einen Zoo ein, denn er wollte dort ein Totenkopfäffchen stehlen.'),
+   konj('Die Tiere ließen sich das nicht gefallen.','Sie wehrten sich gegen den Eindringling.','und','Die Tiere ließen sich das nicht gefallen(,) und sie wehrten sich gegen den Eindringling. Vor <b>und</b> darf das Komma wegfallen.'),
+   konj('Mehreren Zeitungsberichten zufolge verprügelten die Äffchen den Mann.','Sie vertrieben ihn aus ihrem Gehege.','und','Mehreren Zeitungsberichten zufolge verprügelten die Äffchen den Mann(,) und sie vertrieben ihn aus ihrem Gehege.'),
+   konj('Der Mann erlitt leichte Verletzungen.','Auch die Tiere waren nach diesem Einbruch etwas verstört.','aber','Der Mann erlitt leichte Verletzungen, aber auch die Tiere waren nach diesem Einbruch etwas verstört.',['doch']),
+   TF('Vor „aber“ darf das Komma wegfallen.',false,'Vor <b>aber</b>, <b>denn</b>, <b>sondern</b>, <b>doch</b> steht immer ein Komma. Nur vor <b>und</b> / <b>oder</b> darf es wegfallen.'),
+   TF('Im Hauptsatz steht das gebeugte Verb an zweiter Satzgliedstelle.',true,'Genau: <i>Du <u>fütterst</u> die Zebras.</i> Das Verb steht an Stelle 2.')]},
+  komma:{t:'Kommas setzen',ic:'✏️',m:'Hauptsätze trennen · AH S. 57/2, Buch S. 308',n:0,items:[
+   C('Aus der Ferne wirken viele Wildtiere niedlich und zahm[,#R] aber man sollte sich diesen Tieren trotzdem nicht einfach nähern[,#R] denn sie können zum Beispiel aus Angst vor uns Menschen angriffslustig werden.',{src:'AH S. 57/2'}),
+   C('Du fütterst die Zebras[,#R] ich reinige den Stall.',{src:'AH S. 57'}),
+   C('Welche Musik hörst du[,#R] welche Sprachen sprichst du[(,)#R] und was machst du in deiner Freizeit?',{src:'Buch S. 308/1'}),
+   C('Die Klasse entscheidet sich für neun Fragen[,#R] alle schreiben diese auf ein Blatt.',{src:'Buch S. 308/1'}),
+   C('Jeder Schüler beantwortet die Fragen zu seiner Person[,#R] aber drei Fragen beantwortet er falsch.',{src:'Buch S. 308/1'})]}
+ },
+ sg:{
+  verk:{t:'Sätze verknüpfen',ic:'🔗',m:'Konjunktion und Verb am Ende · AH S. 58/2 und 3',n:0,items:[
+   MC('Verknüpfe zu einem Satzgefüge. Welcher Satz ist richtig?',['Manche Deodorants sorgen für Bienenstiche, weil sie dem Warnduftstoff der Insekten ähneln.','Manche Deodorants sorgen für Bienenstiche, weil sie ähneln dem Warnduftstoff der Insekten.','Manche Deodorants sorgen für Bienenstiche weil sie dem Warnduftstoff der Insekten ähneln.'],'Im Nebensatz steht das gebeugte Verb (<i>ähneln</i>) am Ende, und vor <i>weil</i> steht ein Komma.',{ctx:['Manche Deodorants sorgen für Bienenstiche.','Sie ähneln dem Warnduftstoff der Insekten.'],long:1,src:'AH S. 58/2 A'}),
+   MC('Verknüpfe zu einem Satzgefüge. Welcher Satz ist richtig?',['So riechen manche Menschen für die Bienen nach Gefahr, obwohl sie dem Bienenvolk gar nichts Böses antun wollen.','So riechen manche Menschen für die Bienen nach Gefahr, obwohl sie wollen dem Bienenvolk gar nichts Böses antun.','So riechen manche Menschen für die Bienen nach Gefahr obwohl sie dem Bienenvolk gar nichts Böses antun wollen.'],'Nebensatz mit <i>obwohl</i>: Komma davor, das gebeugte Verb (<i>wollen</i>) ganz ans Ende.',{ctx:['So riechen manche Menschen für die Bienen nach Gefahr.','Sie wollen dem Bienenvolk gar nichts Böses antun.'],long:1,src:'AH S. 58/2 B'}),
+   MC('Jetzt beginnt der Satz mit dem Nebensatz. Welcher Satz ist richtig?',['Weil sie dem Warnduftstoff der Insekten ähneln, sorgen manche Deodorants für Bienenstiche.','Weil sie dem Warnduftstoff der Insekten ähneln, manche Deodorants sorgen für Bienenstiche.','Weil sie dem Warnduftstoff der Insekten ähneln sorgen manche Deodorants für Bienenstiche.'],'Steht der Nebensatz vorne, folgt nach dem Komma direkt das Verb des Hauptsatzes: <i>…, sorgen manche Deodorants …</i>',{long:1,src:'AH S. 58/3'}),
+   MC('Jetzt beginnt der Satz mit dem Nebensatz. Welcher Satz ist richtig?',['Obwohl sie dem Bienenvolk gar nichts Böses antun wollen, riechen manche Menschen für die Bienen nach Gefahr.','Obwohl sie dem Bienenvolk gar nichts Böses antun wollen, manche Menschen riechen für die Bienen nach Gefahr.','Obwohl sie dem Bienenvolk gar nichts Böses antun wollen riechen manche Menschen für die Bienen nach Gefahr.'],'Nebensatz vorne, dann Komma, dann sofort das Verb des Hauptsatzes: <i>…, riechen manche Menschen …</i>',{long:1,src:'AH S. 58/3'}),
+   MC('Welche Konjunktion passt?',['damit','obwohl','bevor'],'<i>damit</i> nennt einen Zweck: Die Handschuhe sollen vor Stichen schützen.',{ctx:['Die Imker tragen Handschuhe bei ihrer Arbeit, ___ die Bienen sie nicht stechen.'],src:'AH S. 58'}),
+   MC('Welche Konjunktion passt?',['damit','sodass','obwohl'],'<i>damit</i>: Die Düfte haben den Zweck, dass die Tiere sich verständigen.',{ctx:['Viele Tiere nutzen besondere Düfte statt Laute, ___ sie sich untereinander verständigen können.'],src:'AH S. 58/1'}),
+   MC('Welche Konjunktion passt?',['bevor','weil','obwohl'],'<i>bevor</i>: Die Warnung kommt, ehe der Dieb zugreifen kann.',{ctx:['Wie eine stille Alarmanlage warnen diese Düfte das übrige Bienenvolk, ___ der Eindringling einen Diebstahl begehen kann.'],src:'AH S. 58/1'}),
+   MC('Welche Konjunktion passt?',['sodass','bevor','obwohl'],'<i>sodass</i> nennt eine Folge: Der Honig ist dadurch gesichert.',{ctx:['Kampfbereit treten dann die Insekten auf, ___ ihr Honig gesichert ist.'],src:'AH S. 58/1'})]},
+  komma:{t:'Kommas setzen',ic:'✏️',m:'Nebensätze abtrennen · AH S. 58/1, Buch S. 308',n:0,items:[
+   C('Viele Tiere nutzen besondere Düfte statt Laute[,#G] damit sie sich untereinander verständigen können.',{src:'AH S. 58/1'}),
+   C('Wenn zum Beispiel Bienen einen Honigdieb wittern[,#G] senden sie spezielle Duftstoffe aus.',{src:'AH S. 58/1'}),
+   C('Wie eine stille Alarmanlage warnen diese Düfte das übrige Bienenvolk[,#G] bevor der Eindringling einen Diebstahl begehen kann.',{src:'AH S. 58/1'}),
+   C('Kampfbereit treten dann die Insekten auf[,#G] sodass ihr Honig gesichert ist.',{src:'AH S. 58/1'}),
+   C('Jeder braucht[,#G] bevor es losgeht[,#G] ein Foto vom Wahrzeichen einer Stadt.',{src:'Buch S. 308/3'}),
+   C('Außerdem benötigt ihr ein Papier gleicher Größe[,#G] weil das Foto damit genau abgedeckt werden soll.',{src:'Buch S. 308/3'}),
+   C('Nachdem ihr das Papier in sechs Puzzleteile geschnitten habt[,#G] deckt ihr das Foto damit ab.',{src:'Buch S. 308/3'}),
+   C('Wenn ein Spieler die abgebildete Stadt errät[,#G] gewinnt er das Spiel.',{src:'Buch S. 308/3'})]},
+  plan:{t:'Satzbauplan',ic:'🧩',m:'Hs und Ns erkennen · wie AH S. 61/1',n:0,items:[]}
+ },
+ rs:{
+  luecke:{t:'Lückentext',ic:'✏️',m:'der/die/das und Kommas · AH S. 59/1',n:0,items:[
+   C('Treue Vierbeiner[,#L] {die} die Polizei bei der Spurensuche unterstützen[,#L] nennt man Mantrailer.',{gap:['der','die','das'],src:'AH S. 59/1'}),
+   C('Für sie werden Spuren sichtbar[,#L] {die} für ihre zweibeinigen Besitzer unsichtbar sind.',{gap:['der','die','das'],src:'AH S. 59/1'}),
+   C('Ein Schäferhund[,#L] {der} über 250 Millionen Riechzellen verfügt[,#L] ist somit eine große Hilfe bei der Tätersuche.',{gap:['der','die','das'],src:'AH S. 59/1'}),
+   C('Der Rüde Rufus kann beispielsweise den Farbstoff[,#L] {der} bei dem Druck bestimmter Geldscheine verwendet wird[,#L] riechen.',{gap:['der','die','das'],src:'AH S. 59/1'}),
+   C('Dafür wird er mit seinem Lieblingsspielzeug[,#L] {das} sein zweibeiniger Kollege immer dabeihat[,#L] belohnt.',{gap:['der','die','das'],src:'AH S. 59/1'}),
+   C('„Für Rufus ist das Spurensuchen ein Spiel[,#L] {das} er immer gewinnen will“, sagt Kommissar Rolf.',{gap:['der','die','das'],src:'AH S. 59/1'})]},
+  verb:{t:'Sätze verbinden',ic:'🔗',m:'Relativsatz bilden · AH S. 59/1b und 2',n:0,items:[
+   MC('Verbinde die Sätze mit einem Relativsatz. Welcher Satz ist richtig?',['Letzte Woche half Rufus bei der Suche nach Isabel, die beim Spielen plötzlich verschwunden war.','Letzte Woche half Rufus bei der Suche nach Isabel, die war beim Spielen plötzlich verschwunden.','Letzte Woche half Rufus bei der Suche nach Isabel, der beim Spielen plötzlich verschwunden war.'],'Bezugswort <i>Isabel</i> → <i>die</i>. Im Relativsatz steht das Verb (<i>war</i>) am Ende.',{ctx:['Letzte Woche half Rufus bei der Suche nach Isabel.','Isabel war beim Spielen plötzlich verschwunden.'],long:1,src:'AH S. 59/2 A'}),
+   MC('Verbinde die Sätze mit einem Relativsatz. Welcher Satz ist richtig?',['Die Polizei erhielt einen Anruf von Isabels Vater, der sehr verzweifelt klang.','Die Polizei erhielt einen Anruf von Isabels Vater, der klang sehr verzweifelt.','Die Polizei erhielt einen Anruf von Isabels Vater das sehr verzweifelt klang.'],'Bezugswort <i>der Vater</i> → <i>der</i>. Komma davor, Verb (<i>klang</i>) am Ende.',{ctx:['Die Polizei erhielt einen Anruf von Isabels Vater.','Der Vater klang sehr verzweifelt.'],long:1,src:'AH S. 59/2 B'}),
+   MC('Verbinde die Sätze mit einem Relativsatz. Welcher Satz ist richtig?',['Sofort kamen Kommissar Rolf und sein Hund zum Spielplatz, der neben einer Eisdiele liegt.','Sofort kamen Kommissar Rolf und sein Hund zum Spielplatz, die neben einer Eisdiele liegt.','Sofort kamen Kommissar Rolf und sein Hund zum Spielplatz der neben einer Eisdiele liegt.'],'Bezugswort <i>der Spielplatz</i> → <i>der</i>. Vor dem Relativsatz steht ein Komma.',{ctx:['Sofort kamen Kommissar Rolf und sein Hund zum Spielplatz.','Der Spielplatz liegt neben einer Eisdiele.'],long:1,src:'AH S. 59/2 C'}),
+   MC('Verbinde die Sätze mit einem Relativsatz. Welcher Satz ist richtig?',['Schnell fand Rufus Isabel, die ein Vanilleeis aß.','Schnell fand Rufus Isabel, die aß ein Vanilleeis.','Schnell fand Rufus Isabel, das ein Vanilleeis aß.'],'Bezugswort <i>Isabel</i> → <i>die</i>. Das Verb <i>aß</i> steht am Ende.',{ctx:['Schnell fand Rufus Isabel.','Isabel aß ein Vanilleeis.'],long:1,src:'AH S. 59/2 D'}),
+   MC('Auf welches Bezugswort bezieht sich „die“?',['Vierbeiner','Polizei','Spurensuche'],'<i>Treue <u>Vierbeiner</u>, die … unterstützen</i>: Die Vierbeiner unterstützen die Polizei.',{ctx:['Treue Vierbeiner, die die Polizei bei der Spurensuche unterstützen, nennt man Mantrailer.'],src:'AH S. 59/1b'}),
+   MC('Auf welches Bezugswort bezieht sich „der“?',['Farbstoff','Druck','Rüde'],'Der <u>Farbstoff</u> wird beim Druck der Geldscheine verwendet.',{ctx:['Der Rüde Rufus kann beispielsweise den Farbstoff, der bei dem Druck bestimmter Geldscheine verwendet wird, riechen.'],src:'AH S. 59/1b'}),
+   MC('Auf welches Bezugswort bezieht sich „das“?',['Lieblingsspielzeug','Kollege','Rufus'],'Das <u>Lieblingsspielzeug</u> hat der Kollege immer dabei.',{ctx:['Dafür wird er mit seinem Lieblingsspielzeug, das sein zweibeiniger Kollege immer dabeihat, belohnt.'],src:'AH S. 59/1b'})]}
+ },
+ dd:{
+  luecke:{t:'Lückentext',ic:'✏️',m:'das oder dass und Kommas · AH S. 60/1',n:0,items:[
+   C('Forscher haben herausgefunden[,#D] {dass} jeder Film unterschiedliche Düfte im Kino hinterlässt.',{gap:['das','dass'],src:'AH S. 60/1'}),
+   C('Das Gefühl der Spannung[,#L] {das} Menschen beim Schauen eines Krimis haben[,#L] führt zur Produktion von chemischen Stoffen.',{gap:['das','dass'],src:'AH S. 60/1'}),
+   C('Diese Stoffe werden vom Publikum[,#L] {das} gebannt auf die Leinwand starrt[,#L] aufgenommen.',{gap:['das','dass'],src:'AH S. 60/1'}),
+   C('Viele Wissenschaftler und Wissenschaftlerinnen meinen[,#D] {dass} Kinoanbieter diese Entdeckung nutzen könnten, um die Kinobesucher zu beeinflussen.',{gap:['das','dass'],src:'AH S. 60/1'}),
+   C('Vielleicht riecht das Kino[,#L] {das} normalerweise nur nach Popcorn duftet[,#L] bald nach Spannung, bevor der Film anfängt.',{gap:['das','dass'],src:'AH S. 60/1'}),
+   C('In Krimis gibt es oft ein Rätsel[,#L] {das} von einem Detektiv gelöst wird.',{gap:['das','dass'],src:'AH S. 60'}),
+   C('Während eines Krimis merkt man oft[,#D] {dass} die Spannung steigt.',{gap:['das','dass'],src:'AH S. 60'})]},
+  verk:{t:'Sätze verknüpfen',ic:'🔗',m:'mit „dass“ verbinden · AH S. 60/2',n:0,items:[
+   MC('Verknüpfe mit „dass“. Welcher Satz ist richtig?',['Viele waren überrascht, dass „Die drei !!!“ in die deutschen Kinos kamen.','Viele waren überrascht, dass „Die drei !!!“ kamen in die deutschen Kinos.','Viele waren überrascht, das „Die drei !!!“ in die deutschen Kinos kamen.'],'<i>dass</i> gehört zu <i>überrascht</i>, „welches“ passt nicht. Komma davor, Verb (<i>kamen</i>) am Ende.',{ctx:['Viele waren überrascht: „Die drei !!!“ kamen in die deutschen Kinos.'],long:1,src:'AH S. 60/2 A'}),
+   MC('Verknüpfe mit „dass“. Welcher Satz ist richtig?',['Man kann sich gut vorstellen, dass die Nachwuchsschnüfflerinnen den drei Fragezeichen-Jungen Konkurrenz machen.','Man kann sich gut vorstellen, dass die Nachwuchsschnüfflerinnen machen den drei Fragezeichen-Jungen Konkurrenz.','Man kann sich gut vorstellen, das die Nachwuchsschnüfflerinnen den drei Fragezeichen-Jungen Konkurrenz machen.'],'<i>dass</i> nach <i>vorstellen</i>. Im dass-Satz steht <i>machen</i> am Ende.',{ctx:['Man kann sich gut vorstellen: Die Nachwuchsschnüfflerinnen machen den drei Fragezeichen-Jungen Konkurrenz.'],long:1,src:'AH S. 60/2 B'}),
+   MC('Verknüpfe mit „dass“. Welcher Satz ist richtig?',['Es ist nicht verwunderlich, dass auch Mädchen Kriminalfälle auf der Leinwand lösen können.','Es ist nicht verwunderlich, dass auch Mädchen können Kriminalfälle auf der Leinwand lösen.','Es ist nicht verwunderlich dass auch Mädchen Kriminalfälle auf der Leinwand lösen können.'],'Komma vor <i>dass</i>, das gebeugte Verb (<i>können</i>) ans Ende.',{ctx:['Es ist nicht verwunderlich: Auch Mädchen können Kriminalfälle auf der Leinwand lösen.'],long:1,src:'AH S. 60/2 C'}),
+   TF('Wenn man „welches“ einsetzen kann, schreibt man „das“.',true,'Das ist die Probe aus dem Merkkasten: <i>ein Rätsel, das (welches) …</i>'),
+   TF('„dass“ bezieht sich auf ein Nomen davor.',false,'Auf ein Nomen bezieht sich das Relativpronomen <b>das</b>. <b>dass</b> bezieht sich auf ein Verb wie <i>sagen, hoffen, wissen, merken, meinen</i>.'),
+   TF('Nebensätze mit „das“ oder „dass“ werden durch Komma abgetrennt.',true,'Ja, beide leiten einen Nebensatz ein, also immer mit Komma.')]}
+ },
+ wr:{
+  umf:{t:'Begleitsatz umstellen',ic:'🔄',m:'vorne, hinten, Mitte · AH S. 88/1',n:0,items:[
+   MC('Stelle den Begleitsatz nach hinten. Welcher Satz ist richtig?',['„Pferde sind die schönsten Tiere“, sagt Leonie.','„Pferde sind die schönsten Tiere.“, sagt Leonie.','„Pferde sind die schönsten Tiere“ sagt Leonie.','„Pferde sind die schönsten Tiere, “sagt Leonie.'],RULE.W2,{ctx:['Leonie sagt: „Pferde sind die schönsten Tiere.“'],long:1,src:'AH S. 88/1'}),
+   MC('Schiebe den Begleitsatz in die Mitte. Welcher Satz ist richtig?',['„Pferde“, sagt Leonie, „sind die schönsten Tiere.“','„Pferde, sagt Leonie, sind die schönsten Tiere.“','„Pferde“ sagt Leonie „sind die schönsten Tiere.“','„Pferde“, sagt Leonie: „sind die schönsten Tiere.“'],RULE.W3,{ctx:['Leonie sagt: „Pferde sind die schönsten Tiere.“'],long:1,src:'AH S. 88/1'}),
+   MC('Wo steht hier der Begleitsatz?',['vorne','hinten','in der Mitte'],RULE.W1,{ctx:['Max erklärt: „Springreiten ist ein tolles Hobby.“'],src:'AH S. 88'}),
+   MC('Wo steht hier der Begleitsatz?',['in der Mitte','vorne','hinten'],RULE.W3,{ctx:['„Springreiten“, erklärt Tom, „ist ein tolles Hobby.“'],src:'AH S. 88'}),
+   MC('Welches Zeichen steht nach einem Begleitsatz vorne?',['Doppelpunkt :','Komma ,','Punkt .'],RULE.W1,{src:'AH S. 88'}),
+   MC('Eingeschobene Begleitsätze werden durch … von der wörtlichen Rede abgetrennt.',['Kommas','Doppelpunkte','Anführungszeichen'],RULE.W3,{src:'AH S. 89/1 D'})]},
+  zeichen:{t:'Zeichen setzen',ic:'💬',m:'„ “ : , einsetzen · AH S. 88/2',n:0,items:[
+   Z('[„]Ich würde so gerne Dressur- oder Springreiten machen, aber ein Pferd ist zu teuer[“,#W2] erzählt Emma.',{src:'AH S. 88/2'}),
+   Z('Paula schlägt ihr vor[:„#W1] Dann versuche es doch mal mit Hobby Horsing. Dafür brauchst du nur ein Steckenpferd, auf dem du reitest.[“#Q]',{src:'AH S. 88/2'}),
+   Z('[„]Reiten auf einem Steckenpferd[“,#W3] widerspricht Emma[,„#W3] ist doch nur etwas für kleine Kinder.[“#Q]',{src:'AH S. 88/2'}),
+   Z('Paula sagt[:„#W1] Das stimmt so nicht. In Finnland betreiben diesen Sport viele Tausend Teenager.[“#Q]',{src:'AH S. 88/2'}),
+   Z('[„]Vielleicht[“,#W3] meint Emma[,„#W3] sollte ich doch mal darüber nachdenken.[“#Q]',{src:'AH S. 88/2'})]},
+  begl:{t:'Steckenpferd-Gespräch',ic:'🐴',m:'Zeichen bei der wörtlichen Rede · AH S. 88/3',n:0,items:[
+   Z('[„]Mama, ich wünsche mir zum Geburtstag ein Steckenpferd[“,#W2] bittet Emma.',{src:'AH S. 88/3'}),
+   Z('Die Mutter fragt[:„#W1] Ist das dein Ernst?[“#Q]',{src:'AH S. 88/3'}),
+   Z('[„]Steckenpferde[“,#W3] erklärt Emma[,„#W3] werden in Skandinavien sogar auf Turnieren geritten.[“#Q]',{src:'AH S. 88/3'}),
+   Z('[„]Immerhin[“,#W3] meint die Mutter[,„#W3] brauchen sie kein Futter und keinen Stall. Ich lasse mir das mal in Ruhe durch den Kopf gehen.[“#Q]',{src:'AH S. 88/3'}),
+   Z('[„]Das solltest du unbedingt machen[“,#W2] ruft Emma.',{src:'AH S. 88/3'}),
+   Z('[„]Und wie soll das genau funktionieren?[“,#W2] fragt Felix.',{src:'Buch S. 310'})]}
+ }
+};
+// Satzbauplan-Übung (wie AH S. 61/1)
+const PLANS=['Hs, Hs.','Hs, Ns.','Hs, Ns, Hs.','Ns, Hs.'];
+const PLANWHY={'Hs, Hs.':'Zwei Hauptsätze: In beiden steht das gebeugte Verb an zweiter Stelle.','Hs, Ns.':'Erst der Hauptsatz, dann der Nebensatz mit Konjunktion und Verb am Ende.','Hs, Ns, Hs.':'Der Nebensatz ist in den Hauptsatz eingeschoben: Komma davor und dahinter.','Ns, Hs.':'Der Satz beginnt mit dem Nebensatz (Konjunktion vorne, Verb am Ende), danach kommt der Hauptsatz.'};
+const planQ=(s,a,src)=>MC('Welcher Satzbauplan passt?',PLANS,PLANWHY[a],{ctx:[s],src,keep:true,a:PLANS.indexOf(a)});
+ST.sg.plan.items=[
+ planQ('Die Imker tragen Handschuhe bei ihrer Arbeit, damit die Bienen sie nicht stechen.','Hs, Ns.','AH S. 58'),
+ planQ('Wenn ein Spieler die abgebildete Stadt errät, gewinnt er das Spiel.','Ns, Hs.','Buch S. 308'),
+ planQ('Der Zoodirektor ist verzweifelt, denn heute wurden Tiere gestohlen.','Hs, Hs.','AH S. 57'),
+ planQ('Jeder braucht, bevor es losgeht, ein Foto vom Wahrzeichen einer Stadt.','Hs, Ns, Hs.','Buch S. 308'),
+ planQ('Hunde, die eine gute Spürnase besitzen, werden von der Polizei ausgebildet.','Hs, Ns, Hs.','AH S. 59'),
+ planQ('Du fütterst die Zebras, ich reinige den Stall.','Hs, Hs.','AH S. 57'),
+ planQ('Nachdem ihr das Papier in sechs Puzzleteile geschnitten habt, deckt ihr das Foto damit ab.','Ns, Hs.','Buch S. 308'),
+ planQ('Viele Tiere nutzen besondere Düfte statt Laute, damit sie sich untereinander verständigen können.','Hs, Ns.','AH S. 58')];
+
+/* ---------- GLN-Training: Diktat-Texte und „Teste dich“ ---------- */
+const EXTRA={
+ d1:{t:'Diktat: Warum spielen Tiere?',ic:'🎧',m:'Ganzer Text, Kommas selbst setzen · Buch S. 309',test:0,items:[
+   C('Ein Rabe erinnert uns an einen Fußballspieler[,#G] weil er immer wieder gegen einen Ball tritt. Ganz so geschickt wie Neymar kickt er natürlich nicht[,#R] aber nach Fußball sieht es schon aus. Hunde hetzen Stöckchen hinterher[,#R] Katzen balgen mit einem Wollknäuel[,#R] Seehunde jonglieren mit Bällen. Warum machen Tiere das? Indem die Katze ein Wollknäuel verfolgt[,#G] trainiert sie ihre Geschicklichkeit als Jägerin. Bergziegen[,#L] die von Fels zu Fels springen[,#L] üben sich ebenfalls. Sie proben die Flucht[,#L] die ihnen vielleicht eines Tages das Leben rettet. Und Schildkröten[,#L] die an einem Tau ziehen[,#L] trainieren ihre Muskeln. Ein bisschen Kraft hat ja noch nie geschadet!',{long:1,title:'Warum spielen Tiere?',src:'Buch S. 309/2'})]},
+ d2:{t:'Diktat: Ein Wettlauf gegen die Zeit',ic:'🎧',m:'Wörtliche Rede im ganzen Text · Buch S. 310',test:0,items:[
+   Z('[„]Ich habe eine lustige Spielidee![“,#W2] kichert Anna. [„#Q]Meine Eltern[“,#W3] erklärt sie[,„#W3] veranstalten täglich einen Wettlauf gegen die Zeit. Ich finde, das könnten wir auch mal versuchen![“#Q] [„#Q]Und wie soll das genau funktionieren?[“,#W2] fragt Felix. Da überlegt Anna kurz und sagt[:„#W1] Na, ganz einfach! Wir stellen einen Wecker so ein, dass er in zehn Minuten klingelt, und dann …[“#Q] Da ruft Felix schon dazwischen[:„#W1] Ich hab’s verstanden! Eine Mannschaft versteckt den Wecker[(,)#R] und die andere muss ihn finden, bevor er klingelt. Stimmt’s?[“#Q] [„#Q]Haargenau[“,#W2] bestätigt Anna. [„#Q]Vielleicht[“,#W3] ergänzt sie dann[,„#W3] fallen uns beim Spielen ja noch ein paar andere Regeln ein.[“#Q]',{long:1,title:'Ein Wettlauf gegen die Zeit',src:'Buch S. 310'})]},
+ d3:{t:'Diktat: Die Alarmanlage der Bienen',ic:'🎧',m:'Ganzer Text, Kommas selbst setzen · AH S. 58',test:0,items:[
+   C('Viele Tiere nutzen besondere Düfte statt Laute[,#G] damit sie sich untereinander verständigen können. Wenn zum Beispiel Bienen einen Honigdieb wittern[,#G] senden sie spezielle Duftstoffe aus. Wie eine stille Alarmanlage warnen diese Düfte das übrige Bienenvolk[,#G] bevor der Eindringling einen Diebstahl begehen kann. Kampfbereit treten dann die Insekten auf[,#G] sodass ihr Honig gesichert ist.',{long:1,title:'Die Alarmanlage der Bienen',src:'AH S. 58/1'})]},
+ d4:{t:'Diktat: Städte erkennen',ic:'🎧',m:'Ganzer Text, Kommas selbst setzen · Buch S. 308',test:0,items:[
+   C('Jeder braucht[,#G] bevor es losgeht[,#G] ein Foto vom Wahrzeichen einer Stadt. Außerdem benötigt ihr ein Papier gleicher Größe[,#G] weil das Foto damit genau abgedeckt werden soll. Nachdem ihr das Papier in sechs Puzzleteile geschnitten habt[,#G] deckt ihr das Foto damit ab. Enthüllt euer Foto[,#G] indem ihr die Puzzleteile vom Foto nach und nach herunternehmt. Wenn ein Spieler die abgebildete Stadt errät[,#G] gewinnt er das Spiel.',{long:1,title:'Städte erkennen',src:'Buch S. 308/3'})]},
+ d5:{t:'Diktat: Lügendetektor',ic:'🎧',m:'Ganzer Text, Kommas selbst setzen · Buch S. 308',test:0,items:[
+   C('Welche Musik hörst du[,#R] welche Sprachen sprichst du[(,)#R] und was machst du in deiner Freizeit? Jeder Schüler notiert drei Fragen zu seinen Mitschülern[(,)#R] und er präsentiert sie in der Klasse. Die Klasse entscheidet sich für neun Fragen[,#R] alle schreiben diese auf ein Blatt. Jeder Schüler beantwortet die Fragen zu seiner Person[,#R] aber drei Fragen beantwortet er falsch. Alle Schüler lesen ihre Lösungen vor[(,)#R] und die Klasse errät die drei falschen Antworten.',{long:1,title:'Lügendetektor',src:'Buch S. 308/1'})]},
+ t61:{t:'Teste dich: Sätze unterscheiden',ic:'📝',m:'Die Aufgaben von AH S. 61',test:1,items:[
+   planQ('Kriminalserien, die von mehr als 14 Millionen Menschen angeschaut werden, beeinflussen die Zuschauer.','Hs, Ns, Hs.','AH S. 61/1 A'),
+   planQ('Weil sie bei der Verbrechensaufklärung zuschauen, lernen die Menschen viel über die Polizeiarbeit.','Ns, Hs.','AH S. 61/1 B'),
+   planQ('Zuschauer sind sich Gefahrensituationen stärker bewusst, sodass sie Vorsichtsmaßnahmen treffen.','Hs, Ns.','AH S. 61/1 C'),
+   planQ('Das Publikum kann auch Zusammenhänge besser erkennen, denn Krimiserien fördern das logische Denken.','Hs, Hs.','AH S. 61/1 D'),
+   C('Ein junger Mann stahl die Handtasche einer Fußgängerin[,#G] während er sie nach dem Weg fragte. Der Dieb griff sofort nach ihrem Geldbeutel[,#G] da er keine Zeit verlieren wollte. Danach warf er die Handtasche in einen nahe gelegenen See[,#G] damit seine Fingerabdrücke im Wasser verschwinden.',{long:1,title:'Setze die fehlenden Kommas.',src:'AH S. 61/2'}),
+   MC('Verknüpfe mit einer Konjunktion aus dem Wortspeicher. Welcher Satz ist richtig?',['Die Polizisten lachten laut los, nachdem sie den Spuren bis zum See gefolgt waren.','Die Polizisten lachten laut los, nachdem sie waren den Spuren bis zum See gefolgt.','Die Polizisten lachten laut los nachdem sie den Spuren bis zum See gefolgt waren.'],'Nebensatz mit <i>nachdem</i>: Komma davor, Verb (<i>waren</i>) am Ende.',{ctx:['Die Polizisten lachten laut los.','Sie waren den Spuren bis zum See gefolgt.'],long:1,src:'AH S. 61/3a'}),
+   MC('Verknüpfe mit einer Konjunktion aus dem Wortspeicher. Welcher Satz ist richtig?',['Der Dieb hatte die Eisschicht auf dem See übersehen, weil er in Eile war.','Der Dieb hatte die Eisschicht auf dem See übersehen, weil er war in Eile.','Der Dieb hatte die Eisschicht auf dem See übersehen, denn er in Eile war.'],'Nach <i>weil</i> steht das Verb am Ende. Nach <i>denn</i> (Hauptsatz) stünde es an zweiter Stelle: <i>denn er war in Eile</i>.',{ctx:['Der Dieb hatte die Eisschicht auf dem See übersehen.','Er war in Eile.'],long:1,src:'AH S. 61/3a'}),
+   MC('Verbinde mit einem Relativpronomen. Welcher Satz ist richtig?',['So konnte ein Kommissar, der auf das gefrorene Eis trat, die Handtasche zurückholen.','So konnte ein Kommissar, der trat auf das gefrorene Eis, die Handtasche zurückholen.','So konnte ein Kommissar, der auf das gefrorene Eis trat die Handtasche zurückholen.'],'Eingeschobener Relativsatz: Komma davor und dahinter, Verb (<i>trat</i>) am Ende.',{ctx:['So konnte ein Kommissar die Handtasche zurückholen.','Ein Kommissar trat auf das gefrorene Eis.'],long:1,src:'AH S. 61/3b'}),
+   MC('Verbinde mit einem Relativpronomen. Welcher Satz ist richtig?',['Die Fingerabdrücke, die sich auf der Tasche befanden, halfen beim Fassen des Diebs.','Die Fingerabdrücke, die befanden sich auf der Tasche, halfen beim Fassen des Diebs.','Die Fingerabdrücke, der sich auf der Tasche befanden, halfen beim Fassen des Diebs.'],'Bezugswort <i>die Fingerabdrücke</i> (Mehrzahl) → <i>die</i>. Verb am Ende, Kommas davor und dahinter.',{ctx:['Die Fingerabdrücke halfen beim Fassen des Diebs.','Die Fingerabdrücke befanden sich auf der Tasche.'],long:1,src:'AH S. 61/3b'}),
+   MC('Verbinde mit einem Relativpronomen. Welcher Satz ist richtig?',['Der Dieb, der gerne Kriminalserien sah, hatte nicht an alles gedacht.','Der Dieb, der sah gerne Kriminalserien, hatte nicht an alles gedacht.','Der Dieb der gerne Kriminalserien sah hatte nicht an alles gedacht.'],'Eingeschobener Relativsatz mit zwei Kommas, das Verb <i>sah</i> steht am Ende.',{ctx:['Der Dieb hatte nicht an alles gedacht.','Der Dieb sah gerne Kriminalserien.'],long:1,src:'AH S. 61/3b'})]},
+ t89:{t:'Teste dich: Zeichensetzung',ic:'📝',m:'Die Aufgaben von AH S. 89',test:1,items:[
+   MC('Welches Wort ist richtig?',['kann','muss'],'Zwischen Hauptsatz und Nebensatz <b>muss</b> immer ein Komma stehen.',{ctx:['Zwischen einem Hauptsatz und einem Nebensatz ___ ein Komma stehen.'],keep:true,a:1,src:'AH S. 89/1 A'}),
+   MC('Welches Wort ist richtig?',['ein Komma','Anführungszeichen'],RULE.A,{ctx:['Aufzählungen werden durch ___ getrennt, es sei denn, sie werden durch nebenordnende Konjunktionen wie z. B. und verbunden.'],keep:true,src:'AH S. 89/1 B'}),
+   MC('Welches Wort ist richtig?',['unterordnende','nebenordnende'],'<i>und</i>, <i>oder</i>, <i>aber</i> sind nebenordnende Konjunktionen. Unterordnende (<i>weil, dass …</i>) leiten Nebensätze ein.',{ctx:['Aufzählungen werden durch Komma getrennt, es sei denn, sie werden durch ___ Konjunktionen wie z. B. und verbunden.'],keep:true,a:1,src:'AH S. 89/1 B'}),
+   MC('Welches Wort ist richtig?',['und','aber'],'Vor <b>und</b> / <b>oder</b> fällt das Komma in der Aufzählung weg. Vor <b>aber</b> steht immer ein Komma.',{ctx:['Aufzählungen werden durch Komma getrennt, es sei denn, sie werden durch nebenordnende Konjunktionen wie z. B. ___ verbunden.'],keep:true,src:'AH S. 89/1 B'}),
+   MC('Welches Wort ist richtig?',['Anführungszeichen','Kommas'],RULE.Q,{ctx:['Die wörtliche Rede steht in ___.'],keep:true,src:'AH S. 89/1 C'}),
+   MC('Welches Wort ist richtig?',['Doppelpunkte','Kommas'],RULE.W3,{ctx:['Eingeschobene Redebegleitsätze werden durch ___ von der wörtlichen Rede abgetrennt.'],keep:true,a:1,src:'AH S. 89/1 D'}),
+   C('Manche Spiele sind so verrückt[,#D] dass man es kaum glauben kann. Dazu gehört der Gummistiefelweitwurf[,#L] der vor allem in Finnland betrieben wird. Die Weltmeisterschaft im Gummistiefelweitwurf[,#L] die jährlich stattfindet[,#L] folgt strengen Regeln. Schuhgröße[,#A] Gewicht und Höhe der Gummistiefel sind exakt festgelegt. Das Werfen mit einem Gummistiefel ist lustig[,#A] aber nicht anspruchslos. Weil der Gummistiefel keine günstige Form zum Fliegen hat[,#G] lässt er sich nämlich nicht leicht weit werfen. Wenn man es aber schafft[,#G] dass der Gummistiefel eine gute Drehung bekommt[,#G] kann er über 60 Meter weit fliegen.',{long:1,title:'Gummistiefelweitwurf: Setze die fehlenden Kommas.',src:'AH S. 89/2'}),
+   Z('[„]Wenn wir uns treffen[“,#W3] sagt Lucas[,„#W3] können wir Kirschkernweitspucken üben.[“#Q] [„#Q]Üben?[“,#W2] fragt Benni erstaunt.',{long:1,title:'Kirschkernweitspucken (1)',src:'AH S. 89/3'}),
+   Z('[„]Ja, ich habe mir überlegt[“,#W3] erklärt Lucas[,„#W3] ich könnte vielleicht nächstes Jahr an der Weltmeisterschaft im Kirschkernweitspucken teilnehmen. Ich habe nämlich Talent.[“#Q]',{long:1,title:'Kirschkernweitspucken (2)',src:'AH S. 89/3'}),
+   Z('Benni lacht[:„#W1] Na, so schwierig kann das doch nicht sein.[“#Q] [„#Q]Man muss[“,#W3] erwidert Lucas[,„#W3] zuerst die richtige Flugkurve rauskriegen, dann klappt’s.[“#Q]',{long:1,title:'Kirschkernweitspucken (3)',src:'AH S. 89/3'})]}
+};
+
+/* ---------- Tagesplan bis zum GLN ---------- */
+// Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
+const PLAN=[
+ {tag:'2026-12-03',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sr.komma','sg.verk','sg.komma']},
+ {tag:'2026-12-04',titel:'Satzbauplan und Relativsätze',hint:'Heute ist auch der Französisch-GLN, darum ein kurzer Tag.',steps:['sg.plan','rs.luecke','rs.verb']},
+ {tag:'2026-12-05',titel:'das oder dass',steps:['dd.luecke','dd.verk','t61']},
+ {tag:'2026-12-06',titel:'Wörtliche Rede',steps:['wr.umf','wr.zeichen','wr.begl','t89']},
+ {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute alles einmal wie im Diktat.',steps:['d1','d2','mix']}
+];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dLabel=k=>{const [y,m,d]=k.split('-').map(Number);const t=new Date(y,m-1,d);return WD[t.getDay()]+' '+d+'.'+m+'.'};
+function stepInfo(id){
+  if(id==='mix')return {t:'Gemischte Wiederholung',m:'Was noch wackelt, kommt dran',ic:'🔁'};
+  if(EXTRA[id])return EXTRA[id];
+  const [m,s]=id.split('.');const x=ST[m][s];return {t:MOD[m].titel+': '+x.t,m:x.m,ic:x.ic};
+}
+
+/* ---------- Lernstand ---------- */
+const LS='emma-deutsch-v1';
+const TEST=new URLSearchParams(location.search).get('test')==='1';
+const INTERVAL=[0,1,2,4,8,16];
+function fresh(){return {v:1,st:{},days:{},tests:{},done:{},stars:0,updatedAt:0,resetAt:0,settings:{name:'Emma'}}}
+function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings:Object.assign(f.settings,s&&s.settings||{}),done:Object.assign({},s&&s.done||{})})}
+function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
+let S=loadLocal()||fresh();
+if(TEST)S=mergeDefaults(JSON.parse(JSON.stringify(S)));
+function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}scheduleSync()}
+const stOf=k=>S.st[k]||{h:[],b:0,due:0,last:0,n:0};
+function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;const l=h.slice(-10);return Math.round(l.reduce((a,x)=>a+x,0)/Math.max(l.length,Math.min(h.length,10))*100)}
+function todayCount(){return S.days[dayKey()]||0}
+function streak(){let n=0;let t=Date.now();if(!S.days[dayKey(t)])t-=DAY;while(S.days[dayKey(t)]){n++;t-=DAY}return n}
+function record(key,credit){S.days[dayKey()]=(S.days[dayKey()]||0)+1;if(credit===1)S.stars=(S.stars||0)+1;if(!key)return;
+  const x=Object.assign({},stOf(key));x.h=(x.h||[]).concat([credit]).slice(-20);x.last=Date.now();x.n=(x.n||0)+1;S.st[key]=x}
+function afterRound(k,pct){const x=Object.assign({},stOf(k));if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=Date.now()+INTERVAL[x.b]*DAY-3600000;S.st[k]=x}
+const isDone=id=>!!S.done[id];
+function modPct(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+pctOf(k),0)/ks.length)}
+
+/* ---------- Sync (gleicher Familiencode wie Französisch, eigenes Fach) ---------- */
+const SB_URL='https://enangfkkstfsjvufzign.supabase.co',SB_KEY='sb_publishable_dz2OLkKBs1cF-lmpHoq1Fw_m9l-bc-G',FACH='deutsch';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const LS_REV='lernapp-rev-'+FACH;
+async function rpc(fn,args,ms=12000){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ctl.signal,cache:'no-store'});
+    const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok){const err=new Error((j&&j.message)||('HTTP '+r.status));err.code=j&&j.code;throw err}return j}finally{clearTimeout(tm)}}
+function mergeStates(a,b){
+  if(!b)return a;if(!a)return mergeDefaults(b);
+  const ra=a.resetAt||0,rb=b.resetAt||0;if(ra!==rb)return mergeDefaults(JSON.parse(JSON.stringify(ra>rb?a:b)));
+  const newer=(a.updatedAt||0)>=(b.updatedAt||0)?a:b,o=newer===a?b:a;const m=mergeDefaults(JSON.parse(JSON.stringify(newer)));
+  Object.entries(o.st||{}).forEach(([k,x])=>{const y=m.st[k];if(!y||(x.last||0)>(y.last||0))m.st[k]=x});
+  Object.entries(o.days||{}).forEach(([k,n])=>{m.days[k]=Math.max(m.days[k]||0,n||0)});
+  Object.entries(o.done||{}).forEach(([k,v])=>{if(!m.done[k]||v<m.done[k])m.done[k]=v});
+  Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x)m.tests[k]=v;else{x.best=Math.max(x.best||0,v.best||0);if((v.at||0)>(x.at||0)){x.last=v.last;x.at=v.at}}});
+  m.stars=Math.max(m.stars||0,o.stars||0);m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);m.resetAt=ra;return m}
+const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+const cloud={code:lsGet('lernapp-familiencode'),status:'aus',busy:false,again:false,last:0,rev:+(lsGet(LS_REV)||0)};
+let syncTimer=null;
+function syncLabel(){if(TEST)return 'Testmodus · nichts wird gespeichert';if(!cloud.code)return 'Nur auf diesem Gerät gespeichert';
+  if(cloud.status==='ok')return 'Synchron'+(cloud.last?' · zuletzt '+new Date(cloud.last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'');
+  if(cloud.status==='busy')return 'Wird abgeglichen …';if(cloud.status==='offline')return 'Offline · wird abgeglichen, sobald Internet da ist';
+  if(cloud.status==='code')return 'Familiencode stimmt nicht mehr';return 'Noch nicht abgeglichen'}
+function updateSyncUI(){const el=$('#syncline');if(el)el.textContent=syncLabel()}
+async function syncNow(){
+  if(!cloud.code||TEST)return;if(cloud.busy){cloud.again=true;return}
+  cloud.busy=true;if(cloud.status!=='ok'){cloud.status='busy';updateSyncUI()}
+  try{for(let i=0;i<4;i++){
+      const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});
+      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;
+      if(!same(merged,S)){S=merged;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if($('#play').hidden)render()}
+      cloud.rev=remote?remote.rev:0;
+      if(rs&&same(merged,rs))break;if(!merged.updatedAt&&!rs)break;
+      const res=await rpc('lernapp_stand_speichern',{p_code:cloud.code,p_fach:FACH,p_state:merged,p_rev:cloud.rev});
+      if(res&&res.ok){cloud.rev=res.rev;break}}
+    lsSet(LS_REV,String(cloud.rev));cloud.status='ok';cloud.last=Date.now();
+  }catch(e){cloud.status=(e&&e.code==='28000')?'code':'offline'}
+  cloud.busy=false;updateSyncUI();if(cloud.again){cloud.again=false;syncNow()}}
+function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
+window.addEventListener('online',()=>syncNow());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+
+/* ---------- Ansichten ---------- */
+const ui={view:'home',mod:null,day:null};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
+function ring(n,goal){const p=goal?Math.min(1,n/goal):0,C2=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
+function daysLeft(){const [y,m,d]=GLN_DATE.split('-').map(Number);const g=new Date(y,m-1,d);const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((g-t)/DAY)}
+function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.findIndex(p=>p.tag===k);return i>=0?i:PLAN.length-1}
+function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI()}
+function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
+  return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
+   <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?' · bestes Ergebnis '+r.best+' %':''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
+function viewHome(){
+  if(ui.day==null)ui.day=defaultDay();
+  const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
+  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!isDone(id)):[];
+  const all=D.steps.concat(open),n=all.filter(isDone).length;
+  return `
+  <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
+  <div class="hello"><div><div class="eyebrow">Deutsch · Klasse 6</div><h1>Kommas &amp; Satzzeichen</h1></div>
+    <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
+  ${dl>=0?`<div class="glnban"><div><b>${dl===0?'Heute ist GLN!':'GLN am Dienstag, 8.12.'}</b><span>Kommas, Satzreihe, Satzgefüge, Relativsätze, das/dass, wörtliche Rede</span></div>${dl>0?`<div class="cd num">${dl}<small>${dl===1?'Tag':'Tage'}</small></div>`:''}</div>`:''}
+  <div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
+    <p>${n>=all.length?'Super! Du kannst noch ein Diktat üben oder einfach Pause machen.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Jeder dauert ungefähr 5 Minuten.`}</p>
+    ${n<all.length?`<button class="btn sun" data-act="step" data-id="${all.find(id=>!isDone(id))}">Weiter machen</button>`:''}</div></div>
+  <section class="plan">
+    <div class="dnav"><button class="arr" data-act="day" data-d="-1" ${ui.day<=0?'disabled':''} aria-label="Tag vorher">‹</button>
+      <div class="dt"><b>${dLabel(D.tag)}${D.tag===today?' · heute':''}</b><span>Tag ${ui.day+1} von ${PLAN.length}</span></div>
+      <button class="arr" data-act="day" data-d="1" ${ui.day>=PLAN.length-1?'disabled':''} aria-label="Tag danach">›</button></div>
+    <div class="dtheme">${esc(D.titel)}</div>
+    ${D.hint?`<p class="muted small" style="text-align:center">${esc(D.hint)}</p>`:''}
+    ${open.length?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
+    <div class="steps2">${D.steps.map(id=>stepBtn(id)).join('')}</div>
+  </section>
+  <h2 style="font-size:22px">Die Themen</h2>
+  <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
+    <button class="mod" data-act="mod" data-mod="${m.id}">
+      <span class="nr" style="background:${m.farbe}">${m.nr}</span>
+      <span><span class="t">${esc(m.titel)}</span>
+      <span class="m" style="display:block">${esc(m.kurz)} · ${esc(m.seite)}</span>
+      <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
+      <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
+    </button>`}).join('')}</div>
+  <h2 style="font-size:22px">GLN-Training</h2>
+  <div class="steps2">${['d1','d2','d3','d4','d5','t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
+  <p class="sync" id="syncline"></p>`;
+}
+function merkHTML(m){return `<div class="merk"><small>Merkkasten · ${esc(m.seite)}${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" data-mod="${m.id}" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>
+  <ul>${m.merk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${m.bsp.length?`<div class="bsp">${m.bsp.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:''}</div>`}
+function viewMod(){
+  const m=MOD[ui.mod];
+  return `
+  <button class="back" data-act="home">‹ Kommas &amp; Satzzeichen</button>
+  <div class="hello"><div><div class="eyebrow">Thema ${m.nr} · ${esc(m.seite)}</div><h1>${esc(m.titel)}</h1></div></div>
+  ${merkHTML(m)}
+  <h2 style="font-size:22px">Üben</h2>
+  <div class="steps2">${m.st.map(s=>{const k=m.id+'.'+s,x=ST[m.id][s],p=pctOf(k);return `
+    <button class="st${p>=80?' green':''}" data-act="step" data-id="${k}">
+      <span class="ic">${isDone(k)?'✅':x.ic}</span>
+      <span><span class="t">${esc(x.t)}</span><span class="m" style="display:block">${esc(x.m)}</span>
+      <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span></span>
+      <span class="go num">${p} %</span></button>`}).join('')}</div>
+  <p class="sync" id="syncline"></p>`;
+}
+
+/* ---------- Text mit Lücken für Zeichen ---------- */
+function parseZS(t){
+  if(t._p)return t._p;
+  const toks=t.x.split(/\s+/).filter(Boolean),words=[],slots=[{a:'',opt:false,code:''}];
+  const addB=(slot,b)=>{const [mk,code]=b.slice(1,-1).split('#');if(/^\(.*\)$/.test(mk)){slot.opt=true;slot.a+=mk.slice(1,-1)}else slot.a+=mk;if(code&&!slot.code)slot.code=code};
+  toks.forEach(tok=>{const m=tok.match(/^((?:\[[^\]]*\])*)(.*?)((?:\[[^\]]*\])*)$/);
+    (m[1].match(/\[[^\]]*\]/g)||[]).forEach(b=>addB(slots[slots.length-1],b));
+    const g=m[2].match(/^\{(.+)\}$/);words.push(g?{gap:g[1]}:{w:m[2]});
+    slots.push({a:'',opt:false,code:''});
+    (m[3].match(/\[[^\]]*\]/g)||[]).forEach(b=>addB(slots[slots.length-1],b))});
+  t._p={words,slots};return t._p}
+function zsHTML(t){const p=parseZS(t),v=t._v,full=t.mode==='alle',res=t._res;
+  const slot=i=>{if(!full&&(i===0||i===p.words.length))return '';
+    const val=v[i]||'',a=p.slots[i].a;let cls='sl'+(val?' f':'')+(t._cur===i&&!res?' cur':''),show=val;
+    if(res){const r=res.s[i];if(r==='ok')cls+=' ok f';else if(r==='miss'){cls+=' miss';show=a}else if(r==='extra')cls+=' extra';else if(r==='opt'){cls+=' opt';show=val||'('+a+')'}else if(r==='wrong'){cls+=' miss';show=a}}
+    return `<wbr><button class="${cls}" data-act="sl" data-i="${i}" ${res?'disabled':''} aria-label="Lücke ${i}">${esc([...show].join('\u200a'))}</button><wbr>`};
+  let h='';p.words.forEach((w,i)=>{h+=slot(i);
+    if(w.gap!=null){const gi=t._g[i];let cls='gp';if(res)cls+=res.g[i]?' ok':' bad';h+=`<button class="${cls}" data-act="gp" data-i="${i}" ${res?'disabled':''}>${gi!=null?esc(t.gap[gi]):'…'}${res&&!res.g[i]?` → ${esc(w.gap)}`:''}</button>`}
+    else h+=`<span class="wd">${esc(w.w)}</span>`});
+  h+=slot(p.words.length);return `<div class="zs${t.long?' long':''}">${h}</div>`}
+function judgeZS(t){const p=parseZS(t),full=t.mode==='alle',s={},g={};let err=0,req=0;const codes=new Set();let gapErr=[];
+  p.slots.forEach((sl,i)=>{if(!full&&(i===0||i===p.words.length))return;const u=(t._v[i]||'').replace(/\s/g,''),a=sl.a;
+    if(a)req+=sl.opt?0:1;
+    if(sl.opt){if(u===''||u===a)s[i]=u?'ok':'opt';else{s[i]='wrong';err++;codes.add(sl.code||'X')}}
+    else if(a){if(u===a)s[i]='ok';else{s[i]=u?'wrong':'miss';err++;codes.add(sl.code||'Q')}}
+    else if(u){s[i]='extra';err++;codes.add('X')}});
+  p.words.forEach((w,i)=>{if(w.gap==null)return;req++;const ok=t._g[i]!=null&&t.gap[t._g[i]]===w.gap;g[i]=ok;if(!ok){err++;gapErr.push(w.gap)}});
+  return {s,g,err,req,codes:[...codes],gapErr}}
+function gapWhy(ans){if(ans==='dass')return '<b>dass</b>: „welches“ passt hier nicht, <i>dass</i> gehört zu einem Verb davor (herausgefunden, meinen, merken …).';
+  if(ans==='das')return '<b>das</b>: Hier kannst du „welches“ einsetzen. <i>das</i> bezieht sich auf ein Nomen davor.';
+  return '<b>der / die / das</b> richtet sich nach dem Bezugswort: <i>der Hund → der</i>, <i>die Vierbeiner → die</i>, <i>das Spiel → das</i>.'}
+
+/* ---------- Runden ---------- */
+let R=null;
+const PRAISE=['Super!','Klasse!','Stark!','Genau!','Prima!','Richtig gut!','Perfekt!'];
+const clone=t=>{const c=Object.assign({},t);delete c._p;return c};
+function prepTask(t,key){const c=clone(t);c.key=key;
+  if(c.t==='mc'){const idx=c.o.map((_,i)=>i);const order=c.keep?idx:shuffle(idx.slice());c._o=order;}
+  if(c.t==='zs'){c._v={};c._g={};c._cur=null}
+  return c}
+function startStep(id){
+  if(id==='mix'){startMix();return}
+  if(EXTRA[id]){const x=EXTRA[id];R={id,title:x.t,mode:x.test?'test':'station',key:null,tasks:x.items.map(t=>prepTask(t,null)),i:0,res:[],intro:null};openPlay();return}
+  const [m,s]=id.split('.');const x=ST[m][s];const k=m+'.'+s;
+  let items=shuffle(x.items.slice());if(s==='plan')items=items.slice(0,6);
+  R={id,title:MOD[m].titel+' · '+x.t,mode:'station',key:k,tasks:items.map(t=>prepTask(t,k)),i:0,res:[],intro:m};openPlay();
+}
+function startMix(){
+  const now=Date.now(),cand=[];
+  MODS.forEach(m=>m.st.forEach(s=>{const k=m.id+'.'+s,x=stOf(k);cand.push({m:m.id,s,k,score:(x.n?0:60)+(x.n&&x.due<=now?40:0)+(100-pctOf(k))+Math.random()*20})}));
+  cand.sort((a,b)=>b.score-a.score);const top=cand.slice(0,5),tasks=[];
+  let i=0;while(tasks.length<8&&i<60){const c=top[i%top.length];i++;const pool=ST[c.m][c.s].items;const t=pick(pool);if(!tasks.some(o=>o.src===t.src&&(o.x||o.q+o.o[0])===(t.x||t.q+t.o[0])))tasks.push(prepTask(t,c.k))}
+  R={id:'mix',title:'Gemischte Wiederholung',mode:'station',key:null,tasks:shuffle(tasks),i:0,res:[],intro:null};openPlay();
+}
+function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;if(R.intro)showIntro();else showTask()}
+function closePlay(){$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
+function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
+  <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
+function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
+  <button class="btn wide" data-act="go">Los geht's</button></div>`}
+function instr(t){if(t.t==='mc')return esc(t.q);
+  const hasGap=parseZS(t).words.some(w=>w.gap!=null);
+  if(t.mode==='alle')return 'Tippe auf eine Lücke und setze die fehlenden Zeichen: „ “ : ,';
+  return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
+function showTask(){
+  if(R.i>=R.tasks.length){showResult();return}
+  const t=R.tasks[R.i];R.done=false;
+  const kind=(t.title?t.title+' · ':'')+(t.src||'');
+  let body='';
+  if(t.t==='mc'){body=`${t.ctx?`<div class="pair">${t.ctx.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}
+    <div class="opts${t.long?'':' two'}" id="inp">${t._o.map(i=>`<button class="opt${t.long?' optlong':''}" data-act="opt" data-i="${i}">${esc(t.o[i])}</button>`).join('')}</div>`}
+  else{body=`${R.mode==='station'&&t.long||R.id&&R.id[0]==='d'?`<button class="linkbtn" data-act="sayt">🔊 Text vorlesen (wie beim Diktat)</button>`:''}
+    <div id="inp">${zsHTML(t)}</div>
+    ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
+    <button class="btn wide" data-act="check">Prüfen</button>`}
+  $('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
+}
+function rerenderZS(){const t=R.tasks[R.i];$('#inp').innerHTML=zsHTML(t);const pk=$('#picker');if(pk)pk.hidden=t._cur==null}
+function check(){const t=R.tasks[R.i];if(R.done||t.t!=='zs')return;
+  const r=judgeZS(t);t._res=r;let credit;
+  if(t.long)credit=r.err===0?1:r.err<=Math.max(1,Math.round(r.req*0.15))?0.5:0;else credit=r.err===0?1:(r.err===1&&r.req>=3)?0.5:0;
+  rerenderZS();const b=document.querySelector('[data-act="check"]');if(b)b.remove();const pk=$('#picker');if(pk)pk.hidden=true;
+  const why=r.codes.map(c=>`<div class="ruleline">${c==='X'&&t.mode==='komma'?RULE.X.replace('kein Zeichen','kein Komma'):RULE[c]}</div>`).concat([...new Set(r.gapErr)].map(a=>`<div class="ruleline">${gapWhy(a)}</div>`));
+  finish(credit,t,{why,sum:t.long?`${r.req-Math.min(r.err,r.req)} von ${r.req} Zeichen richtig${r.err?' · '+r.err+' Fehler':''}`:''})}
+function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit);
+  const ok=credit===1,near=credit>0&&credit<1;beep(ok);
+  const why=o.why?o.why.join(''):t.why?`<div class="ruleline">${t.why}</div>`:'';
+  const legend=t.t==='zs'&&!ok?`<div class="leg"><span><i style="background:var(--mint-soft)"></i>richtig</span><span><i style="background:var(--tomato-soft);outline:2px dashed var(--tomato)"></i>fehlte</span><span><i style="background:var(--surface);box-shadow:0 0 0 2px var(--tomato) inset"></i>gehört nicht hin (durchgestrichen)</span></div>`:'';
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':near?'near':'no'} pop"><div class="h">${ok?pick(PRAISE):near?'Fast!':'Schau mal genau hin'}</div>
+    ${o.sum?`<div style="font-weight:800">${o.sum}</div>`:''}${legend}${!ok||t.t==='mc'?`<div class="why">${why}</div>`:''}
+    <button class="btn" data-act="next">${R.i+1<R.tasks.length?'Weiter':'Zum Ergebnis'}</button></div>`;
+  const n=document.querySelector('[data-act="next"]');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})}
+let ac=null;
+function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+  o.frequency.value=ok?880:220;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
+function next(){R.i++;showTask();$('#play').scrollTo(0,0)}
+function say(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function plainText(t){const p=parseZS(t);let s='';p.words.forEach((w,i)=>{s+=(p.slots[i].a.replace(/[„“]/g,''))+' '+(w.gap!=null?w.gap:w.w)});return s+p.slots[p.words.length].a.replace(/[„“]/g,'')}
+
+/* ---------- Ergebnis mit Figur ---------- */
+const FIG_GOOD=[
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Smiley"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M38 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 68 q24 26 48 0 z" fill="#1b2550"/><path d="M46 78 q14 9 28 0" fill="#ff7a8a"/><circle cx="32" cy="66" r="6" fill="#ff9aa2" opacity=".6"/><circle cx="88" cy="66" r="6" fill="#ff9aa2" opacity=".6"/></svg>`,'Spitze, {n}! Das sitzt.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sonnenbrille"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><rect x="28" y="42" width="26" height="16" rx="6" fill="#1b2550"/><rect x="66" y="42" width="26" height="16" rx="6" fill="#1b2550"/><path d="M54 48 h12" stroke="#1b2550" stroke-width="4"/><path d="M40 74 q20 16 40 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Cool gemacht, {n}!'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sternaugen"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M42 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M78 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M38 74 q22 20 44 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Wow, {n}! Du bist ein Komma-Profi.']];
+const FIG_BAD=[
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Freundliches Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Nicht schlimm, {n}! Beim nächsten Mal klappt es besser.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Häufchen mit Schleife und Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><path d="M66 40 l10 -6 v12z M66 40 l-8 -7 v13z" fill="#ff7a9a"/><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 87 q8 5 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Dranbleiben, {n}! Übung macht den Komma-Profi.'],
+ [`<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><path d="M64 77 q6 -5 12 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 71 l0 -5 M72 71 l2 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Kopf hoch, {n}! Lies den Merkkasten nochmal.']];
+function showResult(){
+  const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
+  if(R.key)afterRound(R.key,pct);
+  if(!S.done[R.id])S.done[R.id]=dayKey();
+  if(R.mode==='test'||(R.id&&R.id[0]==='d')){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+  save();
+  const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
+  const nextStep=(()=>{const D=PLAN[defaultDay()];const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id))})();
+  $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
+    <p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
+    <p class="muted">${pct>=75?'Diese Übung ist im Plan abgehakt.':'Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn ghost" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='mod'){ui.view='mod';ui.mod=b.dataset.mod;render();window.scrollTo(0,0)}
+  else if(a==='home'){ui.view='home';render();window.scrollTo(0,0)}
+  else if(a==='day'){ui.day=Math.max(0,Math.min(PLAN.length-1,ui.day+ +b.dataset.d));render()}
+  else if(a==='step')startStep(b.dataset.id);
+  else if(a==='nextstep'){const id=b.dataset.id;R=null;startStep(id)}
+  else if(a==='go'){showTask()}
+  else if(a==='close')closePlay();
+  else if(a==='check')check();
+  else if(a==='next')next();
+  else if(a==='again'){const id=R.id;startStep(id)}
+  else if(a==='say'){const m=MOD[b.dataset.mod];say(m.merk.join(' ')+' '+m.bsp.join(' '))}
+  else if(a==='sayt'){const t=R.tasks[R.i];say(plainText(t))}
+  else if(a==='opt'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const A=t.a||0,ok=i===A||(t.ok||[]).includes(i);
+    document.querySelectorAll('#inp .opt').forEach(x=>{x.disabled=true;const j=+x.dataset.i;if(j===A||(t.ok||[]).includes(j))x.classList.add('ok')});if(!ok)b.classList.add('bad');finish(ok?1:0,t)}
+  else if(a==='sl'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;
+    if(t.mode==='alle'){t._cur=t._cur===i?null:i}else{t._v[i]=t._v[i]?'':','}rerenderZS()}
+  else if(a==='pk'){const t=R.tasks[R.i];if(R.done||t._cur==null)return;const c=b.dataset.c;const v=t._v[t._cur]||'';t._v[t._cur]=c?(v+c).slice(-3):v.slice(0,-1);rerenderZS()}
+  else if(a==='gp'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const g=t._g[i];t._g[i]=g==null?0:(g+1)%t.gap.length;rerenderZS()}
+});
+document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
+  if(e.key==='Enter'){e.preventDefault();if(R.done)next();else check()}
+  if(e.key==='Escape')closePlay()});
+
+if(TEST){$('#testbar').hidden=false;const fit=()=>{const h=$('#testbar').offsetHeight+'px';$('#play').style.top=h;document.body.style.paddingTop=h};fit();window.addEventListener('resize',fit)}
+render();syncNow();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.__D={ST,EXTRA,PLAN,parseZS,judgeZS,startStep,get S(){return S},get R(){return R}};
+</script>
+</body>
+</html>
