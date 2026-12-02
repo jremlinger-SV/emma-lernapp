@@ -910,7 +910,7 @@ const FAECHER=[
   {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0%,#2f5bea 45%,#e0362c 100%)',aktiv:true},
   {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute},
   {id:'deutsch',name:'Deutsch',kurz:'De',farbe:'linear-gradient(135deg,#e5463b,#ff9a1f)',link:'deutsch.html',sub:'Kommas & Satzzeichen',heute:deutschHeute},
-  {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)'},
+  {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)',link:'englisch.html',sub:'Green Line 1',heute:englischHeute},
   {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
 ];
 
@@ -972,7 +972,7 @@ function viewFaecher(){
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">kommt bald</span>
     </div>`).join('')}</div>
-  <p class="muted small" style="margin:0">Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
+  <p class="muted small" style="margin:0">NaWi bekommt bald einen eigenen Bereich.</p>
   ${TEST?'':`<section class="testbox" aria-label="Testbereich für Jenny">
     <div class="tb-icon" aria-hidden="true">🧪</div>
     <div class="tb-text"><b>JENNY</b> hier kannst Du testen, ohne dass es Emmas Ergebnisse beeinflusst.</div>
@@ -982,6 +982,8 @@ function viewFaecher(){
 function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;
   const g=new Date(2026,11,8),t=new Date(),d=Math.round((g-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
   return (d>=0&&d<=10?(d===0?' · GLN heute!':d===1?' · GLN morgen':' · GLN in '+d+' Tagen'):'')+(n?' · heute '+n+' Aufgaben':'')}catch(e){return ''}}
+function englischHeute(){let t='';try{const g=Math.round((new Date(2026,11,18)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
+  const m=JSON.parse(localStorage.getItem('emma-englisch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
 function glnTodayPlan(){
