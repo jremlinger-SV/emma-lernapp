@@ -466,6 +466,11 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 #testbar button{background:#1b1300;color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;flex:none}
 body.testing .app{padding-top:58px}
 body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
+.testbox{margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--sun-soft);border:2px dashed #e0b400}
+.testbox .tb-icon{font-size:28px;line-height:1}
+.testbox .tb-text{font-size:15px;line-height:1.4;color:var(--ink)}
+.testbox .btn{grid-column:1/-1;width:100%}
+.testbox .btn.armed{background:#b85a00}
 .testlink{align-self:center;margin-top:28px;font-size:12px;font-weight:700;color:var(--muted);opacity:.7;padding:8px 12px;border-radius:10px;text-decoration:underline;text-underline-offset:3px;text-align:center;max-width:320px;line-height:1.35}
 .testlink.armed{opacity:1;color:#b85a00;background:var(--sun-soft);text-decoration:none}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -906,7 +911,11 @@ function viewFaecher(){
       <span class="fs">kommt bald</span>
     </div>`).join('')}</div>
   <p class="muted small" style="margin:0">Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
-  ${TEST?'':`<button class="testlink${ui.confirmTest?' armed':''}" data-act="testmode">${ui.confirmTest?'Testmodus starten? Emmas Stand bleibt unberührt. Nochmal tippen':'JENNY hier kannst Du testen, ohne dass es Emmas Ergebnisse beeinflusst.'}</button>`}`;
+  ${TEST?'':`<section class="testbox" aria-label="Testbereich für Jenny">
+    <div class="tb-icon" aria-hidden="true">🧪</div>
+    <div class="tb-text"><b>JENNY</b> hier kannst Du testen, ohne dass es Emmas Ergebnisse beeinflusst.</div>
+    <button class="btn${ui.confirmTest?' armed':''}" data-act="testmode">${ui.confirmTest?'Sicher? Nochmal tippen zum Starten':'Testmodus starten'}</button>
+  </section>`}`;
 }
 function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
