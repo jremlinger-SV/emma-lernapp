@@ -203,6 +203,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 <main class="app" id="app"></main>
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="nutzung.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -936,8 +937,8 @@ function startMix(){
   const tasks=[];let i=0;while(tasks.length<10&&i<40){const c=cand[i%cand.length];i++;const t=makeTasks(c.m,c.s,1)[0];if(t&&!tasks.some(o=>o.q===t.q))tasks.push(Object.assign(t,{kind:MOD[c.m].titel+' · '+(t.kind||STN[c.s].t)}))}
   R={title:'Gemischte Runde',mode:'station',tasks:shuffle(tasks),i:0,res:[],keys:[]};openPlay();
 }
-function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.near=0;R.step=0;R.stepFail=false;R.streakOk=0;R.streakBad=0;showTask()}
-function closePlay(){$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
+function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n:R.tasks.length});R.near=0;R.step=0;R.stepFail=false;R.streakOk=0;R.streakBad=0;showTask()}
+function closePlay(){if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
   <div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
 function fracInput(form,cls=''){const w=form==='red';return `<div class="fin ${cls}">${w?`<label class="wl"><input class="w" inputmode="numeric" pattern="[0-9]*" aria-label="Ganze" autocomplete="off">Ganze</label>`:''}
@@ -963,7 +964,7 @@ function stepsHTML(t){
 }
 function showTask(){
   if(R.i>=R.tasks.length){showResult();return}
-  const t=R.tasks[R.i];R.near=0;R.done=false;
+  const t=R.tasks[R.i];R.near=0;R.done=false;if(!R.step)R.shown=Date.now();
   if(t.t==='steps'&&R.step===0)t.steps.forEach(s=>delete s._ok);
   const qcls=t.qcalc?'q calc-q':'q';
   const qh=t.t==='word'?fx(esc(t.q)).replace('___','<span class="gap">?</span>'):t.t==='tf'||t.t==='mc'||t.t==='order'?fx(t.q):t.q;
@@ -1048,6 +1049,7 @@ function ansHTML(t){
 function whyLines(t){const w=t.why;return (Array.isArray(w)?w:[w]).filter(Boolean).map(x=>`<div>${fx(x)}</div>`).join('')}
 function finish(credit,t,extra){
   R.done=true;R.res.push(credit);if(t.key)record(t.key,credit);
+  LernLog.ev('ans',{k:(t.key||R.testKey||'mix')+'#'+(t.nr||LernLog.id(t.key&&/\.text$/.test(t.key)?t.q:(t.kind||t.t))),ty:t.t,ok:credit===1,c:credit>0&&credit<1?credit:null,f:credit<1?(t.kind||t.t):null,ms:LernLog.ms(R.shown),st:R.s==='rechnen'&&t.key?(stOf(t.key).stufe||1):null});
   if(R.mode==='station'&&R.s==='rechnen'){if(credit===1){R.streakOk++;R.streakBad=0}else{R.streakBad++;R.streakOk=0}
     const x=stOf(t.key);let sf=x.stufe||1;if(R.streakOk>=3&&sf<3){sf++;R.streakOk=0;toast('Super! Jetzt kommt Stufe '+sf+'.')}else if(R.streakBad>=2&&sf>1){sf--;R.streakBad=0;toast('Wir üben kurz auf Stufe '+sf+'.')}
     S.st[t.key]=Object.assign({},x,{stufe:sf});
@@ -1086,6 +1088,7 @@ const FIG_BAD=[
 function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.mode==='station'&&R.keys.length)afterRound(R.keys,pct);
+  LernLog.ev('round',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
   if(R.mode==='station'&&!R.keys.length){const ks=[...new Set(R.tasks.map(t=>t.key).filter(Boolean))];ks.forEach(k=>{const own=R.tasks.map((t,i)=>t.key===k?R.res[i]:null).filter(x=>x!=null);if(own.every(x=>x===1))afterRound([k],100)})}
   let extra='';
   if(R.mode==='test'){const x=S.tests[R.testKey]||{};S.tests[R.testKey]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};
@@ -1133,6 +1136,7 @@ document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.ex')&&ui.mod&&!e.target.open){S.seen[ui.mod]=1}},true);
 
 if(TEST){$('#testbar').hidden=false;const fit=()=>{$('#play').style.top=$('#testbar').offsetHeight+'px'};fit();window.addEventListener('resize',fit)}
+LernLog.init({fach:FACH,test:TEST,runde:()=>R?{m:R.mode,done:R.i,n:R.tasks.length}:null});
 render();syncNow();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 window.__M={G,TEXT,AB,judgeFrac,MODS,makeTasks,get S(){return S}};

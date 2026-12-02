@@ -283,6 +283,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 <main class="app" id="app"></main>
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="nutzung.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -763,8 +764,8 @@ function startMix(){
   let i=0;while(tasks.length<8&&i<60){const c=top[i%top.length];i++;const pool=ST[c.m][c.s].items;const t=pick(pool);if(!tasks.some(o=>o.src===t.src&&(o.x||o.q+o.o[0])===(t.x||t.q+t.o[0])))tasks.push(prepTask(t,c.k))}
   R={id:'mix',title:'Gemischte Wiederholung',mode:'station',key:null,tasks:shuffle(tasks),i:0,res:[],intro:null};openPlay();
 }
-function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;if(R.intro)showIntro();else showTask()}
-function closePlay(){$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
+function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
+function closePlay(){if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
   <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
 function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
@@ -776,7 +777,7 @@ function instr(t){if(t.t==='mc')return esc(t.q);
   return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
 function showTask(){
   if(R.i>=R.tasks.length){showResult();return}
-  const t=R.tasks[R.i];R.done=false;
+  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();
   const kind=(t.title?t.title+' · ':'')+(t.src||'');
   let body='';
   if(t.t==='hd'){body=`<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" data-act="hdplay">🔊 Satz anhören</button><button class="btn ghost" data-act="hdslow">🐢 langsam</button></div>
@@ -800,15 +801,16 @@ function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toas
   const codes=[...new Set(parseZS(t).slots.map(s=>s.code).filter(Boolean))];
   const why=[`<div class="corr"><div class="small muted" style="font-weight:800">Dein Satz</div>${joinTok(mine)}</div>`,`<div class="corr"><div class="small muted" style="font-weight:800">So ist es richtig</div>${joinTok(right)}</div>`];
   if(r.pErr)codes.forEach(c=>why.push(`<div class="ruleline">${RULE[c]}</div>`));
-  finish(credit,t,{why,sum:r.err?`${r.wErr?r.wErr+' Wort'+(r.wErr>1?'fehler':'fehler')+'':''}${r.wErr&&r.pErr?' · ':''}${r.pErr?r.pErr+' Zeichenfehler':''}`:'Alles richtig geschrieben!'})}
+  finish(credit,t,{codes:'w'+r.wErr+'z'+r.pErr,why,sum:r.err?`${r.wErr?r.wErr+' Wort'+(r.wErr>1?'fehler':'fehler')+'':''}${r.wErr&&r.pErr?' · ':''}${r.pErr?r.pErr+' Zeichenfehler':''}`:'Alles richtig geschrieben!'})}
 function rerenderZS(){const t=R.tasks[R.i];$('#inp').innerHTML=zsHTML(t);const pk=$('#picker');if(pk)pk.hidden=t._cur==null}
 function check(){const t=R.tasks[R.i];if(R.done)return;if(t.t==='hd'){checkHD(t);return}if(t.t!=='zs')return;
   const r=judgeZS(t);t._res=r;let credit;
   if(t.long)credit=r.err===0?1:r.err<=Math.max(1,Math.round(r.req*0.15))?0.5:0;else credit=r.err===0?1:(r.err===1&&r.req>=3)?0.5:0;
   rerenderZS();const b=document.querySelector('[data-act="check"]');if(b)b.remove();const pk=$('#picker');if(pk)pk.hidden=true;
   const why=r.codes.map(c=>`<div class="ruleline">${c==='X'&&t.mode==='komma'?RULE.X.replace('kein Zeichen','kein Komma'):RULE[c]}</div>`).concat([...new Set(r.gapErr)].map(a=>`<div class="ruleline">${gapWhy(a)}</div>`));
-  finish(credit,t,{why,sum:t.long?`${r.req-Math.min(r.err,r.req)} von ${r.req} Zeichen richtig${r.err?' · '+r.err+' Fehler':''}`:''})}
+  finish(credit,t,{codes:r.codes.join('')+(r.gapErr.length?'L':''),why,sum:t.long?`${r.req-Math.min(r.err,r.req)} von ${r.req} Zeichen richtig${r.err?' · '+r.err+' Fehler':''}`:''})}
 function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit);
+  LernLog.ev('ans',{k:(t.key||R.id)+'#'+LernLog.id(t.x||(t.q+(t.ctx||[]).join('|'))),ty:t.t,ok:credit===1,c:credit>0&&credit<1?credit:null,f:credit<1?(o.codes||t.t):null,ms:LernLog.ms(R.shown),h:t._plays||null});
   const ok=credit===1,near=credit>0&&credit<1;beep(ok);
   const why=o.why?o.why.join(''):t.why?`<div class="ruleline">${t.why}</div>`:'';
   const legend=t.t==='hd'&&!ok?`<div class="leg"><span><span class="hw">rot</span> = falsch geschrieben</span><span><del class="hx">durchgestrichen</del> = zu viel</span><span><span class="hr">grün</span> = so ist es richtig</span></div>`:t.t==='zs'&&!ok?`<div class="leg"><span><i style="background:var(--mint-soft)"></i>richtig</span><span><i style="background:var(--tomato-soft);outline:2px dashed var(--tomato)"></i>fehlte</span><span><i style="background:var(--surface);box-shadow:0 0 0 2px var(--tomato) inset"></i>gehört nicht hin (durchgestrichen)</span></div>`:'';
@@ -835,6 +837,7 @@ const FIG_BAD=[
 function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
+  LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
   if(!S.done[R.id])S.done[R.id]=dayKey();
   if(R.mode==='test'||(R.id&&/^[dh]\d/.test(R.id))){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
@@ -875,6 +878,7 @@ document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
   if(e.key==='Escape')closePlay()});
 
 if(TEST){$('#testbar').hidden=false;const fit=()=>{const h=$('#testbar').offsetHeight+'px';$('#play').style.top=h;document.body.style.paddingTop=h};fit();window.addEventListener('resize',fit)}
+LernLog.init({fach:FACH,test:TEST,runde:()=>R?{m:R.mode,b:R.id,done:R.i,n:R.tasks.length}:null});
 render();syncNow();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 window.__D={ST,EXTRA,PLAN,parseZS,judgeZS,startStep,hdAnswer,hdCompare,get S(){return S},get R(){return R}};
