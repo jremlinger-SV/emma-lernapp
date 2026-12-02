@@ -247,6 +247,11 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .ruleline b{color:var(--ink)}
 .corr{font-size:17px;line-height:1.6;background:var(--surface);border-radius:12px;padding:8px 12px}
 .leg{font-size:13px;color:var(--muted);font-weight:700;display:flex;gap:12px;flex-wrap:wrap}
+.hdin{width:100%;font:600 20px/1.5 var(--f-body);border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);color:var(--ink);resize:vertical}
+.hdin:disabled{opacity:.8}
+.hw{color:var(--tomato-ink);background:var(--tomato-soft);border-radius:4px;padding:0 2px;font-weight:800}
+.hx{color:var(--tomato-ink);text-decoration-thickness:2px}
+.hr{color:var(--mint-ink);background:var(--mint-soft);border-radius:4px;padding:0 2px;font-weight:800}
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 </style>
 </head>
@@ -472,14 +477,66 @@ const EXTRA={
    Z('Benni lacht[:„#W1] Na, so schwierig kann das doch nicht sein.[“#Q] [„#Q]Man muss[“,#W3] erwidert Lucas[,„#W3] zuerst die richtige Flugkurve rauskriegen, dann klappt’s.[“#Q]',{long:1,title:'Kirschkernweitspucken (3)',src:'AH S. 89/3'})]}
 };
 
+/* ---------- Hördiktat: App liest Satz für Satz vor, Emma schreibt ---------- */
+const HD=(t,m,src,sents)=>({t:'Hördiktat: '+t,ic:'🎧',m,hd:1,items:sents.map(x=>({t:'hd',x,src,title:t}))});
+Object.assign(EXTRA,{
+ h1:HD('Die Alarmanlage der Bienen','Zuhören, schreiben, Kommas setzen · AH S. 58','AH S. 58/1',[
+   'Viele Tiere nutzen besondere Düfte statt Laute[,#G] damit sie sich untereinander verständigen können.',
+   'Wenn zum Beispiel Bienen einen Honigdieb wittern[,#G] senden sie spezielle Duftstoffe aus.',
+   'Wie eine stille Alarmanlage warnen diese Düfte das übrige Bienenvolk[,#G] bevor der Eindringling einen Diebstahl begehen kann.',
+   'Kampfbereit treten dann die Insekten auf[,#G] sodass ihr Honig gesichert ist.']),
+ h2:HD('Städte erkennen','Zuhören, schreiben, Kommas setzen · Buch S. 308','Buch S. 308/3',[
+   'Jeder braucht[,#G] bevor es losgeht[,#G] ein Foto vom Wahrzeichen einer Stadt.',
+   'Außerdem benötigt ihr ein Papier gleicher Größe[,#G] weil das Foto damit genau abgedeckt werden soll.',
+   'Nachdem ihr das Papier in sechs Puzzleteile geschnitten habt[,#G] deckt ihr das Foto damit ab.',
+   'Wenn ein Spieler die abgebildete Stadt errät[,#G] gewinnt er das Spiel.']),
+ h3:HD('Das riecht nach einem Krimi!','Relativsätze und das/dass · AH S. 59 und 60','AH S. 59/60',[
+   'Ein Schäferhund[,#L] der über 250 Millionen Riechzellen verfügt[,#L] ist somit eine große Hilfe bei der Tätersuche.',
+   'Forscher haben herausgefunden[,#D] dass jeder Film unterschiedliche Düfte im Kino hinterlässt.',
+   'Das Gefühl der Spannung[,#L] das Menschen beim Schauen eines Krimis haben[,#L] führt zur Produktion von chemischen Stoffen.',
+   'Diese Stoffe werden vom Publikum[,#L] das gebannt auf die Leinwand starrt[,#L] aufgenommen.']),
+ h4:HD('Hobby Horsing','Wörtliche Rede mit „ “ : und Komma · AH S. 88','AH S. 88/2',[
+   '[„]Ich würde so gerne Dressur- oder Springreiten machen, aber ein Pferd ist zu teuer[“,#W2] erzählt Emma.',
+   'Paula schlägt ihr vor[:„#W1] Dann versuche es doch mal mit Hobby Horsing.[“#Q]',
+   '[„]Reiten auf einem Steckenpferd[“,#W3] widerspricht Emma[,„#W3] ist doch nur etwas für kleine Kinder.[“#Q]',
+   'Paula sagt[:„#W1] Das stimmt so nicht.[“#Q]']),
+ h5:HD('Warum spielen Tiere?','Generalprobe: alles gemischt · Buch S. 309','Buch S. 309/2',[
+   'Ein Rabe erinnert uns an einen Fußballspieler[,#G] weil er immer wieder gegen einen Ball tritt.',
+   'Ganz so geschickt wie Neymar kickt er natürlich nicht[,#R] aber nach Fußball sieht es schon aus.',
+   'Hunde hetzen Stöckchen hinterher[,#R] Katzen balgen mit einem Wollknäuel[,#R] Seehunde jonglieren mit Bällen.',
+   'Indem die Katze ein Wollknäuel verfolgt[,#G] trainiert sie ihre Geschicklichkeit als Jägerin.',
+   'Bergziegen[,#L] die von Fels zu Fels springen[,#L] üben sich ebenfalls.',
+   'Sie proben die Flucht[,#L] die ihnen vielleicht eines Tages das Leben rettet.'])
+});
+// richtigen Satz aus der Schreibweise bauen
+function hdAnswer(t){if(t._a)return t._a;const p=parseZS(t);let out='';
+  p.words.forEach((w,i)=>{const c=p.slots[i].a;let pre='';[...c].forEach(ch=>{if(ch==='„')pre+=ch;else out+=ch});out+=(out?' ':'')+pre+(w.gap!=null?w.gap:w.w)});
+  out+=p.slots[p.words.length].a;t._a=out.replace(/\s+([,:“])/g,'$1');return t._a}
+const normQ=s=>s.replace(/[„“”"«»‚‘]/g,'"').replace(/[’`´]/g,"'").replace(/ /g,' ');
+const tokS=s=>normQ(s).match(/[A-Za-zÄÖÜäöüß0-9'\-]+|[.,:;!?"…]/g)||[];
+const isP=x=>/^[.,:;!?"…]$/.test(x);
+function hdCompare(user,ans){const a=tokS(user),b=tokS(ans),n=a.length,m=b.length;
+  const d=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=0;i<=n;i++)d[i][0]=i;for(let j=0;j<=m;j++)d[0][j]=j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const same=a[i-1]===b[j-1];const sub=(isP(a[i-1])!==isP(b[j-1]))?2:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(same?0:sub))}
+  const ops=[];let i=n,j=m;
+  while(i>0||j>0){if(i>0&&j>0&&a[i-1]===b[j-1]&&d[i][j]===d[i-1][j-1]){ops.push({k:'ok',u:a[i-1],c:b[j-1]});i--;j--}
+    else if(i>0&&j>0&&isP(a[i-1])===isP(b[j-1])&&d[i][j]===d[i-1][j-1]+1){ops.push({k:'sub',u:a[i-1],c:b[j-1]});i--;j--}
+    else if(j>0&&d[i][j]===d[i][j-1]+1){ops.push({k:'miss',c:b[j-1]});j--}
+    else{ops.push({k:'extra',u:a[i-1]});i--}}
+  ops.reverse();let wErr=0,pErr=0;ops.forEach(o=>{if(o.k==='ok')return;const p=isP(o.c||o.u);if(p)pErr++;else wErr++});
+  return {ops,wErr,pErr,err:wErr+pErr}}
+function joinTok(items){let out='',open=false,glue=true;
+  items.forEach(([raw,html])=>{if(raw==='"'){if(!open){out+=(glue?'':' ')+html.replace(/"|&quot;/,'„');glue=true}else{out+=html.replace(/"|&quot;/,'“');glue=false}open=!open;return}
+    if(/^[.,:;!?…]$/.test(raw)){out+=html;glue=false;return}out+=(glue?'':' ')+html;glue=false});return out}
+
 /* ---------- Tagesplan bis zum GLN ---------- */
 // Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
 const PLAN=[
- {tag:'2026-12-03',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sr.komma','sg.verk','sg.komma']},
- {tag:'2026-12-04',titel:'Satzbauplan und Relativsätze',hint:'Heute ist auch der Französisch-GLN, darum ein kurzer Tag.',steps:['sg.plan','rs.luecke','rs.verb']},
- {tag:'2026-12-05',titel:'das oder dass',steps:['dd.luecke','dd.verk','t61']},
- {tag:'2026-12-06',titel:'Wörtliche Rede',steps:['wr.umf','wr.zeichen','wr.begl','t89']},
- {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute alles einmal wie im Diktat.',steps:['d1','d2','mix']}
+ {tag:'2026-12-03',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sr.komma','sg.verk','h1']},
+ {tag:'2026-12-04',titel:'Satzgefüge und Relativsätze',steps:['sg.komma','sg.plan','rs.luecke','h2']},
+ {tag:'2026-12-05',titel:'Relativsätze und das/dass',steps:['rs.verb','dd.luecke','dd.verk','h3']},
+ {tag:'2026-12-06',titel:'Wörtliche Rede',steps:['wr.umf','wr.zeichen','wr.begl','h4']},
+ {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['t61','t89','h5','mix']}
 ];
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=k=>{const [y,m,d]=k.split('-').map(Number);const t=new Date(y,m-1,d);return WD[t.getDay()]+' '+d+'.'+m+'.'};
@@ -595,7 +652,9 @@ function viewHome(){
       <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
     </button>`}).join('')}</div>
   <h2 style="font-size:22px">GLN-Training</h2>
-  <div class="steps2">${['d1','d2','d3','d4','d5','t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
   <p class="sync" id="syncline"></p>`;
 }
 function merkHTML(m){return `<div class="merk"><small>Merkkasten · ${esc(m.seite)}${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" data-mod="${m.id}" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>
@@ -655,6 +714,7 @@ const clone=t=>{const c=Object.assign({},t);delete c._p;return c};
 function prepTask(t,key){const c=clone(t);c.key=key;
   if(c.t==='mc'){const idx=c.o.map((_,i)=>i);const order=c.keep?idx:shuffle(idx.slice());c._o=order;}
   if(c.t==='zs'){c._v={};c._g={};c._cur=null}
+  if(c.t==='hd'){c._u='';c._plays=0}
   return c}
 function startStep(id){
   if(id==='mix'){startMix();return}
@@ -677,6 +737,7 @@ function topHTML(){const n=R.tasks.length;return `<div class="top"><button class
 function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
   <button class="btn wide" data-act="go">Los geht's</button></div>`}
 function instr(t){if(t.t==='mc')return esc(t.q);
+  if(t.t==='hd')return 'Hör gut zu und schreib den Satz auf. Denk an Kommas, Punkt und Großschreibung.'+(parseZS(t).slots.some(s=>/[„“]/.test(s.a))?' Anführungszeichen: lange auf die Taste " drücken oder einfach " tippen.':'');
   const hasGap=parseZS(t).words.some(w=>w.gap!=null);
   if(t.mode==='alle')return 'Tippe auf eine Lücke und setze die fehlenden Zeichen: „ “ : ,';
   return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
@@ -685,16 +746,30 @@ function showTask(){
   const t=R.tasks[R.i];R.done=false;
   const kind=(t.title?t.title+' · ':'')+(t.src||'');
   let body='';
-  if(t.t==='mc'){body=`${t.ctx?`<div class="pair">${t.ctx.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}
+  if(t.t==='hd'){body=`<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" data-act="hdplay">🔊 Satz anhören</button><button class="btn ghost" data-act="hdslow">🐢 langsam</button></div>
+    <textarea id="hdin" class="hdin" rows="4" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Hier schreiben …">${esc(t._u||'')}</textarea>
+    <button class="btn wide" data-act="check">Prüfen</button>`}
+  else if(t.t==='mc'){body=`${t.ctx?`<div class="pair">${t.ctx.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}
     <div class="opts${t.long?'':' two'}" id="inp">${t._o.map(i=>`<button class="opt${t.long?' optlong':''}" data-act="opt" data-i="${i}">${esc(t.o[i])}</button>`).join('')}</div>`}
   else{body=`${R.mode==='station'&&t.long||R.id&&R.id[0]==='d'?`<button class="linkbtn" data-act="sayt">🔊 Text vorlesen (wie beim Diktat)</button>`:''}
     <div id="inp">${zsHTML(t)}</div>
     ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
     <button class="btn wide" data-act="check">Prüfen</button>`}
   $('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
+  if(t.t==='hd'){hdSay(t,.85)}
 }
+function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
+function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toast('Schreib zuerst den Satz.');return}
+  const r=hdCompare(u,hdAnswer(t));const credit=r.err===0?1:r.err===1?0.5:0;
+  const inp=$('#hdin');if(inp)inp.disabled=true;const b=document.querySelector('[data-act="check"]');if(b)b.remove();
+  const mine=r.ops.filter(o=>o.k!=='miss').map(o=>[o.u,o.k==='ok'?esc(o.u):o.k==='extra'?`<del class="hx">${esc(o.u)}</del>`:`<span class="hw">${esc(o.u)}</span>`]);
+  const right=r.ops.filter(o=>o.k!=='extra').map(o=>[o.c,o.k==='ok'?esc(o.c):`<span class="hr">${esc(o.c)}</span>`]);
+  const codes=[...new Set(parseZS(t).slots.map(s=>s.code).filter(Boolean))];
+  const why=[`<div class="corr"><div class="small muted" style="font-weight:800">Dein Satz</div>${joinTok(mine)}</div>`,`<div class="corr"><div class="small muted" style="font-weight:800">So ist es richtig</div>${joinTok(right)}</div>`];
+  if(r.pErr)codes.forEach(c=>why.push(`<div class="ruleline">${RULE[c]}</div>`));
+  finish(credit,t,{why,sum:r.err?`${r.wErr?r.wErr+' Wort'+(r.wErr>1?'fehler':'fehler')+'':''}${r.wErr&&r.pErr?' · ':''}${r.pErr?r.pErr+' Zeichenfehler':''}`:'Alles richtig geschrieben!'})}
 function rerenderZS(){const t=R.tasks[R.i];$('#inp').innerHTML=zsHTML(t);const pk=$('#picker');if(pk)pk.hidden=t._cur==null}
-function check(){const t=R.tasks[R.i];if(R.done||t.t!=='zs')return;
+function check(){const t=R.tasks[R.i];if(R.done)return;if(t.t==='hd'){checkHD(t);return}if(t.t!=='zs')return;
   const r=judgeZS(t);t._res=r;let credit;
   if(t.long)credit=r.err===0?1:r.err<=Math.max(1,Math.round(r.req*0.15))?0.5:0;else credit=r.err===0?1:(r.err===1&&r.req>=3)?0.5:0;
   rerenderZS();const b=document.querySelector('[data-act="check"]');if(b)b.remove();const pk=$('#picker');if(pk)pk.hidden=true;
@@ -703,16 +778,16 @@ function check(){const t=R.tasks[R.i];if(R.done||t.t!=='zs')return;
 function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit);
   const ok=credit===1,near=credit>0&&credit<1;beep(ok);
   const why=o.why?o.why.join(''):t.why?`<div class="ruleline">${t.why}</div>`:'';
-  const legend=t.t==='zs'&&!ok?`<div class="leg"><span><i style="background:var(--mint-soft)"></i>richtig</span><span><i style="background:var(--tomato-soft);outline:2px dashed var(--tomato)"></i>fehlte</span><span><i style="background:var(--surface);box-shadow:0 0 0 2px var(--tomato) inset"></i>gehört nicht hin (durchgestrichen)</span></div>`:'';
+  const legend=t.t==='hd'&&!ok?`<div class="leg"><span><span class="hw">rot</span> = falsch geschrieben</span><span><del class="hx">durchgestrichen</del> = zu viel</span><span><span class="hr">grün</span> = so ist es richtig</span></div>`:t.t==='zs'&&!ok?`<div class="leg"><span><i style="background:var(--mint-soft)"></i>richtig</span><span><i style="background:var(--tomato-soft);outline:2px dashed var(--tomato)"></i>fehlte</span><span><i style="background:var(--surface);box-shadow:0 0 0 2px var(--tomato) inset"></i>gehört nicht hin (durchgestrichen)</span></div>`:'';
   $('#fb').innerHTML=`<div class="fb ${ok?'ok':near?'near':'no'} pop"><div class="h">${ok?pick(PRAISE):near?'Fast!':'Schau mal genau hin'}</div>
-    ${o.sum?`<div style="font-weight:800">${o.sum}</div>`:''}${legend}${!ok||t.t==='mc'?`<div class="why">${why}</div>`:''}
+    ${o.sum?`<div style="font-weight:800">${o.sum}</div>`:''}${legend}${!ok||t.t==='mc'||t.t==='hd'?`<div class="why">${why}</div>`:''}
     <button class="btn" data-act="next">${R.i+1<R.tasks.length?'Weiter':'Zum Ergebnis'}</button></div>`;
   const n=document.querySelector('[data-act="next"]');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})}
 let ac=null;
 function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
   o.frequency.value=ok?880:220;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
 function next(){R.i++;showTask();$('#play').scrollTo(0,0)}
-function say(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function say(text,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=rate||.85;speechSynthesis.speak(u)}catch(e){toast('Vorlesen klappt auf diesem Gerät nicht.')}}
 function plainText(t){const p=parseZS(t);let s='';p.words.forEach((w,i)=>{s+=(p.slots[i].a.replace(/[„“]/g,''))+' '+(w.gap!=null?w.gap:w.w)});return s+p.slots[p.words.length].a.replace(/[„“]/g,'')}
 
 /* ---------- Ergebnis mit Figur ---------- */
@@ -728,7 +803,7 @@ function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
   if(!S.done[R.id])S.done[R.id]=dayKey();
-  if(R.mode==='test'||(R.id&&R.id[0]==='d')){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+  if(R.mode==='test'||(R.id&&/^[dh]\d/.test(R.id))){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
   const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
   const nextStep=(()=>{const D=PLAN[defaultDay()];const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id))})();
@@ -752,6 +827,8 @@ document.addEventListener('click',e=>{
   else if(a==='next')next();
   else if(a==='again'){const id=R.id;startStep(id)}
   else if(a==='say'){const m=MOD[b.dataset.mod];say(m.merk.join(' ')+' '+m.bsp.join(' '))}
+  else if(a==='hdplay'){const t=R.tasks[R.i];hdSay(t,.85)}
+  else if(a==='hdslow'){const t=R.tasks[R.i];hdSay(t,.6)}
   else if(a==='sayt'){const t=R.tasks[R.i];say(plainText(t))}
   else if(a==='opt'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const A=t.a||0,ok=i===A||(t.ok||[]).includes(i);
     document.querySelectorAll('#inp .opt').forEach(x=>{x.disabled=true;const j=+x.dataset.i;if(j===A||(t.ok||[]).includes(j))x.classList.add('ok')});if(!ok)b.classList.add('bad');finish(ok?1:0,t)}
@@ -761,13 +838,13 @@ document.addEventListener('click',e=>{
   else if(a==='gp'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const g=t._g[i];t._g[i]=g==null?0:(g+1)%t.gap.length;rerenderZS()}
 });
 document.addEventListener('keydown',e=>{if($('#play').hidden||!R)return;
-  if(e.key==='Enter'){e.preventDefault();if(R.done)next();else check()}
+  if(e.key==='Enter'){if(e.target&&e.target.id==='hdin'&&!R.done){e.preventDefault();check();return}e.preventDefault();if(R.done)next();else check()}
   if(e.key==='Escape')closePlay()});
 
 if(TEST){$('#testbar').hidden=false;const fit=()=>{const h=$('#testbar').offsetHeight+'px';$('#play').style.top=h;document.body.style.paddingTop=h};fit();window.addEventListener('resize',fit)}
 render();syncNow();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-window.__D={ST,EXTRA,PLAN,parseZS,judgeZS,startStep,get S(){return S},get R(){return R}};
+window.__D={ST,EXTRA,PLAN,parseZS,judgeZS,startStep,hdAnswer,hdCompare,get S(){return S},get R(){return R}};
 </script>
 </body>
 </html>
