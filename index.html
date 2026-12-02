@@ -440,7 +440,7 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
   .v-more>.hello,.v-more>.wide,.v-more>p{grid-column:1/-1}
   .postcards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stickers{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
-  .faecher{grid-template-columns:2fr 1fr 1fr}
+  .faecher{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fach{min-height:220px;padding:20px}
   .fach.aktiv{grid-column:auto;min-height:220px}
   .sheet{max-width:720px}
@@ -479,6 +479,16 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .hb-st.ok{color:var(--mint)}.hb-st svg{width:24px;height:24px}
 .hb-row.ok .hb-line{color:var(--mint);font-weight:700}
 @media (min-width:700px){.hb-h{font-size:40px}.heutebox{padding:26px 28px 12px}.hb-kopf{font-size:22px}.hb-name{font-size:22px}.hb-line{font-size:19px}.hb-list{font-size:16px}.hb-st{font-size:19px}.hb-gln{font-size:13px}.hb-row .hb-ic{width:60px;height:60px;font-size:18px}.hb-row{grid-template-columns:60px 1fr auto;gap:16px;padding:14px 4px}}
+/* Einheitliche Fachkacheln (Jens 2.12.): alle gleich groß, farbiges Icon mit Kürzel */
+.faecher .fach,.faecher .fach.aktiv,.faecher .fach.link{grid-column:auto;flex-direction:column;align-items:flex-start;gap:6px;min-height:170px;padding:16px;text-decoration:none;color:inherit}
+.faecher .fach .fl,.faecher .fach.aktiv .fl,.faecher .fach.link .fl{width:64px;height:64px;border-radius:18px;font-size:24px;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.faecher .fach .fn,.faecher .fach.aktiv .fn,.faecher .fach.link .fn{font-size:22px;margin-top:auto}
+.faecher .fach.aktiv{box-shadow:0 0 0 3px var(--brand),var(--shadow)}
+.faecher .fach.link{box-shadow:0 0 0 3px #14a983,var(--shadow)}
+.faecher .fach.link>span:last-child{margin-top:auto}
+.faecher .fach .fb2{top:14px;right:14px}
+@media (max-width:699px){.faecher .fach .fb2{position:static;order:2;margin-top:2px}.faecher .fach.aktiv .fn{order:1}.faecher .fach.aktiv .fs{order:1}}
+@media (min-width:700px){.faecher .fach,.faecher .fach.aktiv,.faecher .fach.link{min-height:210px;padding:20px}.faecher .fach .fl,.faecher .fach.aktiv .fl,.faecher .fach.link .fl{width:76px;height:76px;font-size:28px;border-radius:22px}}
 .testbox{margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--sun-soft);border:2px dashed #e0b400}
 .testbox .tb-icon{font-size:28px;line-height:1}
 .testbox .tb-text{font-size:15px;line-height:1.4;color:var(--ink)}
@@ -896,8 +906,8 @@ function render(){
 /* ---------- Fächer-Auswahl ---------- */
 // Weitere Fächer bekommen später eigene Daten und einen eigenen Speicher (eigener localStorage-Schlüssel).
 const FAECHER=[
-  {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0 33%,#ffffff 33% 66%,#e0362c 66%)',aktiv:true},
-  {id:'mathe',name:'Mathe',kurz:'÷',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute},
+  {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0%,#2f5bea 45%,#e0362c 100%)',aktiv:true},
+  {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute},
   {id:'deutsch',name:'Deutsch',kurz:'De',farbe:'linear-gradient(135deg,#e5463b,#ff9a1f)',link:'deutsch.html',sub:'Kommas & Satzzeichen',heute:deutschHeute},
   {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)'},
   {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
@@ -913,7 +923,7 @@ function heuteFr(){
   else{n++;const v=glnVocabStats();if(v.n>0&&v.lern+v.neu===0)done++;else offen.push('unsichere Vokabeln')}
   (D.uebungen||[]).forEach(id=>{const b=blockById(id);if(!b)return;n++;if(blockGreen(id))done++;else offen.push(kurzTitel(b.titel))});
   const datum=D.datum===dayKey();
-  return {id:'fr',name:'Französisch',farbe:FAECHER[0].farbe,kurz:'',gln:dl,glnTxt:'Fr 4.12.',titel:datum?D.titel:null,n,done,offen,act:'data-act="fach" data-fach="fr"'};
+  return {id:'fr',name:'Französisch',farbe:FAECHER[0].farbe,kurz:'Fr',gln:dl,glnTxt:'Fr 4.12.',titel:datum?D.titel:null,n,done,offen,act:'data-act="fach" data-fach="fr"'};
 }
 function heuteSub(f){ // Unterseiten (deutsch.html, englisch.html …) legen ihre Tagesübersicht unter lernapp-heute-<id> ab
   let h=null;try{h=JSON.parse(localStorage.getItem('lernapp-heute-'+f.id)||'null')}catch(e){}
@@ -947,7 +957,7 @@ function viewFaecher(){
   ${heuteBox()}
   <div class="faecher">${FAECHER.map(f=>f.aktiv?`
     <button class="fach aktiv" data-act="fach" data-fach="${f.id}">
-      <span class="fl" style="background:${f.farbe}"></span>
+      <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben'}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
