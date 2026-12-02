@@ -252,6 +252,29 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .hw{color:var(--tomato-ink);background:var(--tomato-soft);border-radius:4px;padding:0 2px;font-weight:800}
 .hx{color:var(--tomato-ink);text-decoration-thickness:2px}
 .hr{color:var(--mint-ink);background:var(--mint-soft);border-radius:4px;padding:0 2px;font-weight:800}
+/* iPad: größere Schrift und größere Tippflächen */
+@media (min-width:700px){
+ .play .wrap{max-width:900px;padding-left:28px;padding-right:28px}
+ .card{padding:28px;gap:20px}
+ .card .q{font-size:21px!important}
+ .card .kind{font-size:13px}
+ .zs,.zs.long{font-size:27px;line-height:2.5}
+ .sl{min-width:30px;height:46px;font-size:32px;line-height:46px;margin:0 2px;border-radius:10px}
+ .sl.f{min-width:34px}
+ .sl::after{width:6px;height:6px;margin-left:-3px;bottom:6px}
+ .gp{height:48px;font-size:24px;line-height:48px;min-width:84px}
+ .picker{gap:12px;padding:12px}
+ .picker button{min-width:76px;height:64px;font-size:34px}
+ .opt{font-size:21px;min-height:64px}
+ .optlong{font-size:20px}
+ .pair{font-size:21px}
+ .hdin{font-size:26px;min-height:170px}
+ .fb{font-size:18px} .fb .why div,.ruleline{font-size:18px}
+ .corr{font-size:21px}
+ .merk ul{font-size:18px} .merk .bsp{font-size:17px}
+ .ps{padding:16px} .ps .t{font-size:18px} .ps .m{font-size:14px}
+ .play .btn{min-height:58px;font-size:20px}
+}
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 </style>
 </head>
