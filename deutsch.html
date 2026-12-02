@@ -503,6 +503,10 @@ const EXTRA={
 /* ---------- Hördiktat: App liest Satz für Satz vor, Emma schreibt ---------- */
 const HD=(t,m,src,sents)=>({t:'Hördiktat: '+t,ic:'🎧',m,hd:1,items:sents.map(x=>({t:'hd',x,src,title:t}))});
 Object.assign(EXTRA,{
+ h0:HD('Totenkopfäffchen','Kurzes Diktat: Hauptsätze verbinden · AH S. 57','AH S. 57/1',[
+   'In Neuseeland brach dieser Dieb in einen Zoo ein[,#R] denn er wollte dort ein Totenkopfäffchen stehlen.',
+   'Die Gewaltbereitschaft dieser Affen sah ein Dieb nicht nur aus der Ferne[,#R] sondern er spürte sie auch am eigenen Leib.',
+   'Der Mann erlitt leichte Verletzungen[,#R] aber auch die Tiere waren nach diesem Einbruch etwas verstört.']),
  h1:HD('Die Alarmanlage der Bienen','Zuhören, schreiben, Kommas setzen · AH S. 58','AH S. 58/1',[
    'Viele Tiere nutzen besondere Düfte statt Laute[,#G] damit sie sich untereinander verständigen können.',
    'Wenn zum Beispiel Bienen einen Honigdieb wittern[,#G] senden sie spezielle Duftstoffe aus.',
@@ -555,11 +559,11 @@ function joinTok(items){let out='',open=false,glue=true;
 /* ---------- Tagesplan bis zum GLN ---------- */
 // Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
 const PLAN=[
- {tag:'2026-12-03',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sr.komma','sg.verk','h1']},
- {tag:'2026-12-04',titel:'Satzgefüge und Relativsätze',steps:['sg.komma','sg.plan','rs.luecke','h2']},
- {tag:'2026-12-05',titel:'Relativsätze und das/dass',steps:['rs.verb','dd.luecke','dd.verk','h3']},
- {tag:'2026-12-06',titel:'Wörtliche Rede',steps:['wr.umf','wr.zeichen','wr.begl','h4']},
- {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['t61','t89','h5','mix']}
+ {tag:'2026-12-03',titel:'Satzreihe',hint:'Morgen ist der Französisch-GLN, darum heute nur zwei kurze Schritte.',steps:['sr.komma','h0']},
+ {tag:'2026-12-04',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sg.verk','sg.komma','h1']},
+ {tag:'2026-12-05',titel:'Satzbauplan, Relativsätze und das/dass',steps:['sg.plan','rs.luecke','rs.verb','dd.luecke','h3']},
+ {tag:'2026-12-06',titel:'das/dass und wörtliche Rede',steps:['dd.verk','wr.umf','wr.zeichen','h4']},
+ {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['wr.begl','t61','t89','h5']}
 ];
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=k=>{const [y,m,d]=k.split('-').map(Number);const t=new Date(y,m-1,d);return WD[t.getDay()]+' '+d+'.'+m+'.'};
@@ -675,7 +679,7 @@ function viewHome(){
       <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
     </button>`}).join('')}</div>
   <h2 style="font-size:22px">GLN-Training</h2>
-  <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h0','h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
   <p class="sync" id="syncline"></p>`;
