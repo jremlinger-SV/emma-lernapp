@@ -466,8 +466,9 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 #testbar button{background:#1b1300;color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;flex:none}
 body.testing .app{padding-top:58px}
 body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
-.heutebox{background:#fff;border-radius:22px;padding:16px 16px 8px;box-shadow:0 2px 10px rgba(20,30,80,.08);display:flex;flex-direction:column;gap:6px;border:2px solid var(--brand)}
-.hb-kopf{margin:0 0 6px;font-size:17px;line-height:1.35}
+.heutebox{background:#fff;border-radius:24px;padding:20px 20px 10px;box-shadow:0 2px 10px rgba(20,30,80,.08);display:flex;flex-direction:column;gap:6px;border:2px solid var(--brand)}
+.hb-h{margin:0;font-family:var(--f-display);font-size:30px;line-height:1.1;color:var(--ink)}
+.hb-kopf{margin:2px 0 8px;font-size:18px;line-height:1.35}
 .hb-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;text-decoration:none;cursor:pointer;width:100%}
 .hb-row .hb-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
 .hb-name{font-weight:800;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -477,7 +478,7 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .hb-st{font-weight:800;font-size:15px;color:var(--muted);min-width:40px;text-align:right}
 .hb-st.ok{color:var(--mint)}.hb-st svg{width:24px;height:24px}
 .hb-row.ok .hb-line{color:var(--mint);font-weight:700}
-@media (min-width:700px){.hb-kopf{font-size:20px}.hb-name{font-size:18px}.hb-line{font-size:16px}.hb-list{font-size:14px}.hb-row .hb-ic{width:52px;height:52px}.hb-row{grid-template-columns:52px 1fr auto}}
+@media (min-width:700px){.hb-h{font-size:40px}.heutebox{padding:26px 28px 12px}.hb-kopf{font-size:22px}.hb-name{font-size:22px}.hb-line{font-size:19px}.hb-list{font-size:16px}.hb-st{font-size:19px}.hb-gln{font-size:13px}.hb-row .hb-ic{width:60px;height:60px;font-size:18px}.hb-row{grid-template-columns:60px 1fr auto;gap:16px;padding:14px 4px}}
 .testbox{margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--sun-soft);border:2px dashed #e0b400}
 .testbox .tb-icon{font-size:28px;line-height:1}
 .testbox .tb-text{font-size:15px;line-height:1.4;color:var(--ink)}
@@ -935,7 +936,7 @@ function heuteBox(){
         ${!ok&&list?`<span class="hb-list">${esc(list)}</span>`:''}</span>
       <span class="hb-st${ok?' ok':''}">${ok?ICON.check:x.n?`${x.done}/${x.n}`:'›'}</span>`;
     return x.href?`<a class="hb-row${ok?' ok':''}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}" ${x.act}>${inner}</button>`};
-  return `<section class="heutebox" aria-label="Heute zu tun"><div class="eyebrow">Heute zu tun</div><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
+  return `<section class="heutebox" aria-label="Heute zu tun"><h2 class="hb-h">📋 Heute zu tun</h2><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
 }
 function viewFaecher(){
   const hour=new Date().getHours(), greet=hour<11?'Guten Morgen':hour<18?'Hallo':'Guten Abend';
