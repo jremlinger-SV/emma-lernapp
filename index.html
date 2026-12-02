@@ -476,6 +476,7 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .hb-line{display:block;font-size:14px;color:var(--ink)}
 .hb-list{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .hb-st{font-weight:800;font-size:15px;color:var(--muted);min-width:40px;text-align:right}
+.hb-st{display:flex;align-items:center;gap:8px}.hb-go{font-size:30px;line-height:1;color:var(--brand);font-weight:700}
 .hb-st.ok{color:var(--mint)}.hb-st svg{width:24px;height:24px}
 .hb-row.ok .hb-line{color:var(--mint);font-weight:700}
 @media (min-width:700px){.hb-h{font-size:40px}.heutebox{padding:26px 28px 12px}.hb-kopf{font-size:22px}.hb-name{font-size:22px}.hb-line{font-size:19px}.hb-list{font-size:16px}.hb-st{font-size:19px}.hb-gln{font-size:13px}.hb-row .hb-ic{width:60px;height:60px;font-size:18px}.hb-row{grid-template-columns:60px 1fr auto;gap:16px;padding:14px 4px}}
@@ -923,7 +924,7 @@ function heuteFr(){
   else{n++;const v=glnVocabStats();if(v.n>0&&v.lern+v.neu===0)done++;else offen.push('unsichere Vokabeln')}
   (D.uebungen||[]).forEach(id=>{const b=blockById(id);if(!b)return;n++;if(blockGreen(id))done++;else offen.push(kurzTitel(b.titel))});
   const datum=D.datum===dayKey();
-  return {id:'fr',name:'Französisch',farbe:FAECHER[0].farbe,kurz:'Fr',gln:dl,glnTxt:'Fr 4.12.',titel:datum?D.titel:null,n,done,offen,act:'data-act="fach" data-fach="fr"'};
+  return {id:'fr',name:'Französisch',farbe:FAECHER[0].farbe,kurz:'Fr',gln:dl,glnTxt:'Fr 4.12.',titel:datum?D.titel:null,n,done,offen,act:'data-act="frheute"'};
 }
 function heuteSub(f){ // Unterseiten (deutsch.html, englisch.html …) legen ihre Tagesübersicht unter lernapp-heute-<id> ab
   let h=null;try{h=JSON.parse(localStorage.getItem('lernapp-heute-'+f.id)||'null')}catch(e){}
@@ -944,7 +945,7 @@ function heuteBox(){
       <span class="hb-mid"><span class="hb-name">${esc(x.name)}${tag}</span>
         <span class="hb-line">${ok?'Für heute geschafft':x.hinweis?esc(x.hinweis):(x.titel?esc(x.titel)+': ':'')+'noch '+(x.n-x.done)+' von '+x.n}</span>
         ${!ok&&list?`<span class="hb-list">${esc(list)}</span>`:''}</span>
-      <span class="hb-st${ok?' ok':''}">${ok?ICON.check:x.n?`${x.done}/${x.n}`:'›'}</span>`;
+      <span class="hb-st${ok?' ok':''}">${ok?ICON.check:x.n?`${x.done}/${x.n}`:''}<span class="hb-go" aria-hidden="true">›</span></span>`;
     return x.href?`<a class="hb-row${ok?' ok':''}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}" ${x.act}>${inner}</button>`};
   return `<section class="heutebox" aria-label="Heute zu tun"><h2 class="hb-h">📋 Heute zu tun</h2><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
 }
@@ -1997,6 +1998,7 @@ document.addEventListener('click',e=>{
   if(a==='lesson') return startRound([t.dataset.lid],LESSONS[t.dataset.lid].lesson.titel);
   if(a==='testmode'){if(ui.confirmTest)startTest();else{ui.confirmTest=true;render()}return}
   if(a==='endtest'){endTest();return}
+  if(a==='frheute'){ui.confirmTest=false;ui.tab='gln';ui.glnDay=null;render();window.scrollTo(0,0);return}
   if(a==='fach'){ui.confirmTest=false;ui.tab='home';render();window.scrollTo(0,0);return}
   if(a==='mix') return startMix();
   if(a==='glntoday') return glnToday();
