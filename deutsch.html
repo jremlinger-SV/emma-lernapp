@@ -582,7 +582,7 @@ function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
 let S=loadLocal()||fresh();
 if(TEST)S=mergeDefaults(JSON.parse(JSON.stringify(S)));
-function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}scheduleSync()}
+function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}writeHeute();scheduleSync()}
 const stOf=k=>S.st[k]||{h:[],b:0,due:0,last:0,n:0};
 function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;const l=h.slice(-10);return Math.round(l.reduce((a,x)=>a+x,0)/Math.max(l.length,Math.min(h.length,10))*100)}
 function todayCount(){return S.days[dayKey()]||0}
@@ -643,7 +643,13 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function ring(n,goal){const p=goal?Math.min(1,n/goal):0,C2=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
 function daysLeft(){const [y,m,d]=GLN_DATE.split('-').map(Number);const g=new Date(y,m-1,d);const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((g-t)/DAY)}
 function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.findIndex(p=>p.tag===k);return i>=0?i:PLAN.length-1}
-function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI()}
+function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute()}
+// Kurzfassung für die Übersicht „Heute zu tun“ auf der Startseite (index.html)
+function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
+  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab Do 3.12. geht es los':''};
+  if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=prev.concat(D.steps);
+    Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t)})}
+  localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
   return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?' · bestes Ergebnis '+r.best+' %':''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
