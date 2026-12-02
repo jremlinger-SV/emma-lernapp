@@ -884,7 +884,7 @@ function render(){
 // Weitere Fächer bekommen später eigene Daten und einen eigenen Speicher (eigener localStorage-Schlüssel).
 const FAECHER=[
   {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0 33%,#ffffff 33% 66%,#e0362c 66%)',aktiv:true},
-  {id:'mathe',name:'Mathe',kurz:'÷',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung'},
+  {id:'mathe',name:'Mathe',kurz:'÷',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',aus:true,link:'mathe.html',sub:'Bruchrechnung'},
   {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)'},
   {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
 ];
@@ -900,7 +900,7 @@ function viewFaecher(){
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben'}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
-    </button>`:f.link?`
+    </button>`:f.link&&!f.aus?`
     <a class="fach link" href="${f.link}${TEST?'?test=1':''}">
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span><span class="fn" style="display:block">${esc(f.name)}</span><span class="fs">${esc(f.sub)}${matheHeute()}</span></span>
@@ -910,7 +910,7 @@ function viewFaecher(){
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">kommt bald</span>
     </div>`).join('')}</div>
-  <p class="muted small" style="margin:0">Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
+  <p class="muted small" style="margin:0">Mathe, Englisch und NaWi bekommen bald einen eigenen Bereich.</p>
   ${TEST?'':`<section class="testbox" aria-label="Testbereich für Jenny">
     <div class="tb-icon" aria-hidden="true">🧪</div>
     <div class="tb-text"><b>JENNY</b> hier kannst Du testen, ohne dass es Emmas Ergebnisse beeinflusst.</div>
