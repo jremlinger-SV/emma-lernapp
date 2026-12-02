@@ -340,7 +340,7 @@ const LS_LOG='lernapp-log-'+FACH;
 const DEV=(()=>{const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/iPhone|iPod/.test(u))return 'iphone';return 'computer'})();
 const logQ=(()=>{try{return JSON.parse(localStorage.getItem(LS_LOG)||'[]')}catch(e){return []}})();
 let logSess=null,logLast=0,logBusy=false;
-function logEv(e,d){if(TEST)return;const now=Date.now();
+function logEv(e,d){if(TEST||lsGet('lernapp-log-aus')==='1')return;const now=Date.now();
   if(!logSess||now-logLast>15*60000){logSess=now.toString(36)+Math.random().toString(36).slice(2,6);logQ.push({t:now,s:logSess,dev:DEV,e:'start',w:window.innerWidth})}
   logLast=now;logQ.push(Object.assign({t:now,s:logSess,dev:DEV,e},d||{}));if(logQ.length>3000)logQ.splice(0,logQ.length-3000);lsSet(LS_LOG,JSON.stringify(logQ))}
 async function logFlush(){if(logBusy||!cloud.code||!logQ.length||TEST)return;logBusy=true;
@@ -508,7 +508,7 @@ function startItem(it,free){
     const ts=['pos','tia','imp','gen','hg'].map(k=>pick(B[k].aufgaben.filter(t=>t.t==='wahl')));
     steps=ws.map(v=>({k:'type',w:v.id,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true})));title='Aufwärmen'}
   R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0};
-  logEv('runde_start',{i:key||it.t});openPlay();showStep()}
+  logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
   return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></div>`}
 function gapHTML(s,fill,cls){return esc(s).replace(/_{3}/,`<span class="gap ${cls||''}">${fill?esc(fill):'&nbsp;'}</span>`)}
@@ -616,7 +616,7 @@ function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.p
 /* ---------- Ende der Runde ---------- */
 function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100,good=pct>=75;
   const wasDone=R.key&&S.done[R.key];if(R.key&&!wasDone)S.done[R.key]=Date.now();save();
-  logEv('runde',{i:R.key||R.it.t,n:R.graded,p:pct,ms:Date.now()-R.t0});
+  logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
   const stars=R.right;const say=pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
   $('#pi').innerHTML=`<div class="result pop">${figurSVG(good)}<h2>${esc(say)}</h2>
@@ -637,7 +637,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='practice-set'){const s=setOf(ui.set);const ids=s.teile.flat().sort((x,y)=>wOf(x).b-wOf(y).b||Math.random()-.5).slice(0,12);startItem({t:'practice',ids},true)}
   else if(a==='practice-block'){const b=B[ui.block];if(b.aufgaben.length)startItem({t:'practiceBlock',id:b.id},true)}
   else if(a==='say'){e.stopPropagation();speak(t.dataset.t)}
-  else if(a==='close'){if(R&&R.i<R.steps.length&&R.i>0){logEv('quit',{i:R.key,at:R.i})}closePlay()}
+  else if(a==='close'){if(R&&R.i<R.steps.length){logEv('quit',{m:R.it.t,b:R.key||R.it.t,ti:R.title,done:R.i,n:R.steps.length,ms:Date.now()-R.t0})}closePlay()}
   else if(a==='next')next();
   else if(a==='check')check();
   else if(a==='wahl')chooseWahl(+t.dataset.i);
