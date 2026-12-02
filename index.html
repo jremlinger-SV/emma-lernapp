@@ -688,7 +688,9 @@ const LS_LOG='lernapp-log-'+FACH, LOG_IDLE=15*60000;
 const DEV=(()=>{const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/iPhone|iPod/.test(u))return 'iphone';if(/Android/.test(u))return 'android';return 'computer'})();
 const logQ=(()=>{try{return JSON.parse(localStorage.getItem(LS_LOG)||'[]')}catch(e){return []}})();
 let logSess=null, logLast=0, logBusy=false;
-function logOn(){return !TEST&&S.settings.log!==false}
+let logAusLetzt=null;
+function logOn(){const on=!TEST&&S.settings.log!==false;if(!TEST&&logAusLetzt!==S.settings.log){logAusLetzt=S.settings.log;logAusMerken()}return on}
+function logAusMerken(){if(TEST)return;try{if(S.settings.log===false)localStorage.setItem('lernapp-log-aus','1');else localStorage.removeItem('lernapp-log-aus')}catch(e){}}
 function logEv(e,d){
   if(!logOn()) return;
   const now=Date.now();
@@ -908,10 +910,10 @@ function render(){
 // Weitere Fächer bekommen später eigene Daten und einen eigenen Speicher (eigener localStorage-Schlüssel).
 const FAECHER=[
   {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0%,#2f5bea 45%,#e0362c 100%)',aktiv:true},
-  {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute},
   {id:'deutsch',name:'Deutsch',kurz:'De',farbe:'linear-gradient(135deg,#e5463b,#ff9a1f)',link:'deutsch.html',sub:'Kommas & Satzzeichen',heute:deutschHeute},
   {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)',link:'englisch.html',sub:'Green Line 1',heute:englischHeute},
-  {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
+  {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'},
+  {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute}
 ];
 
 /* ---------- Heute-Übersicht über alle Fächer (Jens 2.12.): knapp, was heute zu tun bzw. noch offen ist ---------- */
@@ -1171,10 +1173,29 @@ function keyLabel(k,art){
   }catch(e){return k}
 }
 const sec=ms=>ms==null?'–':(ms/1000).toFixed(ms<10000?1:0).replace('.',',')+' s';
+const NUTZ_FAECHER=[['alle','Alle Fächer'],['franzoesisch','Französisch'],['deutsch','Deutsch'],['englisch','Englisch'],['mathe','Mathe']];
+function nutzFach(){return ui.nutzFach||'alle'}
+function alleHTML(A){
+  const F=NUTZ_FAECHER.slice(1).filter(([f])=>A[f]&&!A[f].err);
+  const tage={};F.forEach(([f])=>(A[f].tage||[]).forEach(t=>{(tage[t.tag]=tage[t.tag]||{})[f]=t}));
+  const keys=Object.keys(tage).sort().reverse();
+  if(!keys.length)return '<p class="muted small">Noch keine Daten.</p>';
+  const sum=f=>(A[f].gesamt||{}).minuten||0, ans=f=>(A[f].tage||[]).reduce((a,t)=>a+(t.antworten||0),0), ri=f=>(A[f].tage||[]).reduce((a,t)=>a+(t.richtig||0),0);
+  const row=(a,b)=>`<div class="word" style="grid-template-columns:1fr auto"><span class="de">${a}</span><span class="fr num">${b}</span></div>`;
+  let h=`<h3 style="margin-top:12px">Letzte 14 Tage je Fach</h3>`+F.map(([f,n])=>row(n,sum(f)+' min · '+ans(f)+' Antworten · '+(ans(f)?Math.round(ri(f)/ans(f)*100):0)+' %')).join('');
+  h+=`<h3 style="margin-top:12px">Pro Tag</h3><div class="list" style="padding:0">`+keys.map(k=>{const d=new Date(k+'T00:00:00');const T=tage[k];
+    const parts=F.filter(([f])=>T[f]).map(([f,n])=>`${n} ${T[f].minuten} min${T[f].antworten?' · '+Math.round(T[f].richtig/T[f].antworten*100)+' %':''}`);
+    const tot=F.reduce((a,[f])=>a+(T[f]?T[f].minuten:0),0);
+    return `<div class="word" style="grid-template-columns:92px 1fr auto;align-items:center"><span class="de">${d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})}</span><span class="muted small">${parts.map(esc).join('<br>')}</span><span class="fr num">${tot} min</span></div>`}).join('')+'</div>';
+  const miss=NUTZ_FAECHER.slice(1).filter(([f])=>!A[f]||A[f].err||!(A[f].tage||[]).length).map(x=>x[1]);
+  if(miss.length)h+=`<p class="muted small">Noch keine Daten: ${miss.map(esc).join(', ')}.</p>`;
+  return h;
+}
 function nutzungHTML(){
-  const N=ui.nutzung, on=S.settings.log!==false;
+  const N=ui.nutzung, on=S.settings.log!==false, NF=nutzFach();
   let body='';
-  if(N==='laden') body='<p class="muted small">Wird geladen …</p>';
+  if(N&&N!=='laden'&&!N.err&&NF==='alle') body=alleHTML(N);
+  else if(N==='laden') body='<p class="muted small">Wird geladen …</p>';
   else if(N&&N.err) body='<p class="muted small">'+esc(N.err)+'</p>';
   else if(N){
     const g=N.gesamt||{}, tage=N.tage||[];
@@ -1190,8 +1211,8 @@ function nutzungHTML(){
       (R_.abbruch_bei||[]).slice(0,5).map(q=>row('<span class="muted small">'+esc(q.titel||q.m)+'</span>','nach '+esc(q.done)+' von '+esc(q.total))).join('');
     const F=Object.entries(N.fehler||{}).sort((a,b)=>b[1]-a[1]);
     if(F.length) body+=`<h3 style="margin-top:12px">Fehlerarten</h3>`+F.map(([k,n])=>row(esc(FEHLERNAME[k]||k),n)).join('');
-    if((N.schwer||[]).length) body+=`<h3 style="margin-top:12px">Am schwierigsten</h3>`+N.schwer.slice(0,10).map(x=>row(esc(keyLabel(x.k,x.art)),x.falsch+' von '+x.versuche+' falsch')).join('');
-    if((N.langsam||[]).length) body+=`<h3 style="margin-top:12px">Am längsten überlegt</h3>`+N.langsam.slice(0,8).map(x=>row(esc(keyLabel(x.k,x.art)),sec(x.ms))).join('');
+    if((N.schwer||[]).length) body+=`<h3 style="margin-top:12px">Am schwierigsten</h3>`+N.schwer.slice(0,10).map(x=>row(esc(NF==='franzoesisch'?keyLabel(x.k,x.art):String(x.k).split('#')[0]),x.falsch+' von '+x.versuche+' falsch')).join('');
+    if((N.langsam||[]).length) body+=`<h3 style="margin-top:12px">Am längsten überlegt</h3>`+N.langsam.slice(0,8).map(x=>row(esc(NF==='franzoesisch'?keyLabel(x.k,x.art):String(x.k).split('#')[0]),sec(x.ms))).join('');
     const H=N.stunden||{}; const hs=Object.keys(H).map(Number).sort((a,b)=>a-b);
     if(hs.length) body+=`<h3 style="margin-top:12px">Uhrzeit (Antworten)</h3>`+hs.map(h=>row(h+'–'+(h+1)+' Uhr',H[h])).join('');
     const T=Object.entries(N.tabs||{}).sort((a,b)=>b[1]-a[1]);
@@ -1203,13 +1224,17 @@ function nutzungHTML(){
     <h3>Nutzung</h3>
     <p class="small muted" style="margin:0">Die App merkt sich, wann und wie geübt wird: Bereiche, Knöpfe, Antwortzeiten, Fehlerarten und Abbrüche. Keine eingetippten Texte. Der Testmodus wird nicht aufgezeichnet, alte Daten werden nach 90 Tagen gelöscht.</p>
     <div class="switch">Nutzung aufzeichnen<button data-toggle="log" aria-pressed="${on}" aria-label="Nutzung aufzeichnen"></button></div>
+    <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${NUTZ_FAECHER.map(([f,n])=>`<button class="btn ${f===NF?'':'ghost'}" style="padding:6px 12px;min-height:0;font-size:14px" data-act="nutzung" data-nf="${f}">${n}</button>`).join('')}</div>
     <button class="btn ghost" data-act="nutzung">${N&&N!=='laden'?'Aktualisieren':'Auswertung anzeigen'}</button>
     ${body}
   </section>`;
 }
 async function loadNutzung(){
   ui.nutzung='laden'; render(); fillExport();
-  try{await logFlush();const r=await rpc('lernapp_log_auswertung',{p_code:cloud.code,p_fach:FACH,p_tage:14});ui.nutzung=r||{}}
+  try{await logFlush();const NF=nutzFach();
+    if(NF==='alle'){const A={};await Promise.all(NUTZ_FAECHER.slice(1).map(async([f])=>{try{A[f]=await rpc('lernapp_log_auswertung',{p_code:cloud.code,p_fach:f,p_tage:14})||{}}catch(e){A[f]={err:1}}}));
+      if(NUTZ_FAECHER.slice(1).every(([f])=>A[f].err))throw new Error('offline');ui.nutzung=A}
+    else{const r=await rpc('lernapp_log_auswertung',{p_code:cloud.code,p_fach:NF,p_tage:14});ui.nutzung=r||{}}}
   catch(e){ui.nutzung={err:e&&e.status===404?'Die Auswertung ist auf dem Server noch nicht eingerichtet.':'Gerade keine Verbindung. Bitte später nochmal.'}}
   if(ui.tab==='more'&&ui.parents){render();fillExport()}
 }
@@ -1993,7 +2018,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){ui.tab=t.dataset.tab;ui.confirmReset=ui.confirmImport=false;ui.parents=ui.confirmParents=false;try{localStorage.setItem(LS+'-tab',ui.tab)}catch(e){}render();window.scrollTo(0,0);if(ui.tab==='lessons'&&ui.band==='b1'){const u=document.getElementById('u-'+LESSONS[nextLesson()].unit.id);if(u)u.scrollIntoView({block:'start'})}if(ui.tab==='more')fillExport();return}
   if(t.dataset.band){ui.band=t.dataset.band;render();return}
   if(t.dataset.set){const k=t.dataset.set;S.settings[k]=k==='goal'?+t.dataset.val:t.dataset.val;save();render();fillExport();return}
-  if(t.dataset.toggle){const k=t.dataset.toggle;S.settings[k]=!S.settings[k];save();render();fillExport();return}
+  if(t.dataset.toggle){const k=t.dataset.toggle;S.settings[k]=!S.settings[k];if(k==='log')logAusMerken();save();render();fillExport();return}
   const a=t.dataset.act;
   if(a==='closesheet'){if(e.target===t||t.classList.contains('x'))closeSheet();return}
   if(a==='open') return openSheet(t.dataset.lid);
@@ -2063,7 +2088,7 @@ document.addEventListener('click',e=>{
   if(a==='copylink'){const url=location.origin+location.pathname+'?k='+encodeURIComponent(cloud.code||'');
     (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('Link kopiert')).catch(()=>toast(url));return}
   if(a==='heft'){S.gln.heft=S.gln.heft||{};const k=t.dataset.k;S.gln.heft[k]=heftOn(k)?-Date.now():Date.now();ui.zettelOpen=true;save();render();return}
-  if(a==='nutzung'){loadNutzung();return}
+  if(a==='nutzung'){if(t.dataset.nf)ui.nutzFach=t.dataset.nf;loadNutzung();return}
   if(a==='syncnow'){syncNow().then(()=>toast(cloud.status==='ok'?'Abgeglichen':'Gerade kein Internet'));return}
   if(a==='pair'){pairSubmit();return}
   if(a==='copy'){const ta=$('#exportCode');const txt=ta.value;
