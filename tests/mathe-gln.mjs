@@ -218,6 +218,17 @@ async function playStep(page, id, wrongAt = []) {
   check(!(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06'))), 'Wiederholung öffnen und schließen hakt nichts ab');
   await playStep(page, 'wdh.2026-12-06');
   check(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06')), 'Wiederholung fertig gemacht: abgehakt');
+  // Foto der Heftrechnung: wird auf dem Gerät gespeichert, hakt aber nichts ab
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  const img = await page.screenshot();
+  await page.evaluate(() => document.querySelector('[data-act="step"][data-id="dv.heft"]').click());
+  await page.setInputFiles('input[data-foto]', { name: 'rechnung.png', mimeType: 'image/png', buffer: img });
+  await page.waitForFunction(() => /gespeichert|ging nicht/.test(document.querySelector('#fotook').textContent), null, { timeout: 5000 });
+  check(/gespeichert/.test(await page.evaluate(() => document.querySelector('#fotook').textContent)), 'Heftaufgabe: Foto wird gespeichert');
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  check(!(await page.evaluate(() => window.__M.isDone('dv.heft'))), 'Foto allein hakt nichts ab');
+  await page.waitForSelector('details.fotos', { timeout: 3000 }).catch(() => {});
+  check(/\(1\)/.test(await page.evaluate(() => (document.querySelector('details.fotos summary') || {}).textContent || '')), 'Eltern sehen das Foto unten auf der Mathe-Seite (1 Foto)');
   await ctx.close();
 }
 {

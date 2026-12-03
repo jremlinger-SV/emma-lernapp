@@ -258,6 +258,14 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .probe div{display:flex;justify-content:space-between;gap:10px;background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:800}
 @media (min-width:740px){.ps{padding:16px}.ps .t{font-size:18px}.ps .m{font-size:14px}}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:90vw;text-align:center}
+.fotorow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
+.fotobtn{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.95rem;color:#2f5bea;background:#e6ecfd;border-radius:12px;padding:10px 14px;cursor:pointer}
+#fotook{font-size:.9rem;font-weight:700;color:#14a983;display:inline-flex;align-items:center;gap:8px}#fotook img{height:44px;border-radius:6px}
+details.fotos{margin:22px 0 6px;background:#fff;border-radius:16px;padding:12px 16px}details.fotos summary{font-weight:800;cursor:pointer}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.fgrid figure{margin:0;cursor:zoom-in}
+.fgrid img{width:100%;height:150px;object-fit:cover;border-radius:10px}.fgrid figcaption{font-size:.8rem;color:#5a6788;margin-top:4px}
+.fgrid figure.zoom{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.fgrid figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit:contain}.fgrid figure.zoom figcaption{color:#fff}
 .heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
 </style>
 </head>
@@ -1230,7 +1238,7 @@ const HEFT={
 };
 const toO=f=>f[1]===1?O(f[0]):O(0,...f);
 ['mu','dv','dg','um'].forEach(m=>{G[m].heft=function(){const pool=HEFT[m];const h=pick(pool);
-  return {t:h.t||'frac',form:h.form||'red',kind:'Im Heft',q:HQ(h.ref,h.e,h.x),a:h.a,why:h.why(),_hg:h.g}}});
+  return {t:h.t||'frac',form:h.form||'red',kind:'Im Heft',q:HQ(h.ref,h.e,h.x),a:h.a,why:h.why(),_hg:h.g,_ref:h.ref}}});
 STN.heft={t:'Im Heft rechnen',ic:'📘',m:'Aufgaben aus dem Buch auf Papier, Ergebnis eintippen'};
 // verschiedene Aufgabengruppen pro Runde (z. B. Nr. 45, 46/47, 48)
 function heftTasks(m,n){const out=[],used=new Set();let g=0;while(out.length<n&&g<200){g++;const t=G[m].heft();if(out.some(o=>o.q===t.q))continue;
@@ -1402,7 +1410,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const ui={view:'home',mod:null,day:null};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
 function ring(n,goal){const p=Math.min(1,n/goal),C=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
-function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute()}
+function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute();fillFotos()}
 function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
   return `<button class="mod" data-act="mod" data-mod="${id}">
     <span class="nr" style="background:${m.farbe}">${g?GLN_MODS.indexOf(id)+1:m.nr}</span>
@@ -1443,6 +1451,7 @@ function viewHome(){
   <button class="st" data-act="mix"><span class="ic">🔀</span><span><span class="t">Gemischte Runde</span><span class="m" style="display:block">Was schon geübt ist. Was du gut kannst, kommt seltener.</span></span><span class="go">›</span></button>
   <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span></span><span class="go">›</span></button>
   <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span></span><span class="go">›</span></button>
+  <div id="fotos"></div>
   <p class="sync" id="syncline"></p>`;
 }
 function viewMod(){
@@ -1614,12 +1623,34 @@ function showTask(){
   const qh=t.t==='word'?fx(esc(t.q)).replace('___','<span class="gap">?</span>'):t.t==='tf'||t.t==='mc'||t.t==='order'?fx(t.q):t.q;
   $('#pi').innerHTML=topHTML()+`<div class="card pop"><div class="kind">${esc(t.kind||'')}</div>
     <div class="${qcls}">${t.t==='tf'&&!t.labels?'Richtig oder falsch?<br>'+qh:qh}</div>
+    ${t._ref?`<div class="fotorow"><label class="fotobtn">📷 Foto von deiner Rechnung<input type="file" accept="image/*" capture="environment" data-foto hidden></label><span id="fotook">${t._foto?'<img src="'+t._foto+'" alt=""> ✓ gespeichert':''}</span></div>`:''}
     <div id="inp">${t.t==='steps'?stepsHTML(t):inputHTML(t)}</div>
     <div id="fb"></div>
     <div id="act">${['frac','int','word','steps','order','color','dec','per','weg'].includes(t.t)?`<button class="btn wide" data-act="check">Prüfen</button>`:''}</div></div>`;
   const f=$('#inp input');if(f&&!('ontouchstart' in window))f.focus();
 }
 function stepFocus(){const f=$('.step.cur input');if(f)f.focus()}
+
+/* ---------- Fotos der Heftrechnung (Jens 4.12.): bleiben nur auf diesem Gerät (IndexedDB), Eltern sehen sie unten auf der Mathe-Seite ---------- */
+const FOTO={db:null,open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);try{const r=indexedDB.open('emma-mathe-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+  async add(o){const db=await this.open();await new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(o);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+    const all=await this.all();for(const x of all.slice(60))await this.del(x.id)},
+  async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').getAll();q.onsuccess=()=>res(q.result.sort((a,b)=>b.at-a.at));q.onerror=()=>rej(q.error)})},
+  async del(id){const db=await this.open();return new Promise(res=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').delete(id);tx.oncomplete=res;tx.onerror=res})}};
+function shrinkFoto(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Bild'))};img.src=u})}
+document.addEventListener('change',async e=>{const el=e.target;if(!el.matches||!el.matches('[data-foto]')||!el.files||!el.files[0])return;
+  const t=R&&R.tasks[R.i];const ok=$('#fotook');if(ok)ok.textContent='Wird gespeichert …';
+  try{const url=await shrinkFoto(el.files[0]);if(t)t._foto=url;
+    if(!TEST)await FOTO.add({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),ref:t&&t._ref||'',url});
+    if(ok)ok.innerHTML=`<img src="${url}" alt=""> ✓ gespeichert${TEST?' (Testmodus: nicht gespeichert)':''}`}
+  catch(err){if(ok)ok.textContent='Das Foto ging nicht. Du kannst trotzdem weitermachen.'}
+  el.value=''});
+function fillFotos(){const box=$('#fotos');if(!box||TEST)return;FOTO.all().then(list=>{if(!list.length||!$('#fotos'))return;
+  const two=n=>String(n).padStart(2,'0'),dt=ms=>{const d=new Date(ms);return `${WEEKD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}. ${two(d.getHours())}:${two(d.getMinutes())}`};
+  $('#fotos').innerHTML=`<details class="fotos"><summary>📷 Für Eltern: Fotos der Heftrechnungen (${list.length})</summary><p class="muted small">Die Fotos bleiben nur auf diesem Gerät. Antippen zum Vergrößern.</p>
+   <div class="fgrid">${list.map(x=>`<figure data-act="fotozoom"><img src="${x.url}" alt="" loading="lazy"><figcaption>${esc(x.ref)}<br>${dt(x.at)}</figcaption></figure>`).join('')}</div></details>`}).catch(()=>{})}
 
 /* ---------- Prüfen ---------- */
 function readFrac(root){const g=c=>{const e=root.querySelector('input.'+c);return e?e.value.trim():''};
@@ -1810,7 +1841,8 @@ function again(){const r=R;
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='mod'){ui.view='mod';ui.mod=b.dataset.mod;render();window.scrollTo(0,0)}
+  if(a==='fotozoom'){b.classList.toggle('zoom')}
+  else if(a==='mod'){ui.view='mod';ui.mod=b.dataset.mod;render();window.scrollTo(0,0)}
   else if(a==='home'){ui.view='home';render();window.scrollTo(0,0)}
   else if(a==='station')startStation(ui.mod,b.dataset.st);
   else if(a==='step')startStep(b.dataset.id);
