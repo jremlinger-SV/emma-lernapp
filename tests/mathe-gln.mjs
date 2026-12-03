@@ -109,6 +109,14 @@ console.log('Aufgaben nachrechnen');
       }
     }
     for (let k = 0; k < 200; k++) test('dg', 'wegFehler', M.G.dg.wegFehler());
+    // Heftaufgaben (Originalaufgaben aus dem Buch): Lösung nachrechnen
+    for (const m of Object.keys(M.HEFT)) M.HEFT[m].forEach(h => {
+      cnt['heft ' + m + ' ' + h.ref] = 1;
+      const html = h.e.replace(/(\d),(\d)/g, '$1.$2');
+      try { if (!near(val(html), fv(h.a))) errs.push('Heft ' + h.ref + ': Lösung falsch ' + h.e + ' -> ' + h.a); } catch (e) { errs.push('Heft ' + h.ref + ': ' + e.message); }
+      if ((h.form || 'red') === 'red' && (h.t || 'frac') === 'frac') { const g = (a, b) => b ? g(b, a % b) : a; if (g(h.a[0], h.a[1]) !== 1) errs.push('Heft ' + h.ref + ': nicht gekürzt'); }
+      if (bad(JSON.stringify(h.why()))) errs.push('Heft ' + h.ref + ': undefined im Lösungsweg');
+    });
     // Fehler-finden: genau die markierte Zeile ist falsch
     for (let k = 0; k < 200; k++) { const t = M.wegTask(['dg', 'mu', 'dv'][k % 3], true); const d = document.createElement('div'); d.innerHTML = t.q;
       const rows = [...d.querySelectorAll('.weg > div')].map(x => { x.querySelector('.zn').remove(); return x.innerHTML; }); const sv = val(d.querySelector('.weg').firstChild.textContent ? d.querySelector('.weg').innerHTML.split('<div>')[0] : '');
@@ -171,7 +179,7 @@ async function playStep(page, id, wrongAt = []) {
   await page.evaluate(() => document.querySelector('[data-act="close"]').click());
   check(!(await S()).done['mu.text'], 'Schritt öffnen und gleich schließen hakt nichts ab');
   const h0 = await page.evaluate(() => JSON.parse(localStorage.getItem('lernapp-heute-mathe')));
-  check(h0 && h0.datum === '2026-12-05' && h0.n === 3 && h0.done === 0, 'Startseiten-Übersicht: Sa 3 Schritte, 0 erledigt');
+  check(h0 && h0.datum === '2026-12-05' && h0.n === 5 && h0.done === 0, 'Startseiten-Übersicht: Sa 5 Schritte, 0 erledigt');
   // alles richtig
   const r1 = await playStep(page, 'mu.text');
   check((await S()).done['mu.text'] === '2026-12-05' && /abgehakt/.test(r1.txt), 'alles richtig: abgehakt');
@@ -187,14 +195,29 @@ async function playStep(page, id, wrongAt = []) {
   check(!s3.done['nz.rechnen'] && /Noch nicht abgehakt/.test(r3.txt), 'alles falsch: nicht abgehakt, Hinweis „Noch nicht abgehakt“');
   check(s3.fix.nz && s3.fix.nz.add > (s3.fix.nz.clr || 0), 'schwaches Thema wird für Do als „Nochmal“ vorgemerkt');
   const h1 = await page.evaluate(() => JSON.parse(localStorage.getItem('lernapp-heute-mathe')));
-  check(h1.done === 2 && h1.offen.length === 1, 'Startseiten-Übersicht: 2 von 3 erledigt, 1 offen');
+  check(h1.done === 2 && h1.offen.length === 3, 'Startseiten-Übersicht: 2 von 5 erledigt, 3 offen');
+  // Heftaufgaben: Ergebnis eintippen, erst nach richtiger Eingabe abgehakt
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  const r4 = await playStep(page, 'mu.heft', [0]);
+  check((await S()).done['mu.heft'] === '2026-12-05' && r4.n === 5, `Heftaufgaben: Fehler kommt wieder, dann abgehakt (${r4.n} Aufgaben)`);
   await ctx.close();
 }
 { // Nachholen: Offenes von Sa erscheint am Mo, Probe am Do markiert Schwaches
   const { ctx, page } = await open('2026-12-07');
   const h = await page.evaluate(() => JSON.parse(localStorage.getItem('lernapp-heute-mathe')));
-  check(h.n === 7 && h.done === 0, `Mo: Offenes von Sa+So wird mitgezählt (${h.n} Schritte)`);
-  check(await page.evaluate(() => document.querySelectorAll('.ps.open').length) === 6, 'Mo: 6 Schritte „Noch offen von vorher“ sichtbar');
+  check(h.n === 12 && h.done === 0, `Mo: Offenes von Sa+So wird mitgezählt, Wiederholung vom So nicht (${h.n} Schritte)`);
+  check(await page.evaluate(() => document.querySelectorAll('.ps.open').length) === 9, 'Mo: 9 Schritte „Noch offen von vorher“ sichtbar');
+  await ctx.close();
+}
+{ // Kurz wiederholen am So: Aufgaben aus den Themen vom Sa
+  const { ctx, page } = await open('2026-12-06');
+  await page.evaluate(() => document.querySelector('[data-act="step"][data-id="wdh.2026-12-06"]').click());
+  const ms = await page.evaluate(() => window.__M.R.tasks.map(t => t._m));
+  check(ms.length === 4 && ms.every(m => m === 'mu' || m === 'nz'), `So: Wiederholung mit 4 Aufgaben vom Sa (${ms.join(', ')})`);
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  check(!(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06'))), 'Wiederholung öffnen und schließen hakt nichts ab');
+  await playStep(page, 'wdh.2026-12-06');
+  check(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06')), 'Wiederholung fertig gemacht: abgehakt');
   await ctx.close();
 }
 {

@@ -258,6 +258,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .probe div{display:flex;justify-content:space-between;gap:10px;background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:800}
 @media (min-width:740px){.ps{padding:16px}.ps .t{font-size:18px}.ps .m{font-size:14px}}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:50;max-width:90vw;text-align:center}
+.heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -404,13 +405,14 @@ function explAdd(ops,sg){ // ops: Operanden, sg: ['+','−',…] zwischen ihnen
   L.push(`Nur die Zähler rechnen: ${zs.map((z,i)=>(i?' '+sg[i-1]+' ':'')+z).join('')} = ${tot}, also ${F(tot,hn)}`);
   return L.concat(finishLines(tot,hn));
 }
-function explMul(a,b,pre){ // a,b unechte Brüche [n,d]
-  const L=pre||[];const p=a[0]*b[0],q=a[1]*b[1];
-  const sa=x=>x[1]===1?String(x[0]):F(x[0],x[1]);
+function explMul(a,b,pre){ // a,b unechte Brüche [n,d]; wie Wurzel (Nr. 46/47): erst kürzen, dann multiplizieren
+  const L=pre||[];const sa=x=>x[1]===1?String(x[0]):F(x[0],x[1]);
+  const c=cutPairs(a,b);
+  if(c.L.length){L.push(`Auf einen Bruchstrich: ${sa(a)} · ${sa(b)} = ${F(a[0]+' · '+b[0],a[1]+' · '+b[1])}`);
+    L.push(`<b>Erst kürzen:</b> ${c.L.map(p=>`${p.x} und ${p.y} durch ${p.g}`).join(', ')}`);
+    const p=c.z[0]*c.z[1],q=c.n[0]*c.n[1];L.push(`= ${F(c.z.join(' · '),c.n.join(' · '))} = ${q===1?p:F(p,q)}`);return L.concat(finishLines(p,q))}
+  const p=a[0]*b[0],q=a[1]*b[1];
   L.push(`Zähler mal Zähler, Nenner mal Nenner: ${sa(a)} · ${sa(b)} = ${F(a[0]+' · '+b[0],a[1]+' · '+b[1])} = ${F(p,q)}`);
-  const g1=gcd(a[0],b[1]),g2=gcd(b[0],a[1]);
-  if((g1>1&&b[1]>1)||(g2>1&&a[1]>1)){const t=[];if(g1>1&&b[1]>1)t.push(`${a[0]} und ${b[1]} durch ${g1}`);if(g2>1&&a[1]>1)t.push(`${b[0]} und ${a[1]} durch ${g2}`);
-    L.push(`<span class="muted">Tipp: Schneller geht's mit Kürzen über Kreuz (${t.join(', ')}).</span>`)}
   return L.concat(finishLines(p,q));
 }
 function explDiv(ops){
@@ -437,7 +439,7 @@ const MODS=[
   st:['text','schritt','rechnen','sach']},
  {id:'mu',nr:'4',titel:'Brüche multiplizieren',farbe:'#e5463b',kurz:'Zähler mal Zähler, Nenner mal Nenner',
   merksatz:'Zähler mal Zähler und Nenner mal Nenner.',
-  punkte:['Du musst die Brüche nicht auf einen gemeinsamen Nenner bringen.','Tipp: Kürze am besten schon vor dem Ausrechnen über Kreuz, um kleine Zahlen zu behalten.'],
+  punkte:['Du musst die Brüche nicht auf einen gemeinsamen Nenner bringen.','Erst kürzen, dann multiplizieren (Nr. 46, 47): Jeden Zähler darfst du mit jedem Nenner kürzen. So bleiben die Zahlen klein.','Kürzen geht nur bei mal, nie bei plus oder minus.'],
   st:['text','schritt','rechnen','sach']},
  {id:'dv',nr:'5',titel:'Brüche dividieren',farbe:'#14a983',kurz:'Mal den Kehrwert',
   merksatz:'Man dividiert durch einen Bruch, indem man mit seinem Kehrwert multipliziert.',
@@ -890,7 +892,7 @@ MODS.push(
   eyebrow:'GLN-Thema',ref:'Heft IV, S. 253/254, Nr. 64, 65',
   merksatz:'Steht eine Zahl vor (oder hinter) einer Klammer mit Plus oder Minus, multipliziert man sie mit jeder Zahl in der Klammer: ✿ · (♣ + ♥) = ✿ · ♣ + ✿ · ♥',
   punkte:['Beispiel vom Themenblatt: ½ · (¾ + ⅝) = ½ · ¾ + ½ · ⅝','Den Lösungsweg schreibst du untereinander: jede Zeile fängt mit = an, in jeder Zeile ein Rechenschritt.'],
-  st:['text','rechnen','weg']},
+  st:['text','beide','rechnen','weg','heft']},
  {id:'fb',nr:'F',titel:'Fachbegriffe',farbe:'#8a3ad6',kurz:'Zähler, Nenner, gleichnamig, Zehnerbruch …',eyebrow:'GLN-Thema',ref:'Merkheft',
   merksatz:'Zähler (oben), Nenner (unten), gleichnamig (gleicher Nenner), Erweitern und Kürzen (Wert bleibt gleich), Zehnerbruch (Nenner 10, 100, 1000 …), Dezimalbruch (Kommazahl).',
   punkte:[],st:['text','rechnen'],stn:{rechnen:{t:'Begriffe erkennen',m:'An Beispielen zuordnen'}}},
@@ -900,7 +902,7 @@ MODS.push(
  {id:'um',nr:'U',titel:'Darstellungen umwandeln',farbe:'#14a983',kurz:'Bruch ↔ Zehnerbruch ↔ Dezimalbruch',eyebrow:'GLN-Thema',ref:'Heft III, S. 220/221, Nr. 84–88',
   merksatz:'Bruch → Zehnerbruch: so erweitern, dass im Nenner 10, 100, 1000 … steht. Zehnerbruch → Dezimalbruch: so viele Stellen nach dem Komma, wie der Nenner Nullen hat.',
   punkte:['Dezimalbruch → Zehnerbruch: Ziffern ohne Komma in den Zähler, in den Nenner 10, 100, 1000 … je nach Anzahl der Stellen nach dem Komma. Danach vollständig kürzen.'],
-  st:['text','rechnen'],stn:{rechnen:{t:'Umwandeln',m:'Tabelle wie auf dem Themenblatt'}}},
+  st:['text','rechnen','heft'],stn:{rechnen:{t:'Umwandeln',m:'Tabelle wie auf dem Themenblatt'}}},
  {id:'pd',nr:'P',titel:'Periodische Dezimalbrüche',farbe:'#e5463b',kurz:'1/3 = 0,333… = 0,3 mit Strich',eyebrow:'GLN-Thema',ref:'Heft III, S. 224/225, Nr. 101, 102',
   merksatz:'Kann man einen Bruch nicht auf einen Zehnerbruch erweitern, rechnet man Zähler : Nenner schriftlich. Kommt ein Rest zum zweiten Mal, wiederholen sich die Ziffern. Über die Periode setzt man einen Strich.',
   punkte:['Reinperiodisch: Die Periode beginnt direkt nach dem Komma, z. B. 0,333… Gemischtperiodisch: Erst kommt eine Vorperiode, z. B. 0,1666…'],
@@ -909,7 +911,8 @@ MODS.push(
 MODS.forEach(m=>{MOD[m.id]=m});
 MOD.mu.ref='Heft IV, S. 246/247, Nr. 45–48';MOD.mu.eyebrow='GLN-Thema';
 MOD.dv.ref='Heft IV, S. 263/264, Nr. 88, 91';MOD.dv.eyebrow='GLN-Thema';
-MOD.dv.st=['text','schritt','rechnen','doppel','sach'];
+MOD.dv.st=['text','schritt','rechnen','doppel','heft','sach'];
+MOD.mu.st=['text','schritt','kuerzen','rechnen','heft','sach'];
 MOD.dv.punkte=MOD.dv.punkte.concat(['Ein Doppelbruch ist eine Division: Der lange Hauptbruchstrich heißt „geteilt“.']);
 STN.doppel={t:'Doppelbrüche',ic:'🧱',m:'Bruch durch Bruch, wie Nr. 91'};
 STN.weg={t:'Lösungsweg aufschreiben',ic:'📝',m:'Zeile für Zeile, wie im Heft'};
@@ -1124,6 +1127,123 @@ G.pd={
   return {t:'steps',kind:'Schriftlich dividieren',q:`${F(n,d)} = ${n} : ${d} = ?<br><span class="hint">${n} : ${d} = ${x.ip}, Rest ${x.r0}. Häng eine 0 an und rechne weiter, wie in Nr. 101.</span>`,steps:st,why:explPer(f)}}
 };
 
+
+/* ---------- Lehrer-Prüfung 4.12.: Kürzen zuerst, Heftaufgaben, Distributivgesetz beide Wege, typische Fallen ---------- */
+// Erst kürzen, dann multiplizieren (Heft IV Nr. 46, 47)
+function kzPair(){for(;;){const p1=ri(1,9),q1=ri(2,9),p2=ri(1,9),q2=ri(2,9),g1=ri(2,9),g2=ri(2,9);
+  const a=[p1*g1,q1*g2],b=[p2*g2,q2*g1];if(Math.max(...a,...b)>90||a[0]===a[1]||b[0]===b[1])continue;
+  if(gcd(p1,q1)>1&&Math.random()<.5)continue;return [a,b]}}
+function cutPairs(a,b){const z=[a[0],b[0]],n=[a[1],b[1]],L=[];let ch=true;
+  while(ch){ch=false;let best=null;for(let i=0;i<2;i++)for(let j=0;j<2;j++){if(!z[i]||n[j]<2)continue;const g=gcd(z[i],n[j]);if(g>1&&(!best||g>best.g))best={i,j,g}}
+    if(best){const {i,j,g}=best;L.push({x:z[i],y:n[j],g});z[i]/=g;n[j]/=g;ch=true}} // immer zuerst das Paar mit dem größten gemeinsamen Teiler
+  return {z,n,L}}
+const KZ_FALLEN=[
+ {t:'tf',q:`${F('4 + 3',4)} = 3 <span class="hint">(die 4 weggekürzt)</span>`,a:false,why:'Falsch: Kürzen darf man nur bei <b>mal</b>, nie bei plus. 4 + 3 = 7, also {7/4} = {1 3/4}.'},
+ {t:'tf',q:'Bei {2/3} · {9/4} darf man 2 und 4 durch 2 kürzen.',a:true,why:'Richtig: Bei mal darf man jeden Zähler mit jedem Nenner kürzen.'},
+ {t:'tf',q:'Bei {2/3} + {9/4} darf man 3 und 9 durch 3 kürzen.',a:false,why:'Falsch: Über Kreuz kürzen geht nur beim Multiplizieren, nicht bei plus oder minus.'},
+ {t:'mc',q:'Bei {21/14} · {15/25}: Was ist der geschickteste Weg?',opts:['Erst kürzen, dann multiplizieren','Erst multiplizieren, dann kürzen','Erst gleichnamig machen'],a:0,why:'Wurzels Weg (Nr. 46): 21 und 14 durch 7, 15 und 25 durch 5. Dann {3/2} · {3/5} = {9/10}. Die Zahlen bleiben klein.'}
+];
+G.mu.kuerzen=function(){const r=Math.random();
+  if(r<.15)return textTask('mu',pick(KZ_FALLEN));
+  const [a,b]=kzPair();
+  if(r<.45){const c=cutPairs(a,b);const st=c.L.map(p=>({lbl:`Kürze ${p.x} und ${p.y}: durch`,t:'int',a:p.g,why:`${p.x} und ${p.y} sind beide durch ${p.g} teilbar.`}));
+    st.push({lbl:`Jetzt multiplizieren: ${F(c.z.join(' · '),c.n.join(' · '))} =`,t:'frac',form:'red',a:mul(a,b),why:explMul(a,b).slice(-2).join(' · ')});
+    return {t:'steps',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)}<br><span class="hint">Kürze zuerst, jeweils mit der größten Zahl. Dann multiplizieren.</span>`,steps:st,why:explMul(a,b)}}
+  return {t:'frac',form:'red',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)} =<br><span class="hint">Kürze zuerst, dann bleiben die Zahlen klein.</span>`,a:mul(a,b),why:explMul(a,b)}};
+STN.kuerzen={t:'Erst kürzen, dann rechnen',ic:'✂️',m:'Große Zahlen wie in Nr. 46, 47'};
+
+// Typische Fallen beim Multiplizieren (Nr. 45 Quadrat, Nr. 48 b)
+{const muR2=G.mu.rechnen;G.mu.rechnen=function(s){const r=Math.random();
+  if(r<.12){const k=ri(0,3),f=properRed(9);
+    if(k===0){const q=pick([[3,5],[2,7],[4,9],[5,6],[3,4]]);return {t:'mc',kind:'Falle: Quadrat',q:`(${F(...q)})² = ?`,opts:[F(q[0]*q[0],q[1]*q[1]),F(q[0]*q[0],q[1]),F(2*q[0],2*q[1])],a:0,
+      why:[`Zähler <b>und</b> Nenner werden quadriert: ${F(q[0]+' · '+q[0],q[1]+' · '+q[1])} = ${F(q[0]*q[0],q[1]*q[1])}`,`Achtung: ${F(q[0]+'²',q[1])} ist etwas anderes, da wird nur der Zähler quadriert.`]}}
+    if(k===1)return {t:'int',kind:'Falle: mal den Nenner',q:`${F(...f)} · ${f[1]} =`,qcalc:1,a:f[0],why:[`${F(...f)} · ${f[1]} = ${F(f[0]+' · '+f[1],f[1])} = ${f[0]}`,'Mal den eigenen Nenner: Der Nenner fällt weg (Nr. 48 b).']};
+    if(k===2)return {t:'int',kind:'Falle: mal 0',q:`${F(...f)} · 0 =`,qcalc:1,a:0,why:['Alles mal 0 ist 0 (Nr. 48 b).']};
+    return {t:'frac',form:'red',kind:'Falle: mal 1',q:`${F(...f)} · 1 =`,qcalc:1,a:f,why:['Mal 1 ändert nichts (Nr. 48 b).']}}
+  return muR2(s)}}
+
+// Distributivgesetz: beide Wege (Nr. 64 a, b), lohnende Fälle (Nr. 65 h, Nr. 66)
+G.dg.beide=function(){let x;if(Math.random()<.3){const B=pick([[[2,5],[15,2],[5,3],'+'],[[7,4],[6,7],[8,21],'−']]);x={a:B[0],b:B[1],c:B[2],sg:B[3]}}else{x=dgNums(2)}
+  const {a,b,c,sg}=x;const k=sg==='+'?add(b,c):sub(b,c),P=mul(a,b),Q=mul(a,c),v=mul(a,k);
+  return {t:'steps',kind:'Beide Wege (Nr. 64)',q:`${fS(a)} · (${fS(b)} ${sg} ${fS(c)})<br><span class="hint">Rechne auf beiden Wegen. Es muss dasselbe herauskommen.</span>`,steps:[
+   {lbl:`Weg 1, erst die Klammer: ${fS(b)} ${sg} ${fS(c)} =`,t:'frac',form:'gek',a:k,why:explAdd([O(0,...b),O(0,...c)],[sg==='+'?'+':'−']).slice(-2).join(' · ')},
+   {lbl:`Dann das Ergebnis mal ${fS(a)} nehmen. ${fS(a)} · ${fS(k)} =`,t:'frac',form:'gek',a:v,why:explMul(a,k).join(' · ')},
+   {lbl:`Weg 2, ausmultiplizieren: ${fS(a)} · ${fS(b)} =`,t:'frac',form:'gek',a:P,why:explMul(a,b).join(' · ')},
+   {lbl:`${fS(a)} · ${fS(c)} =`,t:'frac',form:'gek',a:Q,why:explMul(a,c).join(' · ')},
+   {lbl:`Zusammen: ${fS(P)} ${sg} ${fS(Q)} =`,t:'frac',form:'red',a:v,why:`Wieder ${V(v)}. Beide Wege ergeben dasselbe: Das ist das Distributivgesetz.`}],
+   why:[`Weg 1: ${fS(a)} · ${fS(k)} = ${V(v)}`,`Weg 2: ${fS(P)} ${sg} ${fS(Q)} = ${V(v)}`,'Beide Wege sind richtig. Nimm den, der einfacher ist.']}};
+STN.beide={t:'Beide Wege',ic:'🔀',m:'Erst Klammer, dann ausmultiplizieren (Nr. 64)'};
+function dgLohnt(){for(;;){const d1=pick([2,3,4,5,6]),d2=pick([2,3,4,5,6,8]);if(d1===d2)continue;const L=lcm(d1,d2);if(L>24)continue;
+  const a=L*ri(1,Math.max(1,Math.floor(24/L)));let b=[ri(1,2*d1),d1],c=[ri(1,2*d2),d2];b=red(b);c=red(c);if(b[1]===1||c[1]===1)continue;
+  const plus=Math.random()<.5;if(!plus&&!less(c,b))continue;const P=a*b[0]/b[1],Q=a*c[0]/c[1];const v=plus?P+Q:P-Q;if(v<=0)continue;
+  const sg=plus?'+':'−';
+  return {t:'int',kind:'Hier lohnt sich das Distributivgesetz',q:`${a} · (${F(...b)} ${sg} ${F(...c)}) =<br><span class="hint">Tipp: Ausmultiplizieren, dann brauchst du keinen Hauptnenner (wie Nr. 65 h).</span>`,a:v,
+   why:[`${a} · (${F(...b)} ${sg} ${F(...c)})`,`= ${a} · ${F(...b)} ${sg} ${a} · ${F(...c)}`,`= ${P} ${sg} ${Q}`,`= ${v}`,`<span class="muted">${a} ist durch ${b[1]} und durch ${c[1]} teilbar. Darum wird alles ganzzahlig.</span>`]}}}
+function dgAusklammern(){for(;;){const p=properRed(9),d=ri(5,12);const plus=Math.random()<.5;const r0=ri(1,d-1);const q0=plus?d-r0:d+r0;
+  const q=[q0,d],r=[r0,d];if(gcd(q0,d)>1||gcd(r0,d)>1)continue;const sg=plus?'+':'−';
+  return {t:'frac',form:'red',kind:'Geschickt ausklammern (Nr. 66)',q:`${F(...p)} · ${F(...q)} ${sg} ${F(...p)} · ${F(...r)} =<br><span class="hint">Tipp: ${F(...p)} kommt zweimal vor. Klammere aus.</span>`,a:p,
+   why:[`= ${F(...p)} · (${F(...q)} ${sg} ${F(...r)})`,`= ${F(...p)} · ${F(d,d)}`,`= ${F(...p)} · 1`,`= ${F(...p)}`]}}}
+{const dgR=G.dg.rechnen;G.dg.rechnen=function(s){const r=Math.random();
+  if(s>=2&&r<.2)return dgLohnt();if(s>=2&&r<.32)return dgAusklammern();return dgR(s)}}
+TEXT.dg.push(
+ {t:'word',q:'Für alle Bruchzahlen p, q, r gilt: p · (q + r) = p · q + ___',hint:'p mal …',a:['p · r','p·r','p*r','pr','p r'],why:'Distributivgesetz (Nr. 64 c): p · (q + r) = p · q + p · r'},
+ {t:'word',q:'Mit Minus: p · (q − r) = ___ − p · r',hint:'p mal …',a:['p · q','p·q','p*q','pq','p q'],why:'Ausmultiplizieren (Nr. 65): p · (q − r) = p · q − p · r'},
+ {t:'tf',q:'p · (q + r) = p · q + r',a:false,why:'Falsch: Auch r muss mit p multipliziert werden: p · q + p · r.'},
+ {t:'mc',q:'{1/2} + {1/2} · {2/3} = ?',opts:['{5/6}','{2/3}','{1/3}'],a:0,why:'Punkt vor Strich, auch bei Brüchen: Erst {1/2} · {2/3} = {1/3}, dann {1/2} + {1/3} = {5/6}.'}
+);
+
+TEXT.fb.push(
+ {t:'mc',q:'Bei {2/3} : {4/9} = {3/2}: Wie heißt {4/9}?',opts:['Divisor','Dividend','Quotient'],a:0,why:'Dividend : Divisor = Quotient (Nr. 87 e). {4/9} steht hinter dem : und ist der Divisor.'},
+ {t:'mc',q:'Bei {2/3} : {4/9} = {3/2}: Wie heißt {3/2}?',opts:['Quotient','Divisor','Produkt'],a:0,why:'Das Ergebnis einer Division heißt Quotient (Nr. 87 e).'},
+ {t:'mc',q:'Wie heißt das Ergebnis einer Multiplikation?',opts:['Produkt','Quotient','Summe'],a:0,why:'Faktor · Faktor = Produkt.'},
+ {t:'tf',q:'Durch 0 darf man nicht dividieren.',a:true,why:'Richtig: Der Divisor muss ungleich 0 sein (Nr. 87 c). 0 hat keinen Kehrwert.'}
+);
+// Heftaufgaben: Originalaufgaben aus dem Buch auf Papier rechnen, nur das Ergebnis eintippen
+const HQ=(ref,expr,extra)=>`<div class="heftq">📘 ${ref}</div><div class="calc">${expr}</div><span class="hint">${extra||'Rechne im Heft mit Lösungsweg. Tippe dann das Ergebnis ein.'}</span>`;
+const HEFT={
+ mu:[
+  ...[['a',[1,2],[3,4]],['b',[1,3],[5,3]],['c',[7,10],[3,8]],['d',[5,4],[7,12]],['e',[9,20],[3,5]],['f',[7,4],[13,15]]].map(([l,a,b])=>({g:'45',ref:`S. 246, Nr. 45 ${l}`,e:`${F(...a)} · ${F(...b)} =`,a:mul(a,b),why:()=>explMul(a,b)})),
+  ...[['g',[3,5]],['h',[7,4]],['i',[1,100]]].map(([l,a])=>({g:'45',ref:`S. 246, Nr. 45 ${l}`,e:`(${F(...a)})² =`,a:mul(a,a),why:()=>[`(${F(...a)})² = ${F(...a)} · ${F(...a)}`].concat(explMul(a,a))})),
+  ...[[[8,14],[15,9]],[[35,15],[8,32]],[[14,21],[44,33]],[[36,48],[11,25]],[[39,26],[24,40]],[[85,34],[70,84]]].map(([a,b])=>({g:'46',ref:'S. 246, Nr. 46 b',e:`${F(...a)} · ${F(...b)} =`,a:mul(a,b),why:()=>explMul(a,b)})),
+  ...[['c',[9,7],[5,18]],['d',[7,12],[8,9]],['e',[14,15],[10,7]],['f',[6,49],[28,15]],['g',[13,72],[8,13]],['h',[35,72],[27,20]],['i',[54,64],[28,45]],['j',[77,315],[81,55]],['k',[36,63],[56,32]],['l',[51,68],[74,111]]].map(([l,a,b])=>({g:'46',ref:`S. 246, Nr. 47 ${l}`,e:`${F(...a)} · ${F(...b)} =`,a:mul(a,b),why:()=>explMul(a,b)})),
+  ...[[[1,3],10],[[2,9],15],[[3,2],12],[4,[2,5]],[3,[5,6]],[15,[4,3]],[[3,8],1000],[16,[7,12]],[[3,28],49]].map(([x,y])=>{const a=Array.isArray(x)?x:[x,1],b=Array.isArray(y)?y:[y,1];
+    return {g:'48',ref:'S. 247, Nr. 48 b',e:`${fS(a)} · ${fS(b)} =`,a:mul(a,b),why:()=>explMul(a,b)}})],
+ dv:[
+  ...[['a',[3,4],[2,3]],['b',[2,1],[5,4]],['c',[6,7],[3,1]],['d',[3,5],[6,7]],['e',[5,12],[1,2]],['f',[9,14],[6,7]],['g',[100,1],[5,3]],['h',[2,3],[10,1]]].map(([l,a,b])=>({g:'88',ref:`S. 263, Nr. 88 ${l}`,e:`${fS(a)} : ${fS(b)} =`,a:dvd(a,b),why:()=>explDiv([toO(a),toO(b)])})),
+  ...[['a',[2,5],[3,5]],['b',[7,4],[7,8]],['c',[2,3],[3,4]],['d',[2,7],[10,7]],['e',[3,8],[3,8]],['f',[4,9],[9,4]],['g',[3,4],[5,1]],['h',[3,1],[4,5]],['i',[5,1],[4,3]]].map(([l,a,b])=>({g:'91',ref:`S. 264, Nr. 91 ${l}`,e:`${DF(fS(a),fS(b))} =`,a:dvd(a,b),why:()=>[`Der Hauptbruchstrich heißt geteilt: ${fS(a)} : ${fS(b)}`].concat(explDiv([toO(a),toO(b)]))}))],
+ dg:[
+  {ref:'S. 253, Nr. 64 a',x:{a:[2,5],b:[15,2],c:[5,3],sg:'+'}},{ref:'S. 253, Nr. 64 a',x:{a:[7,4],b:[6,7],c:[8,21],sg:'−'}},
+  {ref:'S. 254, Nr. 65 a',x:{a:[9,7],b:[7,15],c:[7,27],sg:'+'}},{ref:'S. 254, Nr. 65 b',x:{a:[13,8],b:[16,17],c:[8,13],sg:'−'}},
+  {ref:'S. 254, Nr. 65 c',x:{a:[10,1],b:[3,20],c:[1,25],sg:'+'}},{ref:'S. 254, Nr. 65 d',x:{a:[2,3],b:[9,4],c:[3,8],sg:'−'}},
+  {ref:'S. 254, Nr. 65 e',x:{a:[5,3],b:[3,8],c:[2,15],sg:'+',back:true}},{ref:'S. 254, Nr. 65 f',x:{a:[11,16],b:[4,3],c:[10,11],sg:'−',back:true}},
+  {ref:'S. 254, Nr. 65 g',x:{a:[8,5],b:[25,36],c:[25,64],sg:'−',back:true}},{ref:'S. 254, Nr. 65 h',x:{a:[12,1],b:[7,4],c:[5,3],sg:'−'}}
+ ].map(o=>{const x=o.x;x.v=mul(x.a,x.sg==='+'?add(x.b,x.c):sub(x.b,x.c));return {g:'dg',ref:o.ref,e:`${dgExpr(x)} =`,a:x.v,why:()=>[`<div class="weg">${dgExpr(x)}${dgLines(x).map(l=>`<div>${l}</div>`).join('')}</div>`]}}),
+ um:[
+  ...['2,5','3,2','0,65','1,08','0,46','0,375','0,045','0,104','1,225','0,0625','0,4004'].map(ds=>{const k=ds.split(',')[1].length,N=10**k,Z=+ds.replace(',',''),f=red([Z,N]);
+    return {g:'86',ref:'Heft III, S. 221, Nr. 86',e:`${ds} =`,t:'frac',form:'gek',a:f,x:'Schreibe als Zehnerbruch und kürze so weit wie möglich. Tippe den gekürzten Bruch ein.',
+      why:()=>[`${ds} = ${F(Z,N)} <span class="muted">(${k} Stelle${k>1?'n':''} nach dem Komma → Nenner ${N})</span>`,`Kürzen: ${F(Z,N)} = ${F(...f)}${f[0]>f[1]?` = ${V(f)}`:''}`]}}),
+  ...[[3,2],[4,5],[1,4],[11,4],[1,20],[13,20],[1,25],[31,25],[87,50],[5,8],[11,8],[17,125],[67,40],[71,80],[5,16]].map(f=>{const x=decInfo(f),kf=x.zd/f[1];
+    return {g:'88',ref:'Heft III, S. 221, Nr. 88',e:`${F(...f)} =`,t:'dec',a:f,x:'Schreibe dezimal. Erweitere im Heft auf eine Zehnerpotenz im Nenner.',
+      why:()=>[`${F(...f)} = ${kf>1?F(f[0]+' · '+kf,f[1]+' · '+kf)+' = ':''}${F(x.zn,x.zd)} = ${decStr(f)}`]}}),
+  ...[[169,10],[325,100],[3,100],[7071,1000],[8191,10000],[7,10],[82,100],[45,1000]].map(z=>({g:'87',ref:'Heft III, S. 221, Nr. 87',e:`${F(...z)} =`,t:'dec',a:red(z),x:'Schreibe als Dezimalbruch.',
+      why:()=>[`Nenner ${z[1]}: ${String(z[1]).length-1} Stelle${z[1]>10?'n':''} nach dem Komma → ${decStr(red(z))}`]}))]
+};
+const toO=f=>f[1]===1?O(f[0]):O(0,...f);
+['mu','dv','dg','um'].forEach(m=>{G[m].heft=function(){const pool=HEFT[m];const h=pick(pool);
+  return {t:h.t||'frac',form:h.form||'red',kind:'Im Heft',q:HQ(h.ref,h.e,h.x),a:h.a,why:h.why(),_hg:h.g}}});
+STN.heft={t:'Im Heft rechnen',ic:'📘',m:'Aufgaben aus dem Buch auf Papier, Ergebnis eintippen'};
+// verschiedene Aufgabengruppen pro Runde (z. B. Nr. 45, 46/47, 48)
+function heftTasks(m,n){const out=[],used=new Set();let g=0;while(out.length<n&&g<200){g++;const t=G[m].heft();if(out.some(o=>o.q===t.q))continue;
+  if(used.has(t._hg)&&g<60)continue;used.add(t._hg);if(used.size>=new Set(HEFT[m].map(h=>h.g)).size)used.clear();t.key=m+'.heft';t._m=m;t._gen=G[m].heft;out.push(t)}return out}
+
+// Kurz wiederholen: 4 Aufgaben aus den Themen der Vortage (Wackelndes doppelt)
+function wdhPool(tag){const i=PLAN.findIndex(p=>p.tag===tag);const ms=[...new Set(PLAN.slice(0,i<0?PLAN.length:i).flatMap(p=>p.steps).filter(id=>/^[a-z]{2}\./.test(id)).map(id=>id.split('.')[0]))].filter(m=>GLN_MODS.includes(m));
+  return ms.concat(ms.filter(fixOpen))}
+function startWdh(id){const tag=id.slice(4),pool=wdhPool(tag);const t=[];let g=0;
+  while(t.length<4&&g<80&&pool.length){g++;const m=pick(pool);const s=m==='mu'&&Math.random()<.5?'kuerzen':MOD[m].st.includes('rechnen')?'rechnen':'text';const x=makeTasks(m,s,1)[0];
+    if(x&&!t.some(o=>o.q===x.q)){x.kind=MOD[m].titel+(x.kind?' · '+x.kind:'');t.push(x)}}
+  R=newRound({title:'Kurz wiederholen',mode:'station',m:null,s:'wdh',tasks:t,keys:[],stepId:id,gln:true});openPlay()}
+
 /* ---------- „Nochmal erklärt“ (nach Fehlern) und Nachlesen ---------- */
 const NOCH={
  mu:()=>`<div class="merksatz"><small>Merksatz</small>Zähler mal Zähler, Nenner mal Nenner.</div>
@@ -1131,6 +1251,7 @@ const NOCH={
   <h4>Erst kürzen, dann rechnen (Nr. 46, 47)</h4><div class="calc">${F(21,14)} · ${F(15,25)} … kürze 21 und 14 durch 7, 15 und 25 durch 5: ${F(3,2)} · ${F(3,5)} = ${F(9,10)}</div>
   <h4>Mit einer natürlichen Zahl (Nr. 48)</h4><div class="calc">${F(3,7)} · 5 = ${F(3,7)} · ${F(5,1)} = ${F(15,7)} = ${M(2,1,7)}</div>
   <h4>Gemischte Zahlen (Nr. 49)</h4><div class="calc">${M(2,1,4)} · ${F(5,7)} = ${F(9,4)} · ${F(5,7)} = ${F(45,28)} = ${M(1,17,28)}</div>
+  <h4>Achtung</h4><p>Kürzen geht nur bei <b>mal</b>. Bei plus oder minus wird nie über Kreuz gekürzt.</p>
   <h4>Quadrat (Nr. 45)</h4><div class="calc">(${F(3,5)})² = ${F(3,5)} · ${F(3,5)} = ${F(9,25)}, aber ${F('3²',5)} = ${F(9,5)}</div>`,
  dv:()=>`<div class="merksatz"><small>Kehrwertregel</small>Man dividiert durch einen Bruch, indem man mit seinem Kehrwert multipliziert.</div>
   <div class="calc">${F(3,4)} : ${F(2,3)} = ${F(3,4)} · ${F(3,2)} = ${F(9,8)} = ${M(1,1,8)}</div>
@@ -1143,6 +1264,7 @@ const NOCH={
   <h4>Lösungsweg (wie im Heft, Nr. 64 b)</h4>
   <div class="weg">${F(2,5)} · (${F(15,2)} + ${F(5,3)})<div>= ${F(2,5)} · ${F(15,2)} + ${F(2,5)} · ${F(5,3)}</div><div>= ${F(30,10)} + ${F(10,15)}</div><div>= 3 + ${F(2,3)}</div><div>= ${M(3,2,3)}</div></div>
   <ul class="tipp"><li>Untereinander schreiben, jede Zeile beginnt mit =.</li><li>In jeder Zeile nur ein Rechenschritt.</li><li>Am Ende vollständig kürzen, unechte Brüche als gemischte Zahl.</li></ul>
+  <h4>Beide Wege (Nr. 64)</h4><div class="calc">Erst die Klammer: ${F(2,5)} · (${F(15,2)} + ${F(5,3)}) = ${F(2,5)} · ${F(55,6)} = ${F(11,3)} = ${M(3,2,3)}</div><p>Ausmultiplizieren gibt dasselbe (siehe oben). Es lohnt sich vor allem, wenn sich die Nenner wegkürzen: 12 · (${F(7,4)} − ${F(5,3)}) = 21 − 20 = 1</p>
   <h4>Typischer Fehler</h4><p>${F(1,2)} · (${F(3,4)} + ${F(5,8)}) = ${F(1,2)} · ${F(3,4)} + ${F(5,8)} ist falsch: Auch ${F(5,8)} muss mal ${F(1,2)}.</p>`,
  fb:()=>`<table class="utab begr"><tr><th>Begriff</th><th>Bedeutung</th><th>Beispiel</th></tr>
   <tr><td>Zähler</td><td>oben, wie viele Teile</td><td>${F('<b>3</b>',8)}</td></tr>
@@ -1292,7 +1414,7 @@ function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const today=dayKey(),D=PLAN[ui.day],dl=daysLeft(),before=today<PLAN[0].tag,isToday=!before&&ui.day===defaultDay();
-  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!isDone(id)):[];
+  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)):[];
   const steps=daySteps(ui.day),all=open.concat(steps),n=all.filter(isDone).length,nxt=all.find(id=>!isDone(id)),ab=S.tests.ab;
   return `
   <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
@@ -1344,12 +1466,12 @@ function viewMod(){
 
 /* ---------- GLN-Tagesplan (Jens: pro Tag klar, was zu tun ist; abgehakt wird nur nach echter Bearbeitung) ---------- */
 const PLAN=[
- {tag:'2026-12-05',titel:'Multiplizieren',hint:'Heft IV, S. 246/247',steps:['mu.text','mu.rechnen','nz.rechnen']},
- {tag:'2026-12-06',titel:'Dividieren und Doppelbrüche',hint:'Heft IV, S. 263/264',steps:['dv.text','dv.rechnen','dv.doppel']},
- {tag:'2026-12-07',titel:'Nur kurz: Fachbegriffe',hint:'Morgen ist Deutsch-GLN, darum heute wenig Mathe.',steps:['fb.text']},
- {tag:'2026-12-08',titel:'Distributivgesetz und Lösungsweg',hint:'Heft IV, S. 253/254',steps:['dg.text','dg.rechnen','dg.weg']},
- {tag:'2026-12-09',titel:'Umwandeln und periodische Dezimalbrüche',hint:'Heft III, S. 220 und 225',steps:['um.rechnen','pd.schritt','pd.rechnen']},
- {tag:'2026-12-10',titel:'Probe-GLN und alles Offene',hint:'Was in der Probe nicht klappt, kommt mit Erklärung nochmal dran.',steps:['probe'],fix:true},
+ {tag:'2026-12-05',titel:'Multiplizieren',hint:'Heft IV, S. 246/247',steps:['mu.text','mu.kuerzen','mu.rechnen','nz.rechnen','mu.heft']},
+ {tag:'2026-12-06',titel:'Dividieren und Doppelbrüche',hint:'Heft IV, S. 263/264',steps:['wdh.2026-12-06','dv.text','dv.rechnen','dv.doppel','dv.heft']},
+ {tag:'2026-12-07',titel:'Nur kurz: Fachbegriffe',hint:'Morgen ist Deutsch-GLN, darum heute wenig Mathe.',steps:['wdh.2026-12-07','fb.text','fb.rechnen']},
+ {tag:'2026-12-08',titel:'Leicht: Umwandeln',hint:'Heute ist Deutsch-GLN. Umwandeln kennst du schon aus Klasse 5 (Heft III, S. 220/221).',steps:['um.rechnen','um.heft','dg.text']},
+ {tag:'2026-12-09',titel:'Distributivgesetz und Lösungsweg',hint:'Heft IV, S. 253/254',steps:['wdh.2026-12-09','dg.beide','dg.rechnen','dg.weg','dg.heft']},
+ {tag:'2026-12-10',titel:'Periodisch, dann Probe-GLN',hint:'Erst periodische Dezimalbrüche (Heft III, S. 224/225), dann die Probe. Was nicht klappt, kommt mit Erklärung nochmal dran.',steps:['pd.schritt','pd.rechnen','probe'],fix:true},
  {tag:'2026-12-11',titel:'GLN-Tag: kurz aufwärmen',hint:'Viel Erfolg!',steps:['warm'],fix:true}
 ];
 const SPECIAL={probe:{t:'Probe-GLN',m:'15 Aufgaben quer durch alle Themen, ohne Hilfe. Danach siehst du, was noch nicht sitzt.',ic:'📝'},
@@ -1368,18 +1490,20 @@ const isDone=id=>!!S.done[stepKey(id)];
 function daySteps(i){const D=PLAN[i];return D.fix?D.steps.concat(fixSteps()):D.steps.slice()}
 function stepInfo(id){
   if(SPECIAL[id])return SPECIAL[id];
+  if(id.startsWith('wdh.'))return {t:'Kurz wiederholen',m:'4 Aufgaben aus den Vortagen, damit nichts vergessen wird',ic:'🔁'};
   const [m,s]=id.split('.');
   if(m==='fix')return {t:'Nochmal: '+MOD[s].titel,m:'Erst kurz erklärt, dann 6 Aufgaben. Abgehakt, wenn fast alles auf Anhieb klappt.',ic:'💡'};
   const st=stnOf(m,s);return {t:MOD[m].titel+': '+st.t,m:st.m+(MOD[m].ref?' · '+MOD[m].ref:''),ic:st.ic}}
 function startStep(id){
   if(id==='probe')return startProbe();
   if(id==='warm')return startWarm();
+  if(id.startsWith('wdh.'))return startWdh(id);
   const [m,s]=id.split('.');if(m==='fix')return startFix(s);
   startStation(m,s,id)}
 // Übersicht „Heute zu tun“ auf der Startseite (index.html liest lernapp-heute-mathe, erledigt steht in S.done)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:GLN_TXT,naechster:k<PLAN[0].tag?'Ab Sa 5.12. geht es los':''};
-  if(i>=0){const prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=prev.concat(daySteps(i));
+  if(i>=0){const prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)),all=prev.concat(daySteps(i));
     Object.assign(o,{datum:k,titel:PLAN[i].titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),
       steps:all.map(id=>({k:stepKey(id),t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-mathe',JSON.stringify(o))}catch(e){}}
@@ -1393,6 +1517,7 @@ let R=null;
 const PRAISE=['Super!','Klasse!','Stark!','Genau!','Prima!','Richtig gut!','Perfekt!'];
 function textTask(m,t){const o=Object.assign({},t,{key:m+'.text',_m:m,kind:t.kind||(GLN_MODS.includes(m)&&!/^(er|kz|as|gm)$/.test(m)?MOD[m].titel:'Merksatz '+(MOD[m].nr==='★'?'Tipp':MOD[m].nr))});o._gen=()=>textTask(m,t);return o}
 function makeTasks(m,s,n){
+  if(s==='heft')return heftTasks(m,n);
   if(s==='text'){const src=shuffle(TEXT[m].slice());return src.slice(0,n).map(t=>textTask(m,t))}
   const out=[];let tries=0;const gen=s==='rechnen'?()=>G[m].rechnen(stOf(m+'.rechnen').stufe||1):()=>G[m][s]();
   while(out.length<n&&tries<200){tries++;const t=gen();
@@ -1401,7 +1526,7 @@ function makeTasks(m,s,n){
 }
 function newRound(o){const r=Object.assign({i:0,res:[],keys:[],run:0,pending:0,extra:0,err:{},first:[],erklShown:{}},o);r.tasks.forEach(t=>{if(t.t!=='erkl')t._orig=1});r.cap=Math.max(4,r.tasks.length);return r}
 function startStation(m,s,stepId){
-  const n=s==='text'?8:s==='schritt'?(m==='pd'?2:4):s==='weg'?4:s==='doppel'?6:8;
+  const n=s==='text'?8:s==='schritt'?(m==='pd'?2:4):s==='weg'?4:s==='doppel'?6:s==='kuerzen'?6:s==='beide'?3:s==='heft'?(m==='dg'?3:4):8;
   R=newRound({title:MOD[m].titel+' · '+stnOf(m,s).t,mode:'station',m,s,tasks:makeTasks(m,s,n),keys:[m+'.'+s],stepId:stepId||null,gln:true});
   S.seen[m]=1;openPlay();
 }
@@ -1715,7 +1840,7 @@ if(TEST){$('#testbar').hidden=false;const fit=()=>{$('#play').style.top=$('#test
 LernLog.init({fach:FACH,test:TEST,runde:()=>R?{m:R.mode,done:R.i,n:R.tasks.length}:null});
 render();syncNow();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-window.__M={G,TEXT,AB,judgeFrac,judgePer,readPer,perInfo,decInfo,divRows,wegTask,MODS,MOD,makeTasks,PLAN,daySteps,isDone,stepKey,fixOpen,get S(){return S},get R(){return R},demo(t){R=newRound({title:'Vorschau',mode:'station',m:t._m||null,s:'demo',tasks:[t],gln:true});openPlay()}};
+window.__M={G,TEXT,AB,HEFT,judgeFrac,judgePer,readPer,perInfo,decInfo,divRows,wegTask,MODS,MOD,makeTasks,PLAN,daySteps,isDone,stepKey,fixOpen,get S(){return S},get R(){return R},demo(t){R=newRound({title:'Vorschau',mode:'station',m:t._m||null,s:'demo',tasks:[t],gln:true});openPlay()}};
 </script>
 </body>
 </html>
