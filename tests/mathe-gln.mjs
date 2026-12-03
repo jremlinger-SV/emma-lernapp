@@ -155,7 +155,10 @@ async function answer(page, right) {
     else if (t.t === 'color') { t._on = Array.from({ length: right ? t.need : (t.need % t.d) + 1 }, (_, i) => i); $('[data-act="check"]').click(); }
     else if (t.t === 'steps') { let g = 0; while (!R.done && g++ < 30) { const st = t.steps[R.step]; fill($('.step.cur'), st); $('[data-act="check"]').click(); if (!R.done && document.querySelector('.fb.near')) $('[data-act="check"]').click(); } }
     else { fill($('#inp'), t); $('[data-act="check"]').click(); if (!R.done) $('[data-act="check"]').click(); }
-    if (R.done) $('[data-act="next"]').click();
+    if (R.done) { const se = $('[data-act="selferr"]'), so = $('[data-act="selfok"]');
+      if (se && window.__selfErr > 0) { window.__selfErr--; se.click(); }
+      else if (so) { so.click(); return t.t; }
+      $('[data-act="next"]').click(); }
     return t.t;
   }, right);
 }
@@ -200,6 +203,11 @@ async function playStep(page, id, wrongAt = []) {
   await page.evaluate(() => document.querySelector('[data-act="close"]').click());
   const r4 = await playStep(page, 'mu.heft', [0]);
   check((await S()).done['mu.heft'] === '2026-12-05' && r4.n === 5, `Heftaufgaben: Fehler kommt wieder, dann abgehakt (${r4.n} Aufgaben)`);
+  // Selbstkontrolle: Ergebnis richtig, aber Fehler im Weg markiert -> zählt wie ein Fehler
+  await page.evaluate(() => { document.querySelector('[data-act="close"]').click(); window.__selfErr = 1; document.body.insertAdjacentHTML('beforeend', '<button data-act="step" data-id="um.heft" hidden></button>'); });
+  const r5 = await playStep(page, 'um.heft');
+  const s5 = await S();
+  check(r5.n === 5 && s5.done['um.heft'] && s5.tests['um.heft'].first < 100, `Selbstkontrolle „Fehler im Weg“: Aufgabe kommt nochmal, erst dann abgehakt (${r5.n} Aufgaben, 1. Versuch ${s5.tests['um.heft'].first} %)`);
   await ctx.close();
 }
 { // Nachholen: Offenes von Sa erscheint am Mo, Probe am Do markiert Schwaches
