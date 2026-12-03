@@ -168,6 +168,18 @@ await step('Startseite 2', async () => {
   await ctx.close();
 });
 
+await step('Startseite nach dem GLN', async () => {
+  // Nach den GLN-Terminen darf kein Fach dauerhaft als offen oben stehen
+  const de = { datum: '2026-12-08', titel: 'x', n: 2, done: 0, offen: ['A'], steps: [{ k: 'a.1', t: 'A' }], gln: '2026-12-08', glnTxt: 'Di 8.12.' };
+  for (const day of ['2026-12-05', '2026-12-09', '2026-12-19']) {
+    const { page, ctx } = await open('index.html', { day, local: { 'lernapp-heute-deutsch': de } });
+    const r = await ev(page, `({fr:heuteFr(),de:heuteSub(FAECHER.find(f=>f.id==='deutsch')),box:heuteBox()})`);
+    check(r.fr === null, `${day}: Französisch nach dem GLN nicht mehr als offen`);
+    if (day > '2026-12-08') check(r.de === null && !r.box.includes('Deutsch'), `${day}: Deutsch nach dem GLN nicht mehr als offen`);
+    await ctx.close();
+  }
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);
