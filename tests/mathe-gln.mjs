@@ -226,6 +226,10 @@ async function playStep(page, id, wrongAt = []) {
   check(!(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06'))), 'Wiederholung öffnen und schließen hakt nichts ab');
   await playStep(page, 'wdh.2026-12-06');
   check(await page.evaluate(() => window.__M.isDone('wdh.2026-12-06')), 'Wiederholung fertig gemacht: abgehakt');
+  // Prüfung 4.12.: auch die „Leichtere Aufgabe“ nach dem 2. Fehler kommt bei Fehler nochmal, Runde bleibt nicht hängen
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  const r6 = await playStep(page, 'dv.rechnen', [0, 1, 2]);
+  check(await page.evaluate(() => window.__M.isDone('dv.rechnen')) && r6.erkl === 1, `2 Fehler + leichtere Aufgabe falsch, dann alles richtig: abgehakt (${r6.n} Aufgaben)`);
   // Foto der Heftrechnung: wird auf dem Gerät gespeichert, hakt aber nichts ab
   await page.evaluate(() => document.querySelector('[data-act="close"]').click());
   const img = await page.screenshot();

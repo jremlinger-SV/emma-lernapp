@@ -261,13 +261,13 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .fotorow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
 .fotobtn{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.95rem;color:#2f5bea;background:#e6ecfd;border-radius:12px;padding:10px 14px;cursor:pointer}
 #fotook{font-size:.9rem;font-weight:700;color:#14a983;display:inline-flex;align-items:center;gap:8px}#fotook img{height:44px;border-radius:6px}
-details.fotos{margin:22px 0 6px;background:#fff;border-radius:16px;padding:12px 16px}details.fotos summary{font-weight:800;cursor:pointer}
+details.fotos{margin:22px 0 6px;background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 16px}details.fotos summary{font-weight:800;cursor:pointer}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}.fgrid figure{margin:0;cursor:zoom-in}
-.fgrid img{width:100%;height:150px;object-fit:cover;border-radius:10px}.fgrid figcaption{font-size:.8rem;color:#5a6788;margin-top:4px}
+.fgrid img{width:100%;height:150px;object-fit:cover;border-radius:10px}.fgrid figcaption{font-size:.8rem;color:var(--muted);margin-top:4px}
 figure.zoom{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit:contain}figure.zoom figcaption{color:#fff}
 .selfcmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.selfcmp>.why:only-child{grid-column:1/-1}
-.selfcmp figure{margin:0}.selfcmp img{width:100%;border-radius:10px;cursor:zoom-in}.selfcmp figcaption{font-size:.8rem;font-weight:700;color:#5a6788;margin-top:4px}
+.selfcmp figure{margin:0}.selfcmp img{width:100%;border-radius:10px;cursor:zoom-in}.selfcmp figcaption{font-size:.8rem;font-weight:700;color:var(--muted);margin-top:4px}
 @media (max-width:560px){.selfcmp{grid-template-columns:1fr}}
 .selfbtns{display:flex;flex-direction:column;gap:10px}
 .heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
@@ -1270,7 +1270,7 @@ const NOCH={
   <ul class="tipp"><li>Ersten Bruch abschreiben.</li><li>Aus : wird ·</li><li>Den <b>zweiten</b> Bruch umdrehen.</li></ul>
   <h4>Doppelbruch (Nr. 90, 91)</h4><p>Der lange Hauptbruchstrich heißt „geteilt“:</p>
   <div class="calc">${DF(F(5,2),F(3,4))} = ${F(5,2)} : ${F(3,4)} = ${F(5,2)} · ${F(4,3)} = ${F(20,6)} = ${F(10,3)} = ${M(3,1,3)}</div>
-  <div class="calc">${DF(4,F(8,5))} = 4 : ${F(8,5)} = 4 · ${F(5,8)} = ${F(20,8)} = ${F(5,2)}</div>`,
+  <div class="calc">${DF(4,F(8,5))} = 4 : ${F(8,5)} = 4 · ${F(5,8)} = ${F(20,8)} = ${F(5,2)} = ${M(2,1,2)}</div>`,
  dg:()=>`<div class="merksatz"><small>Distributivgesetz</small>✿ · (♣ + ♥) = ✿ · ♣ + ✿ · ♥</div>
   <p>Die Zahl vor der Klammer wird mit <b>jeder</b> Zahl in der Klammer multipliziert. Das heißt Ausmultiplizieren.</p>
   <h4>Lösungsweg (wie im Heft, Nr. 64 b)</h4>
@@ -1647,14 +1647,20 @@ function shrinkFoto(file){return new Promise((res,rej)=>{const img=new Image(),u
 document.addEventListener('change',async e=>{const el=e.target;if(!el.matches||!el.matches('[data-foto]')||!el.files||!el.files[0])return;
   const t=R&&R.tasks[R.i];const ok=$('#fotook');if(ok)ok.textContent='Wird gespeichert …';
   try{const url=await shrinkFoto(el.files[0]);if(t)t._foto=url;
-    if(!TEST)await FOTO.add({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),ref:t&&t._ref||'',url});
+    if(!TEST){FOTO_LOADED=false};if(!TEST)await FOTO.add({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),ref:t&&t._ref||'',url});
+    if(!TEST)fillFotos(true);
     if(ok)ok.innerHTML=`<img src="${url}" alt=""> ✓ gespeichert${TEST?' (Testmodus: nicht gespeichert)':''}`}
   catch(err){if(ok)ok.textContent='Das Foto ging nicht. Du kannst trotzdem weitermachen.'}
   el.value=''});
-function fillFotos(){const box=$('#fotos');if(!box||TEST)return;FOTO.all().then(list=>{if(!list.length||!$('#fotos'))return;
+let FOTO_HTML='',FOTO_OPEN=false,FOTO_LOADED=false;
+function fillFotos(reload){const box=$('#fotos');if(TEST)return;
+  if(box&&FOTO_HTML){box.innerHTML=FOTO_HTML;const d=box.querySelector('details');if(d){d.open=FOTO_OPEN;d.addEventListener('toggle',()=>{FOTO_OPEN=d.open})}}
+  if(FOTO_LOADED&&!reload)return;FOTO_LOADED=true;
+  FOTO.all().then(list=>{if(!list.length){FOTO_HTML='';return}
   const two=n=>String(n).padStart(2,'0'),dt=ms=>{const d=new Date(ms);return `${WEEKD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}. ${two(d.getHours())}:${two(d.getMinutes())}`};
-  $('#fotos').innerHTML=`<details class="fotos"><summary>📷 Für Eltern: Fotos der Heftrechnungen (${list.length})</summary><p class="muted small">Die Fotos bleiben nur auf diesem Gerät. Antippen zum Vergrößern.</p>
-   <div class="fgrid">${list.map(x=>`<figure data-act="fotozoom"><img src="${x.url}" alt="" loading="lazy"><figcaption>${esc(x.ref)}<br>${dt(x.at)}</figcaption></figure>`).join('')}</div></details>`}).catch(()=>{})}
+  FOTO_HTML=`<details class="fotos"><summary>📷 Für Eltern: Fotos der Heftrechnungen (${list.length})</summary><p class="muted small">Die Fotos bleiben nur auf diesem Gerät. Antippen zum Vergrößern.</p>
+   <div class="fgrid">${list.map(x=>`<figure data-act="fotozoom"><img src="${x.url}" alt="" loading="lazy"><figcaption>${esc(x.ref)}<br>${dt(x.at)}</figcaption></figure>`).join('')}</div></details>`;
+  fillFotos()}).catch(()=>{})}
 
 /* ---------- Prüfen ---------- */
 function readFrac(root){const g=c=>{const e=root.querySelector('input.'+c);return e?e.value.trim():''};
@@ -1762,10 +1768,10 @@ function finish(credit,t,extra){
   if(R.gln){ // Falsches kommt am Ende der Runde nochmal (ähnliche Aufgabe), bis es sitzt
     if(t._fix&&credit===1)R.pending--;
     if(credit<1){if(!t._fix)R.pending++;
-      if(R.extra<R.cap&&t._gen){const nt=t._gen();Object.assign(nt,{_fix:1,_gen:t._gen,key:t.key,_m:t._m});if(R.s==='warm')nt.kind=t.kind;R.tasks.push(nt);R.extra++}
+      t._again=false;if(R.extra<R.cap&&t._gen){const nt=t._gen();Object.assign(nt,{_fix:1,_gen:t._gen,key:t.key,_m:t._m});if(R.s==='warm')nt.kind=t.kind;R.tasks.push(nt);R.extra++;t._again=true}
       const m=t._m;if(m&&R.s!=='fix'){R.err[m]=(R.err[m]||0)+1;
         if(R.err[m]===2&&!R.erklShown[m]&&(NOCH[m]||EXPL[m])){R.erklShown[m]=1;const ins=[{t:'erkl',kind:'Nochmal erklärt',html:(NOCH[m]||EXPL[m])(),_m:m}];
-          if(R.s==='rechnen'&&G[m]&&G[m].rechnen){const e=G[m].rechnen(1);Object.assign(e,{key:t.key,_m:m,kind:'Leichtere Aufgabe'});ins.push(e)}
+          if(R.s==='rechnen'&&G[m]&&G[m].rechnen){const e=G[m].rechnen(1);Object.assign(e,{key:t.key,_m:m,kind:'Leichtere Aufgabe',_gen:()=>G[m].rechnen(1)});ins.push(e)}
           R.tasks.splice(R.i+1,0,...ins)}}}}
   LernLog.ev('ans',{k:(t.key||R.testKey||'mix')+'#'+(t.nr||LernLog.id(t.key&&/\.text$/.test(t.key)?t.q:(t.kind||t.t))),ty:t.t,ok:credit===1,c:credit>0&&credit<1?credit:null,f:credit<1?(t.kind||t.t):null,ms:LernLog.ms(R.shown),st:R.s==='rechnen'&&t.key?(stOf(t.key).stufe||1):null});
   if(R.mode==='station'&&R.s==='rechnen'){if(credit===1){R.streakOk++;R.streakBad=0}else{R.streakBad++;R.streakOk=0}
@@ -1782,7 +1788,7 @@ function finish(credit,t,extra){
     <div class="h">${ok?pick(PRAISE):half?'Fast richtig':'Nicht ganz'}</div>
     ${extra?`<div>${extra}</div>`:''}
     ${ok||t.t==='weg'?'':`<div>Richtig ist: <b class="big" style="font-size:24px">${ansHTML(t)}</b>${t.unit&&t.t==='frac'?' '+esc(t.unit):''}</div>`}
-    ${!ok&&R.gln&&t._gen&&R.extra<=R.cap?'<div class="small" style="font-weight:700">Keine Sorge: Eine ähnliche Aufgabe kommt am Ende der Runde nochmal.</div>':''}
+    ${!ok&&R.gln&&t._again?'<div class="small" style="font-weight:700">Keine Sorge: Eine ähnliche Aufgabe kommt am Ende der Runde nochmal.</div>':''}
     ${lines?(showAll?`<div class="why"><b>${ok?'So ist es:':'Warum?'}</b>${lines}</div>`:`<button class="linkbtn" data-act="showwhy">Rechenweg zeigen</button><div class="why" id="whybox" hidden><b>So ist es:</b>${lines}</div>`):''}
   </div>`;
   $('#act').innerHTML=`<button class="btn wide ${ok?'':'blue'}" data-act="next">Weiter</button>`;
