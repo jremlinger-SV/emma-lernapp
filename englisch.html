@@ -278,7 +278,7 @@ const unitSets=u=>D.sets.filter(s=>!s.extra&&(u===1?/^Unit 1/.test(s.name):/^Uni
 /* ---------- Lernstand ---------- */
 const LS='emma-englisch-v1',FACH='englisch';
 const INT=[0,1,2,4,7,14];
-function fresh(){return {v:1,w:{},a:{},done:{},days:{},stars:0,texte:{},heute:null,updatedAt:0,resetAt:0,settings:{name:'Emma'}}}
+function fresh(){return {v:1,w:{},a:{},done:{},res:{},days:{},stars:0,texte:{},heute:null,updatedAt:0,resetAt:0,settings:{name:'Emma'}}}
 function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings:Object.assign(f.settings,s&&s.settings||{})})}
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
 let S=loadLocal()||fresh();
@@ -307,6 +307,7 @@ function mergeStates(a,b){
   ['w','a'].forEach(f=>Object.entries(o[f]||{}).forEach(([k,x])=>{const y=m[f][k];if(!y||(x.last||0)>(y.last||0))m[f][k]=x}));
   Object.entries(o.done||{}).forEach(([k,v])=>{if(!m.done[k]||v<m.done[k])m.done[k]=v});
   Object.entries(o.days||{}).forEach(([k,n])=>{m.days[k]=Math.max(m.days[k]||0,n||0)});
+  Object.entries(o.res||{}).forEach(([k,v])=>{const x=m.res[k];if(!x)m.res[k]=v;else{x.best=Math.max(x.best||0,v.best||0);if((v.at||0)>(x.at||0)){x.last=v.last;x.at=v.at}}});
   Object.entries(o.texte||{}).forEach(([k,v])=>{if(!m.texte[k]||(v.at||0)>(m.texte[k].at||0))m.texte[k]=v});
   m.stars=Math.max(m.stars||0,o.stars||0);m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);m.resetAt=ra;return m}
 const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
@@ -349,7 +350,10 @@ async function logFlush(){if(logBusy||!cloud.code||!logQ.length||TEST)return;log
 
 /* ---------- Plan ---------- */
 function itemKey(it){return it.t==='vok'?'v:'+it.set+':'+it.teil:it.t==='block'?'b:'+it.id+':'+it.teil:it.t==='vcheck'?'vc:'+it.unit:it.t}
+// Erledigt erst, wenn die Runde zu Ende gespielt ist UND mind. 60 % beim ersten Versuch richtig waren (Jens 3.12.: einmal öffnen ist nicht erledigt).
+const DONE_MIN=60;
 function isDone(it){return !!S.done[itemKey(it)]}
+const resOf=it=>(S.res||{})[itemKey(it)]||null;
 function itemMeta(it){
   if(it.t==='vok'){const s=setOf(it.set),ids=s.teile[it.teil-1];const ps=[...new Set(ids.map(i=>W[i].s))];
     return {ic:'🃏',tt:'Neue Wörter',ss:`${s.name.replace(' · ',', ')} · Teil ${it.teil} · ${ids.length} Wörter · S. ${ps[0]}${ps.length>1?'–'+ps[ps.length-1]:''}`}}
@@ -389,7 +393,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 // Für die Übersicht „Heute zu tun“ auf der Fächerseite (index.html liest lernapp-heute-en)
 function writeHeute(){try{const tk=dayKey(),its=itemsFor(tk),offen=its.filter(it=>!isDone(it)).map(it=>itemMeta(it).tt);
   const nx=D.plan.find(p=>p.tag>tk&&p.items.length);
-  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,gln:D.gln,glnTxt:'Fr 18.12.',naechster:!its.length&&nx?'Englisch startet '+fmtDay(nx.tag):''}))}catch(e){}}
+  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,steps:its.map(it=>({k:itemKey(it),t:itemMeta(it).tt})),gln:D.gln,glnTxt:'Fr 18.12.',naechster:!its.length&&nx?'Englisch startet '+fmtDay(nx.tag):''}))}catch(e){}}
 function render(){if(!D)return;if(!TEST)writeHeute();const v={home:viewHome,set:viewSet,rule:viewRule,texte:viewTexte}[ui.view]||viewHome;
   $('#app').innerHTML='<div class="view">'+v()+'</div>';updateSyncUI();
   if(ui.view==='home'){const sel=document.querySelector('.day.sel');if(sel)sel.scrollIntoView({block:'nearest',inline:'center'})}}
@@ -400,7 +404,7 @@ function viewHome(){
   const headline=k===tk?'Heute · '+fmtDay(k):'Plan für '+fmtDay(k);
   let list=items.map((it,i)=>{const m=itemMeta(it),d=isDone(it);
     return `<button class="it${d?' done':i===firstOpen&&k===tk?' next':''}" data-act="item" data-i="${i}">
-      <span class="ic">${m.ic}</span><span><span class="tt">${it.von?`<span class="old">von ${WD[keyDate(it.von).getDay()]}</span>`:''}${esc(m.tt)}</span><span class="ss">${esc(m.ss)}</span></span>
+      <span class="ic">${m.ic}</span><span><span class="tt">${it.von?`<span class="old">von ${WD[keyDate(it.von).getDay()]}</span>`:''}${esc(m.tt)}</span><span class="ss">${esc(m.ss)}${!d&&resOf(it)?` · zuletzt ${resOf(it).last} % · ab ${DONE_MIN} % abgehakt`:''}</span></span>
       <span class="go">${d?'✓':i===firstOpen&&k===tk?'Start':'›'}</span></button>`}).join('');
   if(!items.length)list=`<div class="note">${esc(p&&p.note||(k<D.plan.find(x=>x.items.length).tag?'Englisch startet am Samstag, 5.12. Wenn du magst, tippe unten auf Sa und schnupper schon rein.':'Heute ist nichts geplant.'))}</div>`;
   const all=items.length&&done===items.length;
@@ -615,15 +619,18 @@ function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.p
 
 /* ---------- Ende der Runde ---------- */
 function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100,good=pct>=75;
-  const wasDone=R.key&&S.done[R.key];if(R.key&&!wasDone)S.done[R.key]=Date.now();save();
+  const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&pct>=DONE_MIN);
+  if(R.key){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+  if(nowDone)S.done[R.key]=Date.now();save();
   logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
   const stars=R.right;const say=pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
   $('#pi').innerHTML=`<div class="result pop">${figurSVG(good)}<h2>${esc(say)}</h2>
    <p class="muted" style="font-weight:800">${R.graded?`${R.right} von ${R.graded} beim ersten Mal richtig`:'Geschafft!'} · ⭐ +${stars}</p>
-   ${R.key?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':''}
-   ${allNow&&R.key&&!wasDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
-   <button class="btn wide" data-act="close">Weiter</button></div>`;speak(say);syncNow()}
+   ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
+   ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
+   ${R.key&&!nowDone&&!wasDone?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}
+   <button class="btn wide${R.key&&!nowDone&&!wasDone?' ghost':''}" data-act="close">${R.key&&!nowDone&&!wasDone?'Später':'Weiter'}</button></div>`;speak(say);syncNow()}
 
 /* ---------- Klicks ---------- */
 let elternTap=0;
@@ -637,6 +644,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='practice-set'){const s=setOf(ui.set);const ids=s.teile.flat().sort((x,y)=>wOf(x).b-wOf(y).b||Math.random()-.5).slice(0,12);startItem({t:'practice',ids},true)}
   else if(a==='practice-block'){const b=B[ui.block];if(b.aufgaben.length)startItem({t:'practiceBlock',id:b.id},true)}
   else if(a==='say'){e.stopPropagation();speak(t.dataset.t)}
+  else if(a==='redo'){const it=R.it;R=null;startItem(it)}
   else if(a==='close'){if(R&&R.i<R.steps.length){logEv('quit',{m:R.it.t,b:R.key||R.it.t,ti:R.title,done:R.i,n:R.steps.length,ms:Date.now()-R.t0})}closePlay()}
   else if(a==='next')next();
   else if(a==='check')check();

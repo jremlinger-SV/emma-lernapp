@@ -1665,7 +1665,7 @@ function showResult(){
   let extra='';
   if(R.mode==='test'&&!R.stepId){const x=S.tests[R.testKey]||{};S.tests[R.testKey]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};
     extra=pct>=90?`<p style="font-weight:800">🏆 Test bestanden!</p>`:`<p class="muted">Bestanden ab 90 %. ${x.best?'Dein bestes Ergebnis: '+Math.max(x.best,pct)+' %':''}</p>`}
-  save();
+  save();writeHeute();
   const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
   const wrong=R.tasks.map((t,i)=>R.res[i]!=null&&R.res[i]<1?t:null).filter(Boolean);
   $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
