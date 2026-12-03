@@ -934,7 +934,7 @@ function heuteFr(){
 /* Erledigt-Stand der Unterfächer (Jens 3.12.: Anzeige muss der Wirklichkeit entsprechen, auch wenn Emma auf dem anderen Gerät geübt hat).
    Die Unterseite legt nur fest, WELCHE Schritte heute dran sind (lernapp-heute-<id>.steps). OB ein Schritt erledigt ist, steht im Lernstand
    des Fachs (done). Gelesen wird der lokale Stand und – nur lesend – der Stand aus der Cloud; ein Schritt zählt, wenn er in einem davon erledigt ist. */
-const SUB_LS={deutsch:['emma-deutsch-v1','deutsch'],en:['emma-englisch-v1','englisch']}, SUB_REMOTE={};
+const SUB_LS={deutsch:['emma-deutsch-v1','deutsch'],en:['emma-englisch-v1','englisch'],mathe:['emma-mathe-v1','mathe']}, SUB_REMOTE={};
 function subDone(id){const out={};let ra=0;
   try{const m=JSON.parse(localStorage.getItem(SUB_LS[id][0])||'null');if(m){ra=m.resetAt||0;Object.assign(out,m.done||{})}}catch(e){}
   const r=SUB_REMOTE[id];if(r&&(r.resetAt||0)>=ra){if((r.resetAt||0)>ra)for(const k in out)delete out[k];Object.assign(out,r.done||{})}
