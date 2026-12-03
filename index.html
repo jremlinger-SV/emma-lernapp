@@ -914,9 +914,9 @@ function render(){
 const FAECHER=[
   {id:'fr',name:'Französisch',kurz:'Fr',farbe:'linear-gradient(135deg,#2f5bea 0%,#2f5bea 45%,#e0362c 100%)',aktiv:true},
   {id:'deutsch',name:'Deutsch',kurz:'De',farbe:'linear-gradient(135deg,#e5463b,#ff9a1f)',link:'deutsch.html',sub:'Kommas & Satzzeichen',heute:deutschHeute},
+  {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute},
   {id:'en',name:'Englisch',kurz:'En',farbe:'linear-gradient(135deg,#1b2550,#3b4f9a)',link:'englisch.html',sub:'Green Line 1',heute:englischHeute},
-  {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'},
-  {id:'mathe',name:'Mathe',kurz:'Ma',farbe:'linear-gradient(135deg,#14a983,#2f5bea)',link:'mathe.html',sub:'Bruchrechnung',heute:matheHeute}
+  {id:'nawi',name:'NaWi',kurz:'NaWi',farbe:'linear-gradient(135deg,#7fd36b,#14a983)'}
 ];
 
 /* ---------- Heute-Übersicht über alle Fächer (Jens 2.12.): knapp, was heute zu tun bzw. noch offen ist ---------- */
@@ -989,7 +989,8 @@ function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsc
   return (d>=0&&d<=10?(d===0?' · GLN heute!':d===1?' · GLN morgen':' · GLN in '+d+' Tagen'):'')+(n?' · heute '+n+' Aufgaben':'')}catch(e){return ''}}
 function englischHeute(){let t='';try{const g=Math.round((new Date(2026,11,18)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
   const m=JSON.parse(localStorage.getItem('emma-englisch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
-function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
+function matheHeute(){let t='';try{const g=Math.round((new Date(2026,11,11)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
+  const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
 function glnTodayPlan(){
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], steps=[];
