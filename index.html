@@ -640,7 +640,7 @@ function mergeStates(a,b){
   m.gln=m.gln||{blocks:{},tasks:{},date:null}; m.gln.tasks=m.gln.tasks||{}; m.gln.blocks=m.gln.blocks||{};
   const og=o.gln||{};
   Object.entries(og.tasks||{}).forEach(([k,v])=>{m.gln.tasks[k]=Math.max(m.gln.tasks[k]||0,v||0)});
-  if(og.vok){m.gln.vok=Object.assign({},og.vok,m.gln.vok||{})}
+  if(og.vok){m.gln.vok=Object.assign({},og.vok,m.gln.vok||{});Object.entries(og.vok).forEach(([k,v])=>{m.gln.vok[k]=Math.max(+m.gln.vok[k]||0,+v||0)})}
   if(og.heft){m.gln.heft=m.gln.heft||{};Object.entries(og.heft).forEach(([k,v])=>{const x=m.gln.heft[k];if(x==null||Math.abs(v)>Math.abs(x))m.gln.heft[k]=v})}
   Object.entries(og.blocks||{}).forEach(([k,v])=>{const x=m.gln.blocks[k];if(!x||(v&&v.runs||0)>(x.runs||0))m.gln.blocks[k]=v});
   m.tests=m.tests||{}; Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x||(v.best||0)>(x.best||0))m.tests[k]=Object.assign({},x||{},{best:v.best});if(x&&(v.at||0)>(x.at||0))Object.assign(m.tests[k],{last:v.last,at:v.at})});
@@ -715,7 +715,7 @@ async function logFlush(){
 }
 const msSince=t=>t?Math.min(Date.now()-t,600000):null;
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else{if(logSess&&Date.now()-logLast<LOG_IDLE)logEv('pause',R?{m:R.mode||'vok',done:R.done,n:R.total}:null);if(cloud.dirty)syncNow();else logFlush()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();loadSubRemote()}else{if(logSess&&Date.now()-logLast<LOG_IDLE)logEv('pause',R?{m:R.mode||'vok',done:R.done,n:R.total}:null);if(cloud.dirty)syncNow();else logFlush()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&(!play||play.hidden))syncNow()},60000);
 
 /* ---------- Helfer ---------- */
@@ -925,24 +925,39 @@ function heuteFr(){
   if(!GLN||!GLN.plan||!ORDER.length) return null;
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], dl=daysLeft();
   const offen=[];let n=0,done=0;
-  if(Array.isArray(D.vokabeln)) D.vokabeln.forEach(l=>{if(!LESSONS[l])return;n++;if(lessonStats(l).done)done++;else offen.push('Vokabeln '+kurzTitel(LESSONS[l].lesson.titel))});
+  if(Array.isArray(D.vokabeln)) glnVokOffenVorher(D).concat(D.vokabeln).forEach(l=>{if(!LESSONS[l])return;n++;if(lessonStats(l).done)done++;else offen.push('Vokabeln '+kurzTitel(LESSONS[l].lesson.titel))});
   else{n++;const v=glnVocabStats();if(v.n>0&&v.lern+v.neu===0)done++;else offen.push('unsichere Vokabeln')}
   (D.uebungen||[]).forEach(id=>{const b=blockById(id);if(!b)return;n++;if(blockGreen(id))done++;else offen.push(kurzTitel(b.titel))});
   const datum=D.datum===dayKey();
   return {id:'fr',name:'Französisch',farbe:FAECHER[0].farbe,kurz:'Fr',gln:dl,glnTxt:'Fr 4.12.',titel:datum?D.titel:null,n,done,offen,act:'data-act="frheute"'};
 }
+/* Erledigt-Stand der Unterfächer (Jens 3.12.: Anzeige muss der Wirklichkeit entsprechen, auch wenn Emma auf dem anderen Gerät geübt hat).
+   Die Unterseite legt nur fest, WELCHE Schritte heute dran sind (lernapp-heute-<id>.steps). OB ein Schritt erledigt ist, steht im Lernstand
+   des Fachs (done). Gelesen wird der lokale Stand und – nur lesend – der Stand aus der Cloud; ein Schritt zählt, wenn er in einem davon erledigt ist. */
+const SUB_LS={deutsch:['emma-deutsch-v1','deutsch'],en:['emma-englisch-v1','englisch']}, SUB_REMOTE={};
+function subDone(id){const out={};let ra=0;
+  try{const m=JSON.parse(localStorage.getItem(SUB_LS[id][0])||'null');if(m){ra=m.resetAt||0;Object.assign(out,m.done||{})}}catch(e){}
+  const r=SUB_REMOTE[id];if(r&&(r.resetAt||0)>=ra){if((r.resetAt||0)>ra)for(const k in out)delete out[k];Object.assign(out,r.done||{})}
+  return out}
+async function loadSubRemote(){if(!cloud.code||TEST)return;let changed=false;
+  await Promise.all(Object.entries(SUB_LS).map(async([id,[,fach]])=>{try{const r=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:fach},8000);
+    const st=r&&r.state;if(st){SUB_REMOTE[id]={done:st.done||{},resetAt:st.resetAt||0};changed=true}}catch(e){}}));
+  if(changed&&ui.tab==='faecher'&&play.hidden)render()}
 function heuteSub(f){ // Unterseiten (deutsch.html, englisch.html …) legen ihre Tagesübersicht unter lernapp-heute-<id> ab
   let h=null;try{h=JSON.parse(localStorage.getItem('lernapp-heute-'+f.id)||'null')}catch(e){}
   if(!h) return null;
   const today=dayKey(), gd=h.gln?Math.round((new Date(h.gln+'T00:00:00')-new Date(today+'T00:00:00'))/864e5):null;
-  if(h.datum!==today) return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:null,n:0,done:0,offen:[],hinweis:h.naechster||'Öffne das Fach, um den Plan für heute zu sehen.',href:f.link};
+  // Plan für heute noch unbekannt (Fach heute auf diesem Gerät noch nicht geöffnet): zählt als offen, nie als geschafft
+  if(h.datum!==today) return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:null,n:0,done:0,offen:[],hinweis:h.naechster||'Öffne das Fach, um den Plan für heute zu sehen.',unbekannt:!h.naechster,href:f.link};
+  if(Array.isArray(h.steps)){const D=subDone(f.id),open=h.steps.filter(x=>!D[x.k]);
+    return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:h.titel,n:h.steps.length,done:h.steps.length-open.length,offen:open.map(x=>x.t),href:f.link}}
   return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:h.titel,n:h.n||0,done:h.done||0,offen:h.offen||[],href:f.link};
 }
 function heuteBox(){
   const items=[heuteFr()].concat(FAECHER.filter(f=>f.link).map(heuteSub)).filter(Boolean)
     .filter(x=>x.n>0||x.hinweis).sort((a,b)=>(a.gln==null?99:a.gln)-(b.gln==null?99:b.gln));
   if(!items.length) return '';
-  const offen=items.filter(x=>x.n>0&&x.done<x.n), first=offen[0];
+  const offen=items.filter(x=>(x.n>0&&x.done<x.n)||x.unbekannt), first=offen[0];
   const kopf=!offen.length?'Heute hast du alles geschafft! 🎉':offen.length===1?`Heute ist noch <b>${esc(first.name)}</b> dran.`:`Heute sind noch <b>${offen.length} Fächer</b> dran. Fang mit <b>${esc(first.name)}</b> an, da ist der GLN zuerst.`;
   const row=x=>{const ok=x.n>0&&x.done>=x.n, list=x.offen.slice(0,3).join(' · ')+(x.offen.length>3?` · und ${x.offen.length-3} mehr`:'');
     const tag=x.gln!=null&&x.gln>=0?`<span class="hb-gln">${x.gln===0?'GLN heute':x.gln===1?'GLN morgen':'GLN in '+x.gln+' Tagen'}</span>`:'';
@@ -965,7 +980,7 @@ function viewFaecher(){
     <button class="fach aktiv" data-act="fach" data-fach="${f.id}">
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span class="fn">${esc(f.name)}</span>
-      <span class="fs">${n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben'}</span>
+      <span class="fs">${(h=>h&&glnMode()?(h.done>=h.n?'Tagesplan geschafft':'Tagesplan: '+h.done+' von '+h.n+' Schritten'):n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben')(heuteFr())}</span>
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
     </button>`:f.link?`
     <a class="fach link" href="${f.link}${TEST?'?test=1':''}">
@@ -990,16 +1005,21 @@ function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsc
 function englischHeute(){let t='';try{const g=Math.round((new Date(2026,11,18)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
   const m=JSON.parse(localStorage.getItem('emma-englisch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
+// Vokabel-Lektionen aus früheren Plantagen, die noch nicht sitzen, wandern in den heutigen Tag (Jens 3.12.: Emma muss vor dem GLN alles gesehen haben)
+function glnVokOffenVorher(D){if(!GLN||!D||D.datum!==dayKey())return [];const i=GLN.plan.indexOf(D);
+  return [...new Set(GLN.plan.slice(0,i).flatMap(p=>Array.isArray(p.vokabeln)?p.vokabeln:[]))].filter(l=>LESSONS[l]&&!lessonStats(l).done&&!(Array.isArray(D.vokabeln)&&D.vokabeln.includes(l)))}
+function wordsUnseen(lids){let n=0;lids.forEach(l=>LESSONS[l].lesson.karten.forEach((c,i)=>{if(itemsOf(l).filter(it=>it.i===i).every(it=>!S.cards[it.key]))n++}));return n}
 function glnMode(){const d=GLN?daysLeft():null;return d!=null&&d>=0&&d<=10}
 function glnTodayPlan(){
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], steps=[];
-  const vokKey=dayKey(); const vokDone=!!(S.gln.vok&&S.gln.vok[vokKey]);
-  if(!vokDone){
-    if(Array.isArray(D.vokabeln)){const l=D.vokabeln.find(l=>LESSONS[l]&&!lessonStats(l).done);if(l)steps.push({kind:'vok',lids:[l],title:LESSONS[l].lesson.titel})}
-    else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats();if(v.lern+v.neu>0)steps.push({kind:'vok',lids:GLN_LIDS,title:'GLN-Vokabeln'})}
-    else if(dueCount()>0)steps.push({kind:'mix'});
-  }
+  // Vokabeln bleiben im Plan, bis sie wirklich sitzen (Jens 3.12.: einmal öffnen ist nicht erledigt).
+  // S.gln.vok[Tag] zählt nur fertig gespielte Vokabelrunden: nach einer Runde kommen erst die Übungen dran, dann wieder Vokabeln.
+  const vokKey=dayKey(), vokRounds=+((S.gln.vok&&S.gln.vok[vokKey])||0); let vok=null;
+  if(Array.isArray(D.vokabeln)){const l=glnVokOffenVorher(D).concat(D.vokabeln).find(l=>LESSONS[l]&&!lessonStats(l).done);if(l)vok={kind:'vok',lids:[l],title:LESSONS[l].lesson.titel}}
+  else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats();if(v.lern+v.neu>0)vok={kind:'vok',lids:GLN_LIDS,title:'GLN-Vokabeln'}}
+  else if(dueCount()>0)vok={kind:'mix'};
   D.uebungen.forEach(id=>{if(blockById(id)&&!blockGreen(id))steps.push({kind:'block',id})});
+  if(vok){if(vokRounds>0)steps.push(vok);else steps.unshift(vok)}
   return {D,steps,vokKey};
 }
 function glnDayGo(tag){ // einen anderen Tag aus dem Plan üben: erster offener Schritt dieses Tages
@@ -1015,7 +1035,6 @@ function glnToday(){
   const P=glnTodayPlan(), s=P.steps[0];
   if(!s){toast('Für heute ist alles geschafft. Super!');ui.tab='gln';return render()}
   if(s.kind==='block') return openBlock(s.id);
-  S.gln.vok=S.gln.vok||{}; S.gln.vok[P.vokKey]=1; save(); // im Testmodus nur in der Test-Kopie
   if(s.kind==='mix') return startMix();
   return startRound(s.lids,s.title);
 }
@@ -1040,7 +1059,7 @@ function viewHome(){
     <div class="grow"><div class="eyebrow">GLN ${dl!=null&&dl>=0?'am '+new Date(glnDate()+'T00:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'}):''}</div>
     <h3>${GM?'Heute für den GLN üben':'Heute: '+esc(D.titel||('Tag '+D.tag))}</h3>
     ${GM?(()=>{const P=glnDayRows(D); /* Tagesziel im GLN-Zeitraum = alle Schritte des Tagesplans (Jens: 20 Aufgaben sind zu wenig) */
-      return `<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${P.done} von ${P.n} Schritten geschafft"><i style="width:${P.n?Math.min(100,P.done/P.n*100):0}%"></i></div><div class="small">${P.done>=P.n?'Tagesplan geschafft! ':'Tagesplan: '+P.done+' von '+P.n+' Schritten geschafft · '}${n} Aufgaben heute</div>`})():''}
+      return `<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${P.done} von ${P.n} Schritten geschafft"><i style="width:${P.n?Math.min(100,P.done/P.n*100):0}%"></i></div><div class="small">${P.done>=P.n?'Tagesplan geschafft! ':'Tagesplan: '+P.done+' von '+P.n+' Schritten geschafft · '}${n} Aufgaben heute</div>${(u=>u?`<div class="small"><b>${u} GLN-Wörter hast du noch nie gesehen</b></div>`:'')(wordsUnseen(GLN_LIDS))}`})():''}
     ${GM?'':`<div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div>`}</div>
     <span class="go">${ICON.target}</span></button>`})():''}
   ${GM?'':`<section class="goal" aria-label="Tagesziel">
@@ -1424,6 +1443,7 @@ function showResult(){
   if(R.test) saveTest('v:'+R.lids[0],Math.round(acc*100));
   logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
   S.stars+=stars;
+  if(GLN&&!R.test){S.gln.vok=S.gln.vok||{};const dk=dayKey();S.gln.vok[dk]=(+S.gln.vok[dk]||0)+1} // nur fertig gespielte Runden zählen
   // Belohnungen
   const now=Date.now(), newStk=[], newGold=[], newCards=[];
   R.lids.forEach(lid=>{const s=lessonStats(lid);
@@ -1553,11 +1573,11 @@ function suggestedDay(){const p=GLN.plan;
 function dayLabel(p){if(!p.datum)return 'Tag '+p.tag;const d=new Date(p.datum+'T00:00:00');return (p.wochentag||'')+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'}
 function glnDayRows(D){
   const rows=[]; let done=0,n=0;
-  if(Array.isArray(D.vokabeln)) D.vokabeln.forEach(l=>{if(!LESSONS[l])return;const s=lessonStats(l);n++;if(s.done)done++;
+  if(Array.isArray(D.vokabeln)) glnVokOffenVorher(D).concat(D.vokabeln).forEach(l=>{if(!LESSONS[l])return;const s=lessonStats(l);n++;if(s.done)done++;
     rows.push(`<button class="lesson" data-act="lesson" data-lid="${l}"><span class="stk${s.done?' got green':''}">${s.done?ICON.check:'Aa'}</span>
-      <span style="min-width:0"><span class="t"><span class="tag Volet">Vokabeln</span>${esc(LESSONS[l].lesson.titel)}</span><span class="m" style="display:block">${esc(LESSONS[l].unit.titel)} · ${LESSONS[l].lesson.karten.length} Wörter</span>${barHTML(s)}</span><span class="pct">${s.pct}%</span></button>`)});
+      <span style="min-width:0"><span class="t"><span class="tag Volet">Vokabeln</span>${esc(LESSONS[l].lesson.titel)}${D.vokabeln.includes(l)?'':' <span class="muted small">(von vorher)</span>'}</span><span class="m" style="display:block">${esc(LESSONS[l].unit.titel)} · ${LESSONS[l].lesson.karten.length} Wörter${(u=>u?` · <b>${u} noch nie gesehen</b>`:'')(wordsUnseen([l]))}</span>${barHTML(s)}</span><span class="pct">${s.pct}%</span></button>`)});
   else if(/unsicher/.test(D.vokabeln)){const v=glnVocabStats(),ok=v.n>0&&v.lern+v.neu===0;n++;if(ok)done++;
-    rows.push(`<button class="lesson" data-act="glnvok"><span class="stk${ok?' got green':''}">${ok?ICON.check:'Aa'}</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${v.lern+v.neu} Wörter noch nicht sicher</span></span><span class="pct"></span></button>`)}
+    rows.push(`<button class="lesson" data-act="glnvok"><span class="stk${ok?' got green':''}">${ok?ICON.check:'Aa'}</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Nur unsichere GLN-Wörter</span><span class="m" style="display:block">${v.lern+v.neu} Wörter noch nicht sicher${(u=>u?` · <b>${u} noch nie gesehen</b>`:'')(wordsUnseen(GLN_LIDS))}</span></span><span class="pct"></span></button>`)}
   else {const ok=dueCount()===0;n++;if(ok)done++;
     rows.push(`<button class="lesson" data-act="mix"><span class="stk${ok?' got green':''}">${ok?ICON.check:'Aa'}</span><span><span class="t"><span class="tag Volet">Vokabeln</span>Alle fälligen Wörter</span><span class="m" style="display:block">${dueWords()} Wörter warten</span></span><span class="pct"></span></button>`)}
   D.uebungen.forEach(id=>{const b=blockById(id);if(b){n++;if(blockGreen(id))done++;rows.push(blockRow(b))}});
@@ -1566,7 +1586,7 @@ function glnDayRows(D){
 
 /* ---------- Lernzettel der Lehrkraft (Punkte A–H) als Checkliste ---------- */
 function zettel(){return GLN&&GLN.lernzettel||null}
-function vokOnceShare(lid){const its=itemsOf(lid);if(!its.length)return 1;return its.filter(it=>(st(it.key).ok||0)>=1).length/its.length}
+function vokOnceShare(lid){const its=itemsOf(lid);if(!its.length)return 1;return its.filter(it=>st(it.key).b>=2).length/its.length} // wie Lektion „geschafft“: jede Karte mind. Box 2
 /* Jede Heftseite vom Zettel ist einer App-Übung zugeordnet. Die Seite gilt als abgehakt, sobald diese Übung zu mind. 85 % sitzt. */
 const ZMAP={'A|Carnet S. 71/1':['wf'],'A|Carnet S. 71/2':['wf'],'A|Carnet S. 71/3':['tp'],'A|Carnet S. 80/1':['qt'],'A|Carnet, Fais le point, S. 84/1':['wf'],
   'B|*':['dit'],'C|*':['pv'],'D|*':['pa'],'E|*':['qt'],'F|*':['bn'],'G|*':['ach'],'G|Carnet S. 78/2a–b':['ach','tp'],
@@ -2168,7 +2188,7 @@ async function start(){
   if(!ok){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Hoppla</h1></div><p class="muted">'+(cloud.status==='code'?'Der Familiencode stimmt nicht mehr.':'Die Vokabeln konnten nicht geladen werden. Beim ersten Start braucht die App Internet.')+'</p>'+(cloud.status==='code'?'<button class="btn" data-act="unpair">Code neu eingeben</button>':'')+'</div>';return}
   if(new URLSearchParams(location.search).get('test')==='1'){history.replaceState(null,'','index.html');startTest();return} // Rückweg aus einem Fach im Testmodus
   render(); if(ui.tab==='more') fillExport();
-  logEv('open',{v:ui.tab}); syncNow();
+  logEv('open',{v:ui.tab}); syncNow(); loadSubRemote();
 }
 async function boot(){
   const q=new URLSearchParams(location.search).get('k');

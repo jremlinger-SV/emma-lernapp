@@ -1,0 +1,147 @@
+// Prüfskript Fortschrittsanzeigen (Jens 3.12.2026: „1x öffnen bedeutet nicht erledigt“, „achte darauf, dass das nicht mehr vorkommt“).
+// Läuft VOR JEDEM LIVEGANG:  node tests/fortschritt.mjs
+// Alle Supabase-Aufrufe werden abgefangen: Emmas echter Stand wird weder gelesen noch verändert.
+// Inhalte: Französisch und Englisch kommen aus den Projektdateien (nicht im öffentlichen Repo).
+//   FR_DATEN (Standard /mnt/project-files/vokabeln/app_daten.json), EN_DATEN (Standard /mnt/project-files/englisch/daten/en_daten.json)
+import { createRequire } from 'module';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FR = JSON.parse(fs.readFileSync(process.env.FR_DATEN || '/mnt/project-files/vokabeln/app_daten.json', 'utf8'));
+const EN = JSON.parse(fs.readFileSync(process.env.EN_DATEN || '/mnt/project-files/englisch/daten/en_daten.json', 'utf8'));
+
+// kleiner Webserver für das Repo
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => {
+  const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(0, r));
+const BASE = `http://localhost:${server.address().port}/`;
+
+let fails = 0, oks = 0;
+function check(cond, msg) { if (cond) { oks++; console.log('  ✓ ' + msg); } else { fails++; console.log('  ✗ ' + msg); } }
+async function step(name, fn) { try { await fn(); } catch (e) { fails++; console.log('  ✗ ' + name + ' abgebrochen: ' + e.message.split('\n')[0]); } }
+
+const browser = await chromium.launch();
+// remote: Stand, den die „Cloud“ je Fach liefert (nur für diesen Test)
+async function open(file, { day, remote = {}, local = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => { fails++; console.log('  ✗ JS-Fehler: ' + e.message); });
+  await page.clock.setFixedTime(new Date(day + 'T15:00:00+01:00'));
+  await page.route('**/rest/v1/rpc/**', async route => {
+    const fn = route.request().url().split('/rpc/')[1];
+    const a = JSON.parse(route.request().postData() || '{}');
+    let body = null;
+    if (fn === 'lernapp_pruefen') body = { ok: true };
+    else if (fn === 'lernapp_inhalt') body = a.p_fach === 'englisch' ? { version: 'test', daten: EN } : { version: 'test', daten: FR };
+    else if (fn === 'lernapp_stand_laden') body = remote[a.p_fach] ? { rev: 1, state: remote[a.p_fach] } : null;
+    else if (fn === 'lernapp_stand_speichern') body = { ok: true, rev: 2 };
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  await page.addInitScript(l => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', '1'); localStorage.setItem('lernapp-familiencode', '000000'); localStorage.setItem('lernapp-log-aus', '1'); for (const k in l) localStorage.setItem(k, JSON.stringify(l[k])); } }, local);
+  await page.goto(BASE + file);
+  await page.waitForTimeout(800);
+  return { page, ctx };
+}
+const ev = (page, js) => page.evaluate(js);
+
+/* ---------- Französisch ---------- */
+console.log('Französisch (GLN-Plan, Do 3.12.)');
+await step('Französisch', async () => {
+  const { page, ctx } = await open('index.html', { day: '2026-12-03' });
+  const today = `GLN.plan.find(x=>x.datum===dayKey())`;
+  await page.click('[data-act="fach"]'); await page.waitForTimeout(200);
+  const before = await ev(page, `glnDayRows(${today})`);
+  await page.click('[data-act="glntoday"]'); await page.waitForTimeout(300);
+  check(await ev(page, `!play.hidden&&!!R&&!R.mode`), 'roter Button startet zuerst eine Vokabelrunde');
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(200);
+  check(await ev(page, `!(S.gln.vok&&S.gln.vok[dayKey()])`), 'Runde öffnen und sofort schließen hakt die Vokabeln NICHT ab');
+  check(await ev(page, `glnTodayPlan().steps[0].kind==='vok'`), 'danach steht Vokabeln weiter als nächster Schritt im Plan');
+  const after = await ev(page, `glnDayRows(${today})`);
+  check(after.done === before.done, `Tagesplan-Zähler bleibt gleich (${after.done} von ${after.n})`);
+  check(await ev(page, `glnVokOffenVorher(${today}).length>0`), 'Vokabeln früherer Tage, die nicht sitzen, stehen im heutigen Plan');
+  check(await ev(page, `wordsUnseen(GLN_LIDS)===GLN_LIDS.reduce((a,l)=>a+LESSONS[l].lesson.karten.length,0)`), 'ungesehene GLN-Wörter werden gezählt (leerer Stand = alle)');
+  check(await ev(page, `(()=>{ui.tab='home';render();return document.querySelector('.glnhero').textContent.includes('noch nie gesehen')})()`), 'Hinweis „noch nie gesehen“ ist sichtbar');
+  // Grammatik-Block öffnen und abbrechen
+  const bid = await ev(page, `${today}.uebungen[0]`);
+  await ev(page, `openBlock('${bid}')`); await page.waitForTimeout(300);
+  await ev(page, `play.hidden||closePlay()`);
+  check(await ev(page, `!blockGreen('${bid}')&&blockTried('${bid}')===0`), 'Grammatik-Block öffnen und schließen zählt nicht');
+  // Lernzettel: nichts geübt = nichts abgehakt
+  check(await ev(page, `zettel().punkte.every(p=>!punktStand(p).done&&!punktStand(p).begun)`), 'Lernzettel: ohne Üben ist kein Punkt abgehakt oder angefangen');
+  // Eine Vokabelrunde fertig spielen (Ergebnis-Bildschirm) zählt als Runde, hakt die Lektion aber nicht ab
+  await ev(page, `(()=>{startRound([${today}.vokabeln[0]],'t');showResult();closePlay()})()`);
+  check(await ev(page, `S.gln.vok[dayKey()]===1`), 'fertig gespielte Vokabelrunde wird gezählt');
+  check(await ev(page, `!lessonStats(${today}.vokabeln[0]).done`), 'Lektion bleibt offen, bis jedes Wort sitzt');
+  check(await ev(page, `(()=>{const s=glnTodayPlan().steps;return s.some(x=>x.kind==='vok')&&s[0].kind==='block'})()`), 'nach einer Vokabelrunde kommen erst Übungen, Vokabeln bleiben im Plan');
+  await ctx.close();
+});
+
+/* ---------- Deutsch ---------- */
+console.log('Deutsch (Do 3.12.)');
+await step('Deutsch', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-03' });
+  const id = await ev(page, `PLAN[defaultDay()].steps[0]`);
+  await ev(page, `startStep('${id}')`); await ev(page, `closePlay()`);
+  check(await ev(page, `!isDone('${id}')`), 'Übung öffnen und schließen hakt nicht ab');
+  check(await ev(page, `JSON.parse(localStorage.getItem('lernapp-heute-deutsch')).done===0`), 'Startseiten-Übersicht: 0 erledigt');
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>0);R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `!isDone('${id}')`), 'zu Ende gemacht mit 0 % richtig: NICHT abgehakt');
+  check(await ev(page, `document.querySelector('#pi').textContent.includes('Noch nicht abgehakt')`), 'Ergebnis sagt ehrlich „Noch nicht abgehakt“');
+  await ev(page, `closePlay()`);
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map((_,i)=>i%2);R.i=R.tasks.length;showResult()})()`);
+  const p = await ev(page, `S.tests['${id}'].last`);
+  check(await ev(page, `isDone('${id}')`) === (p >= 60), `zu Ende mit ${p} %: abgehakt nur ab 60 %`);
+  await ev(page, `closePlay()`);
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>1);R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `isDone('${id}')`), 'zu Ende mit 100 %: abgehakt');
+  check(await ev(page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return h.steps.length===h.n&&h.done===1})()`), 'Startseiten-Übersicht zählt genau diesen einen Schritt');
+  await ctx.close();
+});
+
+/* ---------- Englisch ---------- */
+console.log('Englisch (Sa 5.12.)');
+await step('Englisch', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-05' });
+  const it = await ev(page, `JSON.stringify(itemsFor(dayKey())[0])`);
+  await ev(page, `startItem(${it})`); await page.click('#play [data-act="close"]');
+  check(await ev(page, `!isDone(${it})`), 'Runde öffnen und schließen hakt nicht ab');
+  await ev(page, `(()=>{startItem(${it});R.graded=10;R.right=3;finish()})()`);
+  check(await ev(page, `!isDone(${it})`), 'zu Ende mit 30 % beim ersten Mal: NICHT abgehakt');
+  await ev(page, `closePlay()`);
+  await ev(page, `(()=>{startItem(${it});R.graded=10;R.right=8;finish()})()`);
+  check(await ev(page, `isDone(${it})`), 'zu Ende mit 80 %: abgehakt');
+  await ctx.close();
+});
+
+/* ---------- Startseite „Heute zu tun“ ---------- */
+console.log('Startseite „Heute zu tun“');
+await step('Startseite 1', async () => {
+  // Deutsch heute noch nicht geöffnet (Übersicht von gestern) → darf nie „alles geschafft“ heißen
+  const gestern = { datum: '2026-12-02', titel: 'x', n: 2, done: 2, offen: [], gln: '2026-12-08', glnTxt: 'Di 8.12.', naechster: '' };
+  const { page, ctx } = await open('index.html', { day: '2026-12-03', local: { 'lernapp-heute-deutsch': gestern } });
+  check(!(await ev(page, `heuteBox()`)).includes('alles geschafft'), 'Fach heute noch nicht geöffnet → nicht „alles geschafft“');
+  await ctx.close();
+});
+await step('Startseite 2', async () => {
+  // Schritt auf dem anderen Gerät erledigt: kommt über die Cloud (nur lesend) in die Übersicht
+  const heute = { datum: '2026-12-03', titel: 'x', n: 2, done: 0, offen: ['A', 'B'], steps: [{ k: 'a.1', t: 'A' }, { k: 'a.2', t: 'B' }], gln: '2026-12-08', glnTxt: 'Di 8.12.' };
+  const { page, ctx } = await open('index.html', { day: '2026-12-03', local: { 'lernapp-heute-deutsch': heute }, remote: { deutsch: { done: { 'a.1': '2026-12-03' }, resetAt: 0 } } });
+  await page.waitForTimeout(400);
+  const r = await ev(page, `heuteSub(FAECHER.find(f=>f.id==='deutsch'))`);
+  check(r.done === 1 && r.n === 2, `auf anderem Gerät erledigter Schritt zählt (${r.done} von ${r.n})`);
+  check(await ev(page, `localStorage.getItem('emma-deutsch-v1')===null`), 'Startseite schreibt nichts in den Deutsch-Lernstand');
+  await ctx.close();
+});
+
+await browser.close(); server.close();
+console.log(`\n${oks} ok, ${fails} Fehler`);
+process.exit(fails ? 1 : 0);

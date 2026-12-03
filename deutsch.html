@@ -592,6 +592,8 @@ function streak(){let n=0;let t=Date.now();if(!S.days[dayKey(t)])t-=DAY;while(S.
 function record(key,credit){S.days[dayKey()]=(S.days[dayKey()]||0)+1;if(credit===1)S.stars=(S.stars||0)+1;if(!key)return;
   const x=Object.assign({},stOf(key));x.h=(x.h||[]).concat([credit]).slice(-20);x.last=Date.now();x.n=(x.n||0)+1;S.st[key]=x}
 function afterRound(k,pct){const x=Object.assign({},stOf(k));if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=Date.now()+INTERVAL[x.b]*DAY-3600000;S.st[k]=x}
+// Ein Schritt gilt erst als erledigt, wenn er bis zum Ende gemacht ist UND mind. 60 % richtig waren (Jens 3.12.: einmal öffnen ist nicht erledigt).
+const DONE_MIN=60;
 const isDone=id=>!!S.done[id];
 function modPct(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+pctOf(k),0)/ks.length)}
 
@@ -650,11 +652,11 @@ function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHT
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab Do 3.12. geht es los':''};
   if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=prev.concat(D.steps);
-    Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t)})}
+    Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
   return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
-   <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?' · bestes Ergebnis '+r.best+' %':''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
+   <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?' · bestes Ergebnis '+r.best+' %':' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
@@ -839,15 +841,17 @@ function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
   LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
-  if(!S.done[R.id])S.done[R.id]=dayKey();
-  if(R.mode==='test'||(R.id&&/^[dh]\d/.test(R.id))){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+  const wasDone=!!S.done[R.id],nowDone=!wasDone&&pct>=DONE_MIN;
+  if(nowDone)S.done[R.id]=dayKey();
+  if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
   const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
-  const nextStep=(()=>{const D=PLAN[defaultDay()];const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id))})();
+  const nextStep=(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
+  const okNow=wasDone||nowDone;
   $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
     <p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
-    <p class="muted">${pct>=75?'Diese Übung ist im Plan abgehakt.':'Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'}</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn ghost" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
+    <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
 }
 
 /* ---------- Ereignisse ---------- */
