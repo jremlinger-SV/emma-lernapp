@@ -139,6 +139,19 @@ await step('Mathe', async () => {
   check(await ev(page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-mathe'));return h.steps.length===h.n&&h.done===1})()`), 'Startseiten-Übersicht zählt genau diesen einen Schritt');
   await ctx.close();
 });
+await step('Mathe GLN-Tag', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-11' });
+  const n0 = await ev(page, `(()=>{startStep('warm');const n=R.tasks.length;closePlay();return n})()`);
+  check(n0 >= 7 && n0 <= 15, `Training am GLN-Morgen: je Thema eine Aufgabe (${n0}), höchstens 15`);
+  check(await ev(page, `!isDone('warm')`), 'GLN-Morgen: öffnen und schließen hakt nicht ab');
+  await ev(page, `(()=>{GLN_MODS.forEach(m=>{S.fix[m]={add:Date.now(),clr:0}});S.probe={at:Date.now(),pct:0,weak:GLN_MODS.slice()}})()`);
+  const r = await ev(page, `(()=>{startStep('warm');const n=R.tasks.length;for(let i=0;i<n;i++){R.i=i;R.done=false;finish(0,R.tasks[i])}const same=R.tasks.length===n;R.i=n;showResult();
+    return {n,same,txt:document.querySelector('#pi').textContent}})()`);
+  check(r.n <= 15, `GLN-Morgen, alles wackelt: trotzdem höchstens 15 Aufgaben (${r.n})`);
+  check(r.same, 'GLN-Morgen: falsche Antwort bringt keine Ersatzaufgabe');
+  check(await ev(page, `isDone('warm')`) && /Du bist bereit/.test(r.txt), 'GLN-Morgen: durchgemacht = abgehakt, Ende „Du bist bereit!“');
+  await ctx.close();
+});
 await step('Mathe Startseite', async () => {
   const heute = { datum: '2026-12-05', titel: 'x', n: 2, done: 0, offen: ['A', 'B'], steps: [{ k: 'mu.text', t: 'A' }, { k: 'mu.rechnen', t: 'B' }], gln: '2026-12-11', glnTxt: 'Fr 11.12.' };
   const { page, ctx } = await open('index.html', { day: '2026-12-05', local: { 'lernapp-heute-mathe': heute }, remote: { mathe: { done: { 'mu.text': '2026-12-05' }, resetAt: 0 } } });
