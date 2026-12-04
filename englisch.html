@@ -161,6 +161,7 @@ p{margin:0}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
 .dot.b1{background:var(--sun)}.dot.b2,.dot.b3{background:#7fd36b}.dot.b4,.dot.b5{background:var(--mint)}
 .say{width:40px;height:40px;border-radius:50%;background:var(--soft);font-size:18px;display:grid;place-items:center}
+.merkline{background:var(--sun-soft);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;margin-bottom:10px;color:var(--ink)}
 .rule{display:flex;flex-direction:column;gap:12px}
 .rule .rt{font-family:var(--f-display);font-size:22px;font-weight:600}
 .rtab{width:100%;border-collapse:collapse;font-size:16px;background:var(--surface);border-radius:14px;overflow:hidden}
@@ -351,7 +352,7 @@ async function logFlush(){if(logBusy||!cloud.code||!logQ.length||TEST)return;log
 /* ---------- Plan ---------- */
 function itemKey(it){return it.t==='vok'?'v:'+it.set+':'+it.teil:it.t==='block'?'b:'+it.id+':'+it.teil:it.t==='vcheck'?'vc:'+it.unit:it.t}
 // Erledigt erst, wenn die Runde zu Ende gespielt ist UND mind. 60 % beim ersten Versuch richtig waren (Jens 3.12.: einmal öffnen ist nicht erledigt).
-const DONE_MIN=60;
+const DONE_MIN=60,MORGEN_MAX=15;
 function isDone(it){return !!S.done[itemKey(it)]}
 const resOf=it=>(S.res||{})[itemKey(it)]||null;
 function itemMeta(it){
@@ -364,7 +365,7 @@ function itemMeta(it){
   if(it.t==='vcheck')return {ic:'📝',tt:'Vokabel-Check Unit '+it.unit,ss:'25 Wörter auf Englisch schreiben'};
   if(it.t==='probe')return {ic:'🏁',tt:'Generalprobe',ss:'20 Aufgaben wie im GLN'};
   if(it.t==='schwer')return {ic:'💪',tt:'Schwere Wörter',ss:'Was noch nicht sitzt, nochmal schreiben'};
-  if(it.t==='morgen')return {ic:'☀️',tt:'Aufwärmen vor dem GLN',ss:'10 Wörter + 5 Aufgaben, ca. 10 Minuten'};
+  if(it.t==='morgen')return {ic:'☀️',tt:'Aufwärmen vor dem GLN',ss:'8 Wörter, 1 Zahl, 5 Grammatik-Aufgaben mit Merkhilfe, 1 Hörsatz · ca. 10 Minuten'};
   return {ic:'•',tt:it.t,ss:''}}
 const planDay=k=>D.plan.find(p=>p.tag===k);
 // Offenes aus vergangenen Tagen wird auf die restlichen Tage verteilt (immer auf den Tag mit den wenigsten Punkten),
@@ -508,9 +509,12 @@ function startItem(it,free){
     const ts=Object.values(TASK).filter(t=>aOf(t.id).lastOk===false).slice(0,8);
     steps=ws.map(i=>({k:'type',w:i,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true})));title='Schwere Wörter';
     if(!steps.length)steps=shuffle(D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra)).slice(0,15).map(v=>({k:'type',w:v.id,first:true}))}
-  else if(it.t==='morgen'){const ws=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra).sort((a,b)=>wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,10);
-    const ts=['pos','tia','imp','gen','hg'].map(k=>pick(B[k].aufgaben.filter(t=>t.t==='wahl')));
-    steps=ws.map(v=>({k:'type',w:v.id,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true})));title='Aufwärmen'}
+  else if(it.t==='morgen'){ // GLN-Morgen (Jens 4.12.): max. 15 Aufgaben, jedes Wort/jede Aufgabe genau einmal, keine Schleifen
+    const weak=(a,b)=>wOf(a.id).b-wOf(b.id).b||Math.random()-.5,base=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra);
+    const ws=base.filter(v=>v.id.split('.')[0]!=='x2').sort(weak).slice(0,8),zahl=base.filter(v=>v.id.split('.')[0]==='x2').sort(weak).slice(0,1);
+    const ts=['pos','tia','imp','gen','hg'].map(k=>{const a=B[k].aufgaben.filter(t=>t.t==='wahl'),bad=a.filter(t=>aOf(t.id).lastOk===false);return pick(bad.length?bad:a)});
+    const h=pick(B.lh.aufgaben.filter(t=>t.t==='hoeren'));
+    steps=ws.concat(zahl).map(v=>({k:'type',w:v.id,first:true,warm:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true,warm:true,merk:true})),[{k:'task',id:h.id,first:true,warm:true}]).slice(0,MORGEN_MAX);title='Aufwärmen vor dem GLN'}
   R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0};
   logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
@@ -546,6 +550,7 @@ function showStep(){
     if(t.text){const tx=b.texte.find(x=>x.id===t.text);pre=`<details class="textbox small" open><summary style="font-weight:800">📖 ${esc(tx.titel)}</summary>${esc(tx.text)}</details>`}
     const kind=st.probe?'Generalprobe · '+b.kurz:b.kurz;
     const s=(t.s||'').replace(/^Look at the (picture|family tree)\. /,'');
+    if(st.merk&&b.regel)pre=`<div class="merkline">💡 <b>${esc(b.regel.text)}</b><br>${esc(b.regel.tipps[0])}</div>`+pre;
     if(t.t==='wahl'){R.opts=shuffle(t.o.slice());h=`<div class="card pop"><div class="kind">${esc(kind)}</div>${pre}${t.bild&&!pre?`<div class="emo sm">${t.bild}</div>`:''}<div class="q2" id="q">${gapHTML(s)}</div>${t.text?'<div class="hint" style="text-align:center">true = richtig · false = falsch</div>':''}<div class="opts ${R.opts.length>2?'':'two'}">${R.opts.map((o,i)=>`<button class="opt" data-act="wahl" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`}
     else if(t.t==='tipp'){h=`<div class="card pop"><div class="kind">${esc(kind)} · schreiben</div>${pre}${t.bild&&!pre?`<div class="emo sm">${t.bild}</div>`:''}<div class="q2" id="q">${gapHTML(s)}</div><input class="word" id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Lücke"><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check">Prüfen</button>`}
     else if(t.t==='ordnen'){R.tiles=shuffle(t.w.map((w,i)=>({w,i})));R.line=[];h=`<div class="card pop"><div class="kind">${esc(kind)} · Satz bauen</div>${t.bild?`<div class="emo sm">${t.bild}</div>`:''}<div class="hint" style="text-align:center">Tippe die Wörter in der richtigen Reihenfolge an.</div><div class="tiles line" id="line"></div><div class="tiles" id="pool"></div><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check" disabled>Prüfen</button>`}
@@ -565,7 +570,7 @@ function grade(ok,st,extra){
   if(st.k==='mc'&&!ok&&W[st.w])recWord(st.w,false,false);
   logEv(st.id?'gans':'ans',{k:st.id||st.w,ty:st.id?TASK[st.id].t:st.k,ok,ms:Math.min(Date.now()-R.ts,600000)});
   // falsch → später in derselben Runde nochmal (nicht im Check/Probe)
-  if(!ok&&!st.probe&&!(st.check&&!first)){const again=Object.assign({},st,{first:false,k:st.k==='mc'?'type':st.k});
+  if(!ok&&!st.probe&&!st.warm&&!(st.check&&!first)){const again=Object.assign({},st,{first:false,k:st.k==='mc'?'type':st.k});
     R.steps.splice(Math.min(R.steps.length,R.i+3),0,again)}
   save()}
 function check(){if(R.ans)return;const st=R.steps[R.i];
@@ -619,12 +624,12 @@ function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.p
 
 /* ---------- Ende der Runde ---------- */
 function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100,good=pct>=75;
-  const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&pct>=DONE_MIN);
+  const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&(pct>=DONE_MIN||R.it.t==='morgen')); // Aufwärmen: erledigt, wenn durchgemacht
   if(R.key){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   if(nowDone)S.done[R.key]=Date.now();save();
   logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
-  const stars=R.right;const say=pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
+  const stars=R.right;const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
   $('#pi').innerHTML=`<div class="result pop">${figurSVG(good)}<h2>${esc(say)}</h2>
    <p class="muted" style="font-weight:800">${R.graded?`${R.right} von ${R.graded} beim ersten Mal richtig`:'Geschafft!'} · ⭐ +${stars}</p>
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}

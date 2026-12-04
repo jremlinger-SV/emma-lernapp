@@ -122,6 +122,43 @@ await step('Englisch', async () => {
   await ctx.close();
 });
 
+/* ---------- GLN-Morgen: kurzes Aufwärmen (Jens 4.12.: „zu umfangreich, Vokabel-Schleifen, keine Grammatik“) ---------- */
+console.log('Deutsch GLN-Tag (Di 8.12.)');
+await step('Deutsch GLN-Tag', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-08' });
+  check(await ev(page, `PLAN[defaultDay()].steps.join()==='warm'`), 'GLN-Tag: Tagesplan ist nur das Aufwärmen');
+  await ev(page, `startStep('warm')`);
+  const n = await ev(page, `R.tasks.length`);
+  check(n >= 6 && n <= 15, `Aufwärmen hat höchstens 15 Aufgaben (${n})`);
+  check(await ev(page, `MODS.every(m=>R.tasks.some(t=>t._mod===m.id))`), 'jedes Thema vom Lernzettel kommt dran');
+  check(await ev(page, `MODS.every(m=>R.tasks.filter(t=>t._merk===m.id).length===1)`), 'vor jedem Thema genau einmal der Merkkasten');
+  check(await ev(page, `R.tasks.some(t=>t.t==='hd')`), 'ein Diktatsatz ist dabei');
+  check(await ev(page, `new Set(R.tasks.map(t=>JSON.stringify(t))).size===R.tasks.length`), 'keine Aufgabe doppelt');
+  await ev(page, `closePlay()`);
+  check(await ev(page, `!isDone('warm')`), 'Aufwärmen öffnen und schließen hakt nicht ab');
+  await ev(page, `(()=>{startStep('warm');R.res=R.tasks.map(()=>0);R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `R.tasks.length===${n}`), 'auch bei lauter Fehlern keine Wiederholungsschleife');
+  check(await ev(page, `isDone('warm')&&document.querySelector('#pi').textContent.includes('Du bist bereit')`), 'einmal durchgemacht: abgehakt, „Du bist bereit!“');
+  await ctx.close();
+});
+console.log('Englisch GLN-Tag (Fr 18.12.)');
+await step('Englisch GLN-Tag', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-18' });
+  const it = await ev(page, `JSON.stringify(itemsFor(dayKey()).find(x=>x.t==='morgen'))`);
+  check(!!it, 'GLN-Tag: Aufwärmen steht im Plan');
+  await ev(page, `startItem(${it})`);
+  const n = await ev(page, `R.steps.length`);
+  check(n <= 15, `Aufwärmen hat höchstens 15 Aufgaben (${n})`);
+  check(await ev(page, `R.steps.filter(s=>s.k==='type').length<=9`), 'höchstens 8 Wörter + 1 Zahl');
+  check(await ev(page, `['pos','tia','imp','gen','hg'].every(k=>R.steps.some(s=>s.k==='task'&&TASK[s.id].block===k&&s.merk))`), 'jedes Grammatikthema mit Merkhilfe dabei');
+  check(await ev(page, `R.steps.some(s=>s.k==='task'&&TASK[s.id].t==='hoeren')`), 'ein Hörsatz ist dabei');
+  check(await ev(page, `(()=>{const k=R.steps.map(s=>s.w||s.id);return new Set(k).size===k.length})()`), 'kein Wort und keine Aufgabe doppelt');
+  check(await ev(page, `(()=>{for(R.i=0;R.i<R.steps.length;R.i++)grade(false,R.steps[R.i]);return R.steps.length})()`) === n, 'auch bei lauter Fehlern keine Wiederholungsschleife');
+  await ev(page, `(()=>{R.graded=${n};R.right=0;finish()})()`);
+  check(await ev(page, `isDone(${it})&&document.querySelector('#pi').textContent.includes('Du bist bereit')`), 'einmal durchgemacht: abgehakt, „Du bist bereit!“');
+  await ctx.close();
+});
+
 /* ---------- Mathe ---------- */
 console.log('Mathe (Sa 5.12.)');
 await step('Mathe', async () => {

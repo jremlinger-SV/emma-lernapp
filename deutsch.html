@@ -565,12 +565,16 @@ const PLAN=[
  {tag:'2026-12-04',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sg.verk','sg.komma','h1']},
  {tag:'2026-12-05',titel:'Satzbauplan, Relativsätze und das/dass',steps:['sg.plan','rs.luecke','rs.verb','dd.luecke','h3']},
  {tag:'2026-12-06',titel:'das/dass und wörtliche Rede',steps:['dd.verk','wr.umf','wr.zeichen','h4']},
- {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['wr.begl','t61','t89','h5']}
+ {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['wr.begl','t61','t89','h5']},
+ // GLN-Tag (Jens 4.12.): nur kurz aufwärmen, max. 15 Aufgaben, alle Themen, keine Schleifen, nichts von vorher nachholen
+ {tag:'2026-12-08',titel:'GLN-Tag: kurz aufwärmen',hint:'Etwa 10 Minuten: zu jedem Thema kurz der Merkkasten und eine Aufgabe. Viel Erfolg!',steps:['warm'],gln:1}
 ];
+const WARM_MAX=15;
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=k=>{const [y,m,d]=k.split('-').map(Number);const t=new Date(y,m-1,d);return WD[t.getDay()]+' '+d+'.'+m+'.'};
 function stepInfo(id){
   if(id==='mix')return {t:'Gemischte Wiederholung',m:'Was noch wackelt, kommt dran',ic:'🔁'};
+  if(id==='warm')return {t:'Aufwärmen vor dem GLN',m:'Etwa 10 Minuten · alle 5 Themen · 1 Diktatsatz',ic:'☀️'};
   if(EXTRA[id])return EXTRA[id];
   const [m,s]=id.split('.');const x=ST[m][s];return {t:MOD[m].titel+': '+x.t,m:x.m,ic:x.ic};
 }
@@ -651,7 +655,7 @@ function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHT
 // Kurzfassung für die Übersicht „Heute zu tun“ auf der Startseite (index.html)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab Do 3.12. geht es los':''};
-  if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=prev.concat(D.steps);
+  if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
     Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
@@ -661,14 +665,14 @@ function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
   const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!isDone(id)):[];
-  const all=D.steps.concat(open),n=all.filter(isDone).length;
+  const all=D.gln?D.steps.slice():D.steps.concat(open),n=all.filter(isDone).length;
   return `
   <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
   <div class="hello"><div><div class="eyebrow">Deutsch · Klasse 6</div><h1>Kommas &amp; Satzzeichen</h1></div>
     <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
   ${dl>=0?`<div class="glnban"><div><b>${dl===0?'Heute ist GLN!':'GLN am Dienstag, 8.12.'}</b><span>Kommas, Satzreihe, Satzgefüge, Relativsätze, das/dass, wörtliche Rede</span></div>${dl>0?`<div class="cd num">${dl}<small>${dl===1?'Tag':'Tage'}</small></div>`:''}</div>`:''}
   <div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
-    <p>${n>=all.length?'Super! Du kannst noch ein Diktat üben oder einfach Pause machen.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Jeder dauert ungefähr 5 Minuten.`}</p>
+    <p>${n>=all.length?'Super! Du kannst noch ein Diktat üben oder einfach Pause machen.':`${D.gln?'Nur kurz aufwärmen, etwa 10 Minuten.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Jeder dauert ungefähr 5 Minuten.`}`}</p>
     ${n<all.length?`<button class="btn sun" data-act="step" data-id="${all.find(id=>!isDone(id))}">Weiter machen</button>`:''}</div></div>
   <section class="plan">
     <div class="dnav"><button class="arr" data-act="day" data-d="-1" ${ui.day<=0?'disabled':''} aria-label="Tag vorher">‹</button>
@@ -676,8 +680,9 @@ function viewHome(){
       <button class="arr" data-act="day" data-d="1" ${ui.day>=PLAN.length-1?'disabled':''} aria-label="Tag danach">›</button></div>
     <div class="dtheme">${esc(D.titel)}</div>
     ${D.hint?`<p class="muted small" style="text-align:center">${esc(D.hint)}</p>`:''}
-    ${open.length?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
+    ${open.length&&!D.gln?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
     <div class="steps2">${D.steps.map(id=>stepBtn(id)).join('')}</div>
+    ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
   <h2 style="font-size:22px">Die Themen</h2>
   <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
@@ -755,6 +760,7 @@ function prepTask(t,key){const c=clone(t);c.key=key;
   return c}
 function startStep(id){
   if(id==='mix'){startMix();return}
+  if(id==='warm'){startWarm();return}
   if(EXTRA[id]){const x=EXTRA[id];R={id,title:x.t,mode:x.test?'test':'station',key:null,tasks:x.items.map(t=>prepTask(t,null)),i:0,res:[],intro:null};openPlay();return}
   const [m,s]=id.split('.');const x=ST[m][s];const k=m+'.'+s;
   let items=shuffle(x.items.slice());if(s==='plan')items=items.slice(0,6);
@@ -767,6 +773,15 @@ function startMix(){
   let i=0;while(tasks.length<8&&i<60){const c=top[i%top.length];i++;const pool=ST[c.m][c.s].items;const t=pick(pool);if(!tasks.some(o=>o.src===t.src&&(o.x||o.q+o.o[0])===(t.x||t.q+t.o[0])))tasks.push(prepTask(t,c.k))}
   R={id:'mix',title:'Gemischte Wiederholung',mode:'station',key:null,tasks:shuffle(tasks),i:0,res:[],intro:null};openPlay();
 }
+// Aufwärmen am GLN-Morgen: 1 kurzer Diktatsatz, dann je Thema Merkkasten + 1 Aufgabe (schwache Themen 2). Feste Länge, keine Wiederholung.
+function startWarm(){
+  const hd=['h0','h1','h2','h3','h4'].flatMap(h=>EXTRA[h]?EXTRA[h].items:[]).sort((a,b)=>a.x.length-b.x.length).slice(0,4);
+  const tasks=[prepTask(pick(hd),null)];
+  MODS.map(m=>({m,p:modPct(m.id)})).sort((a,b)=>a.p-b.p).forEach(({m,p},i)=>{
+    const n=p<70&&i<3?2:1, ks=m.st.slice().sort((a,b)=>pctOf(m.id+'.'+a)-pctOf(m.id+'.'+b));
+    for(let j=0;j<n;j++){const s=ks[j%ks.length],pool=ST[m.id][s].items.filter(t=>!t.long);const t=prepTask(pick(pool.length?pool:ST[m.id][s].items),m.id+'.'+s);t._mod=m.id;if(j===0)t._merk=m.id;tasks.push(t)}});
+  const ord=[tasks[0]].concat(MODS.flatMap(m=>tasks.filter(t=>t._mod===m.id))).slice(0,WARM_MAX);
+  R={id:'warm',title:'Aufwärmen vor dem GLN',mode:'station',key:null,tasks:ord,i:0,res:[],intro:null};openPlay()}
 function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
 function closePlay(){if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
@@ -792,7 +807,7 @@ function showTask(){
     <div id="inp">${zsHTML(t)}</div>
     ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
     <button class="btn wide" data-act="check">Prüfen</button>`}
-  $('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
+  $('#pi').innerHTML=`${topHTML()}${t._merk?`<div class="card pop" style="margin-bottom:10px"><div class="kind">Kurz lesen · ${esc(MOD[t._merk].titel)}</div>${merkHTML(MOD[t._merk])}</div>`:''}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
   if(t.t==='hd'){hdSay(t,.85)}
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
@@ -841,13 +856,17 @@ function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
   LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
-  const wasDone=!!S.done[R.id],nowDone=!wasDone&&pct>=DONE_MIN;
+  const wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'); // Aufwärmen: erledigt, wenn durchgemacht
   if(nowDone)S.done[R.id]=dayKey();
   if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
   const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
   const nextStep=(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
   const okNow=wasDone||nowDone;
+  if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
+    $('#pi').innerHTML=`<div class="result pop">${FIG_GOOD[0][0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
+    <div class="merk" style="text-align:left;max-width:560px"><small>Das nimmst du mit in den GLN</small><ul>${mm.map(x=>`<li><b>${esc(MOD[x].titel)}:</b> ${esc(MOD[x].merk[0])}</li>`).join('')}</ul></div>
+    <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><button class="btn" data-act="close">Fertig</button></div>`;return}
   $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
     <p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
     <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
