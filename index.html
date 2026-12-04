@@ -928,7 +928,7 @@ const kurzTitel=t=>String(t||'').replace(/\s*\(.*\)$/,'').replace(/^Der |^Die |^
 function heuteFr(){
   if(!GLN||!GLN.plan||!ORDER.length) return null;
   const D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0], dl=daysLeft();
-  if(dl!=null&&dl<0) return null; // GLN vorbei: kein Tagesplan mehr, nichts als offen zeigen
+  if(dl!=null&&(dl<0||(dl===0&&new Date().getHours()>=12))) return null; // GLN vorbei (am GLN-Tag ab 12 Uhr): kein Tagesplan mehr, nichts als offen zeigen
   const offen=[];let n=0,done=0;
   if(Array.isArray(D.vokabeln)) glnVokOffenVorher(D).concat(D.vokabeln).forEach(l=>{if(!LESSONS[l])return;n++;if(lessonStats(l).done)done++;else offen.push('Vokabeln '+kurzTitel(LESSONS[l].lesson.titel))});
   else{n++;const v=glnVocabStats();if(v.n>0&&v.lern+v.neu===0)done++;else offen.push('unsichere Vokabeln')}
