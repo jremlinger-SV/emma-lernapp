@@ -167,6 +167,9 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 
 /* Sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,14,35,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.gfw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.gfb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:16px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;min-height:44px}
+.gfb .e{font-size:34px;line-height:1}.gfb.on{border-color:var(--brand,#2f5bea);box-shadow:0 0 0 3px var(--brand,#2f5bea) inset}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet .top{padding:16px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
 .seitesheet{max-height:94%}.seitebox{overflow:auto;-webkit-overflow-scrolling:touch}.seitebox img{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:zoom-in}.seitebox.big img{width:220%;max-width:none;cursor:zoom-out}
@@ -637,6 +640,7 @@ function mergeStates(a,b){
   Object.entries(o.met||{}).forEach(([k,v])=>{if(v)m.met[k]=true});
   ['stickers','gold','postcards'].forEach(f=>Object.entries(o[f]||{}).forEach(([k,t])=>{if(!m[f][k]||(t&&t<m[f][k]))m[f][k]=t}));
   m.xp=Math.max(m.xp||0,o.xp||0); m.stars=Math.max(m.stars||0,o.stars||0);
+  Object.entries(o.glnRueck||{}).forEach(([k,v])=>{m.glnRueck=m.glnRueck||{};const x=m.glnRueck[k];if(!x||(v&&v.at||0)>(x.at||0))m.glnRueck[k]=v});
   m.gln=m.gln||{blocks:{},tasks:{},date:null}; m.gln.tasks=m.gln.tasks||{}; m.gln.blocks=m.gln.blocks||{};
   const og=o.gln||{};
   Object.entries(og.tasks||{}).forEach(([k,v])=>{m.gln.tasks[k]=Math.max(m.gln.tasks[k]||0,v||0)});
@@ -715,7 +719,7 @@ async function logFlush(){
 }
 const msSince=t=>t?Math.min(Date.now()-t,600000):null;
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();loadSubRemote()}else{if(logSess&&Date.now()-logLast<LOG_IDLE)logEv('pause',R?{m:R.mode||'vok',done:R.done,n:R.total}:null);if(cloud.dirty)syncNow();else logFlush()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();loadSubRemote();setTimeout(glnFrageZeigen,2500)}else{if(logSess&&Date.now()-logLast<LOG_IDLE)logEv('pause',R?{m:R.mode||'vok',done:R.done,n:R.total}:null);if(cloud.dirty)syncNow();else logFlush()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&(!play||play.hidden))syncNow()},60000);
 
 /* ---------- Helfer ---------- */
@@ -1007,6 +1011,29 @@ function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsc
 function englischHeute(){let t='';try{const g=Math.round((new Date(2026,11,18)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
   const m=JSON.parse(localStorage.getItem('emma-englisch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 function matheHeute(){try{const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;return n?' · heute '+n+' Aufgaben':''}catch(e){return ''}}
+/* ---------- „Wie war der GLN?“ (Jens 4.12.): nach jedem GLN-Termin beim nächsten Öffnen fragen, Antwort im Französisch-Stand (synchron), für Eltern sichtbar ---------- */
+const GLN_TERMINE=[{id:'fr',name:'Französisch',datum:'2026-12-04'},{id:'deutsch',name:'Deutsch',datum:'2026-12-08'},{id:'mathe',name:'Mathe',datum:'2026-12-11'},{id:'en',name:'Englisch',datum:'2026-12-18'}];
+const GLN_WERTE=[['😄','Super'],['🙂','Gut'],['😐','Geht so'],['😟','Schwer'],['😫','Sehr schwer']];
+function glnFrageFaellig(){if(TEST)return null;const t=dayKey(),h=new Date().getHours(),R0=S.glnRueck||{};
+  return GLN_TERMINE.find(g=>!R0[g.id]&&!ui.glnSpaeter&&(t>g.datum||(t===g.datum&&h>=12))&&(new Date(t+'T00:00:00')-new Date(g.datum+'T00:00:00'))/DAY<=14)||null}
+function glnFrageZeigen(){const g=glnFrageFaellig();if(!g||!play.hidden||$('#sheetHost').innerHTML)return;ui.glnWert=null;
+  const heute=g.datum===dayKey();
+  $('#sheetHost').innerHTML=`<div class="scrim"><div class="sheet glnfrage" role="dialog" aria-modal="true" aria-label="Wie war der GLN?">
+    <div class="list" style="padding-top:20px;display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0">Wie war ${heute?'heute ':''}der ${esc(g.name)}-GLN?</h2>
+      <div class="gfw">${GLN_WERTE.map((w,i)=>`<button class="gfb" data-act="gfwert" data-i="${i+1}"><span class="e">${w[0]}</span><span>${w[1]}</span></button>`).join('')}</div>
+      <label class="small muted" for="gftext">Was war leicht, was war schwer? (freiwillig)</label>
+      <textarea id="gftext" rows="3" placeholder="z. B. Vokabeln gingen gut, Teilungsartikel war schwer" style="width:100%;font:inherit;border-radius:14px;border:2px solid var(--line);padding:10px;background:var(--surface);color:var(--ink)"></textarea>
+      <button class="btn wide" data-act="gfsave" data-id="${g.id}" disabled>Speichern</button>
+      <button class="btn ghost wide" data-act="gflater">Später</button>
+    </div></div></div>`}
+function glnFrageSpeichern(id){if(!ui.glnWert)return;const txt=(($('#gftext')||{}).value||'').trim().slice(0,500);
+  S.glnRueck=S.glnRueck||{};S.glnRueck[id]={wert:ui.glnWert,text:txt,at:Date.now()};save();
+  logEv('gln_rueck',{f:id,w:ui.glnWert,t:txt||null});closeSheet();toast('Danke, '+S.settings.name+'! Gespeichert.');setTimeout(glnFrageZeigen,600)}
+function glnRueckHTML(){const R0=S.glnRueck||{};return `<section class="panel"><h3>So fand Emma die GLNs</h3>${GLN_TERMINE.map(g=>{const r=R0[g.id],w=r&&GLN_WERTE[r.wert-1];
+  return `<p class="small" style="margin:0"><b>${esc(g.name)}</b> (${new Date(g.datum+'T00:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})}): ${r?`${w[0]} ${esc(w[1])}${r.text?' · „'+esc(r.text)+'“':''} <span class="muted">(${new Date(r.at).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})})</span>`:'<span class="muted">noch keine Antwort</span>'}</p>`}).join('')}
+  <span class="muted small">Emma wird beim ersten Öffnen nach jedem GLN gefragt (am GLN-Tag ab 12 Uhr).</span></section>`}
+
 // Vokabel-Lektionen aus früheren Plantagen, die noch nicht sitzen, wandern in den heutigen Tag (Jens 3.12.: Emma muss vor dem GLN alles gesehen haben)
 function glnVokOffenVorher(D){if(!GLN||!D||D.datum!==dayKey())return [];const i=GLN.plan.indexOf(D);
   return [...new Set(GLN.plan.slice(0,i).flatMap(p=>Array.isArray(p.vokabeln)?p.vokabeln:[]))].filter(l=>LESSONS[l]&&!lessonStats(l).done&&!(Array.isArray(D.vokabeln)&&D.vokabeln.includes(l)))}
@@ -1165,6 +1192,7 @@ function viewMore(){
     <button class="btn ghost" data-act="copylink">Link für neues Gerät kopieren</button>
     <button class="btn ghost" data-act="syncnow">Jetzt abgleichen</button>`:''}
   </section>
+  ${glnRueckHTML()}
   ${nutzungHTML()}
   <section class="panel">
     <h3>Sicherungscode</h3>
@@ -2046,6 +2074,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.toggle){const k=t.dataset.toggle;S.settings[k]=!S.settings[k];if(k==='log')logAusMerken();save();render();fillExport();return}
   const a=t.dataset.act;
   if(a==='closesheet'){if(e.target===t||t.classList.contains('x'))closeSheet();return}
+  if(a==='gfwert'){ui.glnWert=+t.dataset.i;document.querySelectorAll('.gfb').forEach(b=>b.classList.toggle('on',b===t));const b=document.querySelector('[data-act="gfsave"]');if(b)b.disabled=false;return}
+  if(a==='gfsave') return glnFrageSpeichern(t.dataset.id);
+  if(a==='gflater'){ui.glnSpaeter=true;closeSheet();return}
   if(a==='open') return openSheet(t.dataset.lid);
   if(a==='lesson') return startRound([t.dataset.lid],LESSONS[t.dataset.lid].lesson.titel);
   if(a==='testmode'){if(ui.confirmTest)startTest();else{ui.confirmTest=true;render()}return}
@@ -2190,7 +2221,7 @@ async function start(){
   if(!ok){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Hoppla</h1></div><p class="muted">'+(cloud.status==='code'?'Der Familiencode stimmt nicht mehr.':'Die Vokabeln konnten nicht geladen werden. Beim ersten Start braucht die App Internet.')+'</p>'+(cloud.status==='code'?'<button class="btn" data-act="unpair">Code neu eingeben</button>':'')+'</div>';return}
   if(new URLSearchParams(location.search).get('test')==='1'){history.replaceState(null,'','index.html');startTest();return} // Rückweg aus einem Fach im Testmodus
   render(); if(ui.tab==='more') fillExport();
-  logEv('open',{v:ui.tab}); syncNow(); loadSubRemote();
+  logEv('open',{v:ui.tab}); syncNow(); loadSubRemote(); setTimeout(glnFrageZeigen,2500);
 }
 async function boot(){
   const q=new URLSearchParams(location.search).get('k');

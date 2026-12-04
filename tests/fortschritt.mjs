@@ -154,6 +154,24 @@ await step('Startseite nach dem GLN', async () => {
   }
 });
 
+await step('GLN-Abfrage', async () => {
+  // Am GLN-Tag ab 12 Uhr fragt die App einmal; die Antwort landet im Französisch-Stand und beim nächsten Öffnen wird nicht erneut gefragt
+  const { page, ctx } = await open('index.html', { day: '2026-12-04' });
+  await page.waitForTimeout(2800);
+  check(await ev(page, `!!document.querySelector('.glnfrage')`), 'nach dem Französisch-GLN erscheint „Wie war der GLN?“');
+  check(await ev(page, `document.querySelector('[data-act="gfsave"]').disabled`), 'Speichern geht erst, wenn ein Gesicht gewählt ist');
+  await page.click('[data-act="gfwert"][data-i="2"]'); await page.fill('#gftext', 'Teilungsartikel schwer');
+  await page.click('[data-act="gfsave"]'); await page.waitForTimeout(300);
+  check(await ev(page, `S.glnRueck.fr.wert===2&&S.glnRueck.fr.text==='Teilungsartikel schwer'`), 'Antwort gespeichert');
+  check(await ev(page, `!document.querySelector('.glnfrage')`), 'kein Deutsch-GLN vor dem 8.12. abgefragt');
+  check(await ev(page, `(()=>{ui.tab='more';ui.parents=true;render();return document.body.textContent.includes('Teilungsartikel schwer')})()`), 'Antwort steht im Elternbereich');
+  await page.reload(); await page.waitForTimeout(2800);
+  check(await ev(page, `!document.querySelector('.glnfrage')`), 'beim nächsten Öffnen nicht noch einmal gefragt');
+  await ctx.close();
+  const t2 = await open('index.html', { day: '2026-12-03' }); await t2.page.waitForTimeout(2800);
+  check(await ev(t2.page, `!document.querySelector('.glnfrage')`), 'vor dem GLN wird nicht gefragt'); await t2.ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);
