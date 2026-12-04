@@ -122,6 +122,32 @@ await step('Englisch', async () => {
   await ctx.close();
 });
 
+/* ---------- Mathe ---------- */
+console.log('Mathe (Sa 5.12.)');
+await step('Mathe', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-05' });
+  const id = 'mu.rechnen';
+  await ev(page, `startStep('${id}')`); await page.click('#play [data-act="close"]');
+  check(await ev(page, `!isDone('${id}')`), 'Runde öffnen und schließen hakt nicht ab');
+  check(await ev(page, `JSON.parse(localStorage.getItem('lernapp-heute-mathe')).done===0`), 'Startseiten-Übersicht: 0 erledigt');
+  await ev(page, `(()=>{startStep('${id}');R.tasks.forEach((t,i)=>R.res[i]=0);R.first=R.tasks.map(()=>0);R.pending=R.tasks.length;R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `!isDone('${id}')`), 'zu Ende, Fehler nicht nachgearbeitet: NICHT abgehakt');
+  check(await ev(page, `document.querySelector('#pi').textContent.includes('Noch nicht abgehakt')`), 'Ergebnis sagt ehrlich „Noch nicht abgehakt“');
+  await ev(page, `closePlay()`);
+  await ev(page, `(()=>{startStep('${id}');R.tasks.forEach((t,i)=>R.res[i]=1);R.first=R.tasks.map(()=>1);R.pending=0;R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `isDone('${id}')`), 'zu Ende, alles sitzt: abgehakt');
+  check(await ev(page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-mathe'));return h.steps.length===h.n&&h.done===1})()`), 'Startseiten-Übersicht zählt genau diesen einen Schritt');
+  await ctx.close();
+});
+await step('Mathe Startseite', async () => {
+  const heute = { datum: '2026-12-05', titel: 'x', n: 2, done: 0, offen: ['A', 'B'], steps: [{ k: 'mu.text', t: 'A' }, { k: 'mu.rechnen', t: 'B' }], gln: '2026-12-11', glnTxt: 'Fr 11.12.' };
+  const { page, ctx } = await open('index.html', { day: '2026-12-05', local: { 'lernapp-heute-mathe': heute }, remote: { mathe: { done: { 'mu.text': '2026-12-05' }, resetAt: 0 } } });
+  await page.waitForTimeout(400);
+  const r = await ev(page, `heuteSub(FAECHER.find(f=>f.id==='mathe'))`);
+  check(r.done === 1 && r.n === 2, `Mathe: auf anderem Gerät erledigter Schritt zählt (${r.done} von ${r.n})`);
+  await ctx.close();
+});
+
 /* ---------- Startseite „Heute zu tun“ ---------- */
 console.log('Startseite „Heute zu tun“');
 await step('Startseite 1', async () => {
