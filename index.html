@@ -557,7 +557,8 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .hww.mark{box-shadow:0 0 0 3px var(--brand) inset}
 .hwtag{background:var(--brand);color:var(--brand-ink);border-radius:8px;padding:2px 8px;font-size:12px}
 .hwlh{margin-top:10px}
-.fach .hwi{position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:800;border-radius:12px;padding:4px 10px;background:var(--soft);color:var(--ink)}
+.fach .hwi.unter{top:48px}
+.fach .hwi{position:absolute;right:14px;top:14px;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:800;border-radius:12px;padding:4px 10px;background:var(--soft);color:var(--ink)}
 .fach .hwi svg{width:16px;height:16px}
 .fach .hwi.a-rot{background:var(--a-rot);color:var(--a-ink)} .fach .hwi.a-orange{background:var(--a-orange);color:var(--a-ink)} .fach .hwi.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
 @media (min-width:740px){.v-home>.hwpanel{grid-column:1/-1}}
@@ -838,15 +839,15 @@ function chooseType(it,pool){
 }
 const answerOf = it => it.dir==='fd' ? it.card.d : it.card.f;
 const promptOf = it => it.dir==='fd' ? it.card.f : it.card.d;
-function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false}={}){
+function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false,newWant=0}={}){
   const now=Date.now(); let all=[]; lids.forEach(l=>all.push(...itemsOf(l)));
   if(only) all=all.filter(it=>only.has(it.lid+'#'+it.cid)); // Lernset: nur die gewählten Wörter
   const due=all.filter(it=>{const s=st(it.key);return s.b>=1&&s.due<=now})
     .sort((a,b)=>st(a.key).b-st(b.key).b||st(a.key).due-st(b.key).due);
-  let picked=due.slice(0,size), extra=false;
+  let picked=due.slice(0,size-Math.min(6,newWant)), extra=false; // Hausaufgabe mit Datum: Platz für die neuen Wörter des Tages lassen
   if(picked.length<size){
     const fresh=all.filter(isNewOk);
-    const cap=noNew?0:due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
+    const cap=noNew?0:newWant?Math.min(6,newWant):due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
     picked=picked.concat(fresh.slice(0,Math.min(cap,size-picked.length)));
   }
   if(!picked.length){
@@ -1057,7 +1058,7 @@ function viewFaecher(){
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span class="fn">${esc(f.name)}</span>
       <span class="fs">${(h=>h&&glnMode()?(h.done>=h.n?'Tagesplan geschafft':'Tagesplan: '+h.done+' von '+h.n+' Schritten'):n>=goal?'Tagesziel geschafft':'Heute '+n+' von '+goal+' Aufgaben')(heuteFr())}</span>
-      ${hwIcon()}
+      ${hwIcon(dl!=null&&dl>=0)}
       ${dl!=null&&dl>=0?`<span class="fb2">${dl===0?'GLN heute!':dl===1?'GLN morgen':'GLN in '+dl+' Tagen'}</span>`:''}
     </button>`:f.link?`
     <a class="fach link" href="${f.link}${TEST?'?test=1':''}">
@@ -1409,7 +1410,8 @@ const setOnly=x=>new Set(setWords(x).map(w=>w.lid+'#'+w.cid));
 function wDirs(w){return isInfo(w.c)&&S.settings.dir==='mix'?['fd']:dirsNow()}
 const wSeen=w=>wDirs(w).some(d=>st(w.lid+'#'+w.cid+':'+d).b>0);
 const wLevel=w=>Math.min(...wDirs(w).map(d=>st(w.lid+'#'+w.cid+':'+d).b));
-const wDue=(w,now)=>wDirs(w).some(d=>{const s=st(w.lid+'#'+w.cid+':'+d);return s.b>=1&&s.due<=now});
+// fällig = dran und heute noch nicht beantwortet (Box 1 ist sofort wieder fällig; was heute schon geübt wurde, zählt für heute als erledigt)
+const wDue=(w,now)=>wDirs(w).some(d=>{const s=st(w.lid+'#'+w.cid+':'+d);return s.b>=1&&s.due<=now&&dayKey(s.last||0)!==dayKey(now)});
 function setStats(x,now=Date.now()){
   const W=setWords(x); let neu=0,lern=0,sitzt=0,sicher=0,due=0,sum=0;
   W.forEach(w=>{const lv=wLevel(w);sum+=Math.min(lv,4)/4;if(!wSeen(w))neu++;else if(lv<2)lern++;else{sitzt++;if(lv>=3)sicher++}if(wDue(w,now))due++});
@@ -1442,11 +1444,11 @@ function hwStatus(){ // fürs Icon auf der Startseite
   const offen=P.filter(o=>!o.h.fertig), woerter=offen.reduce((a,o)=>a+Math.max(0,o.h.quota-o.h.geschafft)+o.h.s.due,0);
   return {n:L.length,plan:P.length,offen:offen.length,woerter,angefangen:offen.some(o=>o.h.angefangen)};
 }
-function hwIcon(){
-  const h=hwStatus(); if(!h) return '';
-  if(!h.plan) return `<span class="hwi" title="Vokabel-Hausaufgaben ohne Datum">📒</span>`;
+function hwIcon(unter){
+  const h=hwStatus(); if(!h) return ''; const u=unter?' unter':'';
+  if(!h.plan) return `<span class="hwi${u}" title="Vokabel-Hausaufgaben ohne Datum">📒</span>`;
   const ok=!h.offen, cls=ok?'a-gruen':h.angefangen?'a-orange':'a-rot';
-  return `<span class="hwi ${cls}" title="Vokabel-Hausaufgabe: ${ok?'für heute geschafft':h.woerter+' Wörter offen'}">📒 ${ok?ICON.check:h.woerter}</span>`;
+  return `<span class="hwi ${cls}${u}" title="Vokabel-Hausaufgabe: ${ok?'für heute geschafft':h.woerter+' Wörter offen'}">📒 ${ok?ICON.check:h.woerter}</span>`;
 }
 function wdhDue(){const now=Date.now(),seen=new Set();let n=0;sets().forEach(x=>setWords(x).forEach(w=>{const k=w.lid+'#'+w.cid;if(seen.has(k))return;seen.add(k);if(wDue(w,now))n++}));return n}
 function hwPanel(){
@@ -1467,10 +1469,12 @@ function hwPanel(){
 }
 /* --- Neue Hausaufgabe / bearbeiten --- */
 const lidsMitWoertern=()=>ORDER.filter(l=>LESSONS[l].lesson.karten.length);
-function lidKurz(lid){const L=LESSONS[lid],l=L.lesson,m=/-v(\d)$/.exec(l.id);return (m?'Volet '+m[1]:l.typ==='Thema'?'Thema':l.typ==='Start'?'Start':'Module')+' · '+l.titel}
-function lidLang(lid){const u=LESSONS[lid].unit;return u.titel+' '+lidKurz(lid).replace(/ · .*/,'')}
-function hwVorschlag(f){const a=lidLang(f.von.lid),b=lidLang(f.bis.lid);if(a===b)return a;const ua=LESSONS[f.von.lid].unit,ub=LESSONS[f.bis.lid].unit;
-  return ua===ub?ua.titel+' '+lidKurz(f.von.lid).replace(/ · .*/,'')+' bis '+lidKurz(f.bis.lid).replace(/ · .*/,''):a+' bis '+b}
+function lidName(lid){const L=LESSONS[lid],l=L.lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);
+  return m?'Module '+m[1]:L.unit.titel+' '+(v?'Volet '+v[1]:l.typ==='Thema'?'Thema':l.typ==='Start'?'Start':l.typ)}
+function lidKurz(lid){const l=LESSONS[lid].lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);return (m?'Module '+m[1]:v?'Volet '+v[1]:l.typ)+' · '+l.titel}
+function lidLang(lid){return lidName(lid)+(/-m\d/.test(lid)?' · '+LESSONS[lid].lesson.titel:'')}
+function hwVorschlag(f){const a=lidName(f.von.lid),b=lidName(f.bis.lid);if(a===b)return a;const ua=LESSONS[f.von.lid].unit,ub=LESSONS[f.bis.lid].unit;
+  return ua===ub&&a.startsWith(ua.titel)&&b.startsWith(ua.titel)?a+' bis '+b.slice(ua.titel.length+1):a+' bis '+b}
 function hwNeu(id){
   const x=id&&setById(id);
   if(x) ui.hf={id:x.id,von:Object.assign({},x.von),bis:Object.assign({},x.bis),name:x.name,ziel:x.ziel||'',genau:x.von.cid!=null||x.bis.cid!=null};
@@ -1536,6 +1540,7 @@ function hwOpen(id){
       return head+`<div class="word"><span class="dt ${lv>=3?'s4':lv>=1?'s2':''}"></span><span class="fr">${frHTML(w.c.f,w.c.g)}</span><span class="de">${esc(w.c.d)}</span></div>`}).join('')}</div>
   </div></div>`;
 }
+function hwNewWant(id){const x=setById(id);if(!x)return 0;const h=setHeute(x);return h.plan?Math.max(0,h.quota-h.geschafft):0}
 function hwGo(id,test){const x=setById(id);if(!x)return;startRound(setLids(x),(test?'Abschlusstest: ':'')+x.name,test?'test':null,{set:x.id,only:setOnly(x)})}
 function hwWdh(){const only=new Set(),lids=new Set();sets().forEach(x=>setWords(x).forEach(w=>{only.add(w.lid+'#'+w.cid);lids.add(w.lid)}));startRound([...lids],'Alte Hausaufgaben wiederholen',null,{only,noNew:true,wdh:true})}
 function mergeLernsets(m,o){ // gleiche id: neuere Änderung gewinnt, Löschen (weg) bleibt; Tagesbeginn: gleicher Tag = größerer Wert
@@ -1555,7 +1560,7 @@ const PRAISE=['Super !','Bravo !','Génial !','Très bien !','Parfait !','Excell
 const COMFORT=['Pas grave !','Courage !','On continue !'];
 function startRound(lids,title,mode,opt={}){
   closeSheet();
-  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew});
+  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,newWant:opt.set?hwNewWant(opt.set):0});
   if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
   R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test',opt,set:opt.set||null,wdh:!!opt.wdh};
   R.start=Date.now(); logEv('runde',{m:mode==='test'?'test':'vok',ti:title,n:R.total});
@@ -1702,7 +1707,7 @@ function checkTyped(){
 }
 /* Weiter-Button sagt genau, was als Nächstes kommt (Jens: "Noch eine Runde" war unklar) */
 function nextVokLabel(lids,o={}){
-  const r=buildRound(lids,{only:o.only,noNew:o.noNew}); if(r.extra) return 'Alles nochmal üben';
+  const r=buildRound(lids,{only:o.only,noNew:o.noNew,newWant:o.set?hwNewWant(o.set):0}); if(r.extra) return 'Alles nochmal üben';
   const w=x=>x.lid+'#'+x.cid, nset=new Set(r.items.filter(x=>x.type==='intro').map(w)), neu=nset.size, wdh=new Set(r.items.filter(x=>!nset.has(w(x))).map(w)).size;
   return neu&&wdh?`Weiter: ${wdh} festigen + ${neu} neue`:neu?`Weiter: ${neu} neue Wörter`:`Weiter: ${wdh} Wörter festigen`;
 }

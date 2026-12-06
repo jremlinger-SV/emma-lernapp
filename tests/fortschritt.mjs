@@ -605,6 +605,7 @@ await step('Ampel Startseite', async () => {
   await ctx.close();
 });
 
+<<<<<<< HEAD
 /* ---------- Schilder „im Plan / Extra“ (Jens 6.12.) ---------- */
 console.log('Schilder „im Plan / Extra“');
 await step('Schilder Deutsch', async () => {
@@ -636,6 +637,65 @@ await step('Schilder Englisch', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
   const r = await ev(page, `(()=>{ui.view='home';render();return D.sets.map(s=>[s.id,!!s.extra,document.querySelector('[data-act="set"][data-id="'+s.id+'"] .ptag').textContent])})()`);
   check(r.every(([id, ex, t]) => ex ? /Extra/.test(t) : /Im Plan|geschafft/.test(t)), 'Englisch: Wortlisten im Plan markiert, Extra-Listen als Extra');
+=======
+/* ---------- Vokabel-Hausaufgaben Französisch (Jens 6.12.: eigene Lernsets mit Zieldatum, Icon in der Fachkachel) ---------- */
+console.log('Vokabel-Hausaufgaben (Französisch)');
+await step('Hausaufgaben', async () => {
+  const { page, ctx } = await open('index.html', { day: '2026-12-06' });
+  await ev(page, `(()=>{ui.glnSpaeter=true;closeSheet()})()`);
+  const karten0 = await ev(page, `JSON.stringify(S.cards)`);
+  await page.click('[data-act="fach"]'); await page.waitForTimeout(150);
+  await ev(page, `closeSheet()`);
+  await page.click('[data-act="hwneu"]'); await page.waitForTimeout(150);
+  await page.selectOption('select[data-hf="von"]', 'b1-u5-v1'); await page.waitForTimeout(80);
+  await page.selectOption('select[data-hf="bis"]', 'b1-u5-v2'); await page.waitForTimeout(80);
+  await page.fill('input[data-hf="ziel"]', '2026-12-10'); await page.dispatchEvent('input[data-hf="ziel"]', 'change'); await page.waitForTimeout(80);
+  const n = await ev(page, `LESSONS['b1-u5-v1'].lesson.karten.length+LESSONS['b1-u5-v2'].lesson.karten.length`);
+  check((await page.textContent('.hwsum')).includes(n + ' Wörter'), `Von/Bis über zwei Lektionen = ${n} Wörter`);
+  await page.click('[data-act="hwgenau"]'); await page.waitForTimeout(80);
+  await page.click('[data-hwseite="von"] .hww >> nth=2'); await page.waitForTimeout(80);
+  check((await page.textContent('.hwsum')).includes((n - 2) + ' Wörter'), 'Startwort gewählt: die zwei Wörter davor sind nicht im Set');
+  await page.click('[data-act="hwspeichern"]'); await page.waitForTimeout(150);
+  check(await ev(page, `sets().length===1&&setWords(sets()[0]).length===${n - 2}`), 'Hausaufgabe ist gespeichert');
+  check(await ev(page, `JSON.stringify(S.cards)`) === karten0, 'Speichern ändert den Lernstand nicht');
+  const h0 = await ev(page, `setHeute(sets()[0])`);
+  check(h0.plan && h0.quota === Math.ceil((n - 2) / 4) && h0.geschafft === 0 && !h0.fertig, `Mit Datum: ${h0.quota} neue Wörter pro Tag, noch nichts geschafft`);
+  check(await ev(page, `document.querySelector('.hwrow').className.includes('a-rot')`), 'nichts gemacht = Hausaufgabe rot');
+  // Runde öffnen, Kennenlernkarte antippen, abbrechen: nichts darf zählen
+  await page.click('[data-act="hwopen"]'); await page.waitForTimeout(100);
+  await page.click('[data-act="hwgo"]'); await page.waitForTimeout(200);
+  check(await ev(page, `R.items.every(it=>setOnly(sets()[0]).has(it.lid+'#'+it.cid))`), 'Runde enthält nur Wörter aus der Hausaufgabe');
+  if (await page.$('[data-act="introok"]')) { await page.click('[data-act="introok"]'); await page.waitForTimeout(100); }
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  const h1 = await ev(page, `setHeute(sets()[0])`);
+  check(h1.geschafft === 0 && !h1.fertig && h1.s.neu === n - 2, 'Öffnen, Kennenlernen und Abbrechen zählt NICHT als gesehen');
+  await ev(page, `(()=>{ui.tab='faecher';render()})()`);
+  check(await ev(page, `(()=>{const i=document.querySelector('.fach.aktiv .hwi');return !!i&&i.className.includes('a-rot')})()`), 'Startseite: Icon in der Französisch-Kachel zeigt offen (rot)');
+  // einige Wörter wirklich beantworten
+  await ev(page, `(()=>{const W=setWords(sets()[0]).slice(0,3);R={xp:0};W.forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true)));R=null})()`);
+  const h2 = await ev(page, `setHeute(sets()[0])`);
+  check(h2.geschafft === 3 && !h2.fertig && h2.angefangen, '3 Wörter beantwortet = angefangen, aber noch nicht geschafft');
+  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwi').className.includes('a-orange')})()`), 'Startseite: angefangen = Icon orange');
+  await ev(page, `(()=>{const q=setHeute(sets()[0]).quota;const W=setWords(sets()[0]).slice(0,q);R={xp:0};W.forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true)));R=null})()`);
+  check(await ev(page, `setHeute(sets()[0]).fertig`), 'Tagesportion beantwortet = für heute geschafft');
+  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwi').className.includes('a-gruen')})()`), 'Startseite: geschafft = Icon grün');
+  // nächster Tag: Ungesehenes bleibt und wird neu verteilt
+  const morgen = await ev(page, `(()=>{const x=sets()[0],t=Date.now()+DAY;return setHeute(x,t)})()`);
+  check(morgen.u0 === h0.u0 - h0.quota && morgen.quota === Math.ceil(morgen.u0 / 3) && !morgen.fertig, `nächster Tag: ${morgen.u0} ungesehene Wörter werden auf die restlichen Tage verteilt`);
+  const vortag = await ev(page, `(()=>{const x=sets()[0];return setHeute(x,new Date('2026-12-09T15:00:00+01:00').getTime())})()`);
+  check(vortag.quota === vortag.u0 && !vortag.fertig, 'Vortag: alles Ungesehene ist heute dran, nichts fällt weg');
+  // Löschen: Lernstand bleibt
+  const karten1 = await ev(page, `JSON.stringify(S.cards)`);
+  await ev(page, `(()=>{ui.tab='home';render();hwOpen(sets()[0].id)})()`);
+  await page.click('[data-act="hwdel"]'); await page.waitForTimeout(80); await page.click('[data-act="hwdel"]'); await page.waitForTimeout(80);
+  check(await ev(page, `sets().length===0&&S.lernsets.length===1&&S.lernsets[0].weg===true`), 'Löschen braucht zwei Tipps und merkt sich das Löschen für den Abgleich');
+  check(await ev(page, `JSON.stringify(S.cards)`) === karten1, 'Löschen ändert den Lernstand nicht');
+  // Abgleich zwischen Geräten
+  check(await ev(page, `(()=>{const a=mergeDefaults({lernsets:[{id:'x',name:'A',von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:1}],updatedAt:1});const b=mergeDefaults({lernsets:[{id:'x',name:'A',weg:true,von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:2},{id:'y',name:'B',von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:1}],updatedAt:2});const m=mergeStates(a,b);return m.lernsets.length===2&&m.lernsets.find(s=>s.id==='x').weg&&!!m.lernsets.find(s=>s.id==='y')})()`), 'Abgleich: Hausaufgaben beider Geräte bleiben, Löschen gewinnt');
+  // ohne Datum: kein Tagesplan, Icon neutral
+  await ev(page, `(()=>{S.lernsets.push({id:'o',name:'Ohne',ziel:null,von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},geaendert:1});ui.tab='faecher';render()})()`);
+  check(await ev(page, `!setHeute(setById('o')).plan&&!/a-(rot|orange|gruen)/.test(document.querySelector('.fach.aktiv .hwi').className)`), 'Ohne Datum: kein Tagesplan, Icon ohne Ampelfarbe');
+>>>>>>> d3f75f9 (Hausaufgaben: Tagesportion mit Platz für neue Wörter, klarere Namen, Tests)
   await ctx.close();
 });
 
