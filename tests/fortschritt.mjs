@@ -16,7 +16,7 @@ const FR = JSON.parse(fs.readFileSync(process.env.FR_DATEN || '/mnt/project-file
 const EN = JSON.parse(fs.readFileSync(process.env.EN_DATEN || '/mnt/project-files/englisch/daten/en_daten.json', 'utf8'));
 
 // kleiner Webserver für das Repo
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.m4a': 'audio/mp4', '.json': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -361,6 +361,30 @@ await step('Hördiktat', async () => {
   check(await ev(page, `zsCredit({err:1,req:2},0)===0.5&&zsCredit({err:1,req:1},0)===0&&zsCredit({err:2,req:3},0)===0&&zsCredit({err:0,req:2},0)===1`), 'Kommasatz: halbe Punkte nach Anteil (1 von 2 Kommas = ½)');
   r = await ev(page, hd('h0', `(a)=>a.toLowerCase().replace(/[,.]/g,'')`));
   check(r.done && r.txt.includes('Das üben wir nochmal.'), 'viele Fehler (alles klein, keine Satzzeichen): „Das üben wir nochmal.“, aber trotzdem abgehakt, weil fertig geschrieben');
+  // Diktat-Player (Jens 6.12.): echte Stimmen, große Pausetaste; Anhören/Pausieren zählt nie als erledigt
+  check(await ev(page, `!isDone('h1')`), 'vorher: Diktat 2 noch offen');
+  await ev(page, `startStep('h1')`); await page.waitForTimeout(1500);
+  const p = await ev(page, `(()=>{const t=R.tasks[0];const ids=(DK.idx.stimmen||[]).map(v=>v.id);
+    const alle=['h0','h1','h2','h3','h4','h5'].every(h=>EXTRA[h].items.every(x=>!!dkKey(x)));
+    const cutsOk=Object.values(DK.idx.saetze).every(s=>ids.every(v=>(s.cuts[v]||[]).length===s.abschnitte.length));
+    return {n:ids.length,alle,cutsOk,st:DK.st,pause:!!document.querySelector('#dk [data-act="dkpause"]'),stimmen:document.querySelectorAll('.dkvoice button').length}})()`);
+  check(p.n === 5 && p.stimmen === 5, `5 Stimmen zur Auswahl (${p.n})`);
+  check(p.alle, 'jeder Diktatsatz hat Aufnahmen (Text stimmt genau mit dem Satz überein)');
+  check(p.cutsOk, 'für jede Stimme passen die Abschnitte zu den Sätzen');
+  check(p.st !== 'idle' && p.pause, `Diktat startet von selbst, große Pausetaste ist da (${p.st})`);
+  const miss = [];
+  for (const v of await ev(page, `DK.idx.stimmen.map(v=>v.id)`)) for (const k of await ev(page, `Object.keys(DK.idx.saetze)`))
+    for (const f of [k, k + '-a']) if (!fs.existsSync(path.join(ROOT, 'audio/diktat', v, f + '.m4a'))) miss.push(v + '/' + f);
+  check(miss.length === 0, `alle Audiodateien vorhanden${miss.length ? ' – fehlt: ' + miss.slice(0, 5).join(', ') : ''}`);
+  await page.click('#dk [data-act="dkpause"]'); await page.waitForTimeout(200);
+  const pz = await ev(page, `({p:DK.paused,ctx:DK.ctx&&DK.ctx.state,btn:document.querySelector('#dk [data-act="dkpause"]').textContent})`);
+  check(pz.p && pz.btn.includes('Weiter'), `Pause hält an, Taste zeigt „Weiter“ (Audio: ${pz.ctx})`);
+  await page.click('#dk [data-act="dkpause"]'); await page.waitForTimeout(200);
+  check(await ev(page, `!DK.paused`), 'Weiter läuft weiter');
+  await page.click('.dkvoice button:nth-child(3)'); await page.waitForTimeout(300);
+  check(await ev(page, `localStorage.getItem('emma-diktat-stimme')===DK.idx.stimmen[1].id`), 'gewählte Stimme wird gemerkt');
+  await ev(page, `closePlay()`);
+  check(await ev(page, `!isDone('h1')&&DK.st==='idle'`), 'Diktat angehört und pausiert, nichts geschrieben: NICHT abgehakt, Ton aus');
   await ctx.close();
 });
 
