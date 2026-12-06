@@ -256,6 +256,9 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 .ptag.plan{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .ptag.ok{background:var(--a-gruen-soft);color:var(--a-gruen)}
 .ptag.ex{background:var(--soft);color:var(--muted)}
+.psec{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--f-body);font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;position:relative;top:-2px}
+.psec.plan{background:var(--blue);color:#fff} .psec.teil{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)} .psec.ex{background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .psec.plan{color:#0f1430}} :root[data-theme="dark"] .psec.plan{color:#0f1430}
 </style>
 </head>
 <body>
@@ -436,8 +439,8 @@ function ptagEn(f){if(dayKey()>D.gln)return '';const xs=ptItems(f);
   const open=xs.filter(x=>!isDone(x.it));
   if(!open.length)return '<span class="ptw"><span class="ptag ok">✓ im Plan, geschafft</span></span>';
   return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${[...new Set(open.map(x=>x.tag).sort().map(ptLbl))].join(', ')}</span></span>`}
-function ptCountEn(fs,wort){if(dayKey()>D.gln)return '';const n=fs.filter(f=>ptItems(f).length).length;
-  return n===fs.length?'Alles davon ist in deinem Plan.':n?n+' von '+fs.length+' '+wort+' sind in deinem Plan, der Rest ist Extra.':'Nichts davon ist in deinem Plan, alles ist Extra.'}
+function ptCountEn(fs){if(dayKey()>D.gln)return '';const n=fs.filter(f=>ptItems(f).length).length;
+  return n===fs.length?'<span class="psec plan">📅 Im Tagesplan</span>':n?`<span class="psec teil">📅 Teils im Tagesplan · ${n} von ${fs.length}</span>`:'<span class="psec ex">Extra, nicht im Tagesplan</span>'}
 const fSet=id=>it=>it.t==='vok'&&it.set===id, fBlock=id=>it=>it.t==='block'&&it.id===id;
 function itemsFor(k){const p=planDay(k);const own=p?p.items.slice():[];const tk=dayKey();
   if(k<tk||k>=D.gln)return own;const a=schedule().add[k]||[];return a.concat(own)}
@@ -467,8 +470,9 @@ function viewHome(){
   const days=D.plan.map(p=>{const its=p.items,dd=its.length&&its.every(isDone),past=p.tag<tk;
     const st=p.tag===D.gln?'🏁':!its.length?'·':dd?'⭐':past?'❗':p.tag===tk?'●':'';
     const d=keyDate(p.tag);return `<button class="day${p.tag===k?' sel':''}${p.tag===tk?' today':''}${!its.length&&p.tag!==D.gln?' free':''}${p.tag===D.gln?' gl':''}" data-act="day" data-k="${p.tag}"><span class="wd">${WD[d.getDay()]}</span><span class="dn">${d.getDate()}.</span><span class="ds">${st}</span></button>`}).join('');
+  let zAll=true;
   const z=D.zettel.map(zp=>{let its=zp.items||[];if(zp.blocks)its=D.plan.flatMap(p=>p.items).filter(it=>it.t==='block'&&zp.blocks.includes(it.id));
-    const n=its.filter(isDone).length,t=its.length;return `<div class="zp ${n===t?'ok':n?'part':''}"><span class="bx">${n===t?'✓':''}</span><span>${esc(zp.text)}</span><span class="n">${n}/${t}</span></div>`}).join('');
+    const n=its.filter(isDone).length,t=its.length;if(!t)zAll=false;return `<div class="zp ${n===t?'ok':n?'part':''}"><span class="bx">${n===t?'✓':''}</span><span>${esc(zp.text)}</span><span class="n">${n}/${t}</span></div>`}).join('');
   const sets=D.sets.map(s=>{const ids=s.teile.flat(),k2=ids.filter(i=>wOf(i).b>=2).length;const pc=Math.round(k2/ids.length*100);
     return `<button class="row" data-act="set" data-id="${s.id}"><span class="ic">${s.extra?'➕':'🃏'}</span><span><span class="t">${esc(s.name)}</span><span class="m" style="display:block">${esc(s.seiten)} · ${k2} von ${ids.length} sicher</span><span class="prog" style="display:block"><i style="width:${pc}%"></i></span>${ptagEn(fSet(s.id))}</span><span class="go">›</span></button>`}).join('');
   const rules=Object.values(B).filter(b=>b.regel).map(b=>`<button class="row" data-act="rule" data-id="${b.id}"><span class="ic">${b.art==='gram'?'🧩':'✍️'}</span><span><span class="t">${esc(b.name)}</span><span class="m" style="display:block;margin-bottom:0">${esc(b.kurz)}</span>${ptagEn(fBlock(b.id))}</span><span class="go">›</span></button>`).join('');
@@ -484,9 +488,9 @@ function viewHome(){
     ${k!==tk?`<button class="btn ghost sm" data-act="day" data-k="${tk}">Zurück zu heute</button>`:''}
   </section>
   <div class="days" aria-label="Lernplan">${days}</div>
-  <h2 class="sec">Lernzettel</h2><p class="erk">Alles, was im GLN drankommt. Der Haken kommt, wenn du es geübt hast</p><section class="panel zl">${z}</section>
-  <h2 class="sec">Wörter</h2><p class="erk">Alle Vokabeln für den GLN, sortiert nach Buchseiten. ${ptCountEn(D.sets.map(s=>fSet(s.id)),'Wortlisten')}</p><div class="grid2">${sets}</div>
-  <h2 class="sec">Merkhilfen</h2><p class="erk">Grammatik und Schreibtipps zum Nachlesen. ${ptCountEn(Object.values(B).filter(b=>b.regel).map(b=>fBlock(b.id)),'Merkhilfen')}</p><div class="grid2">${rules}</div>
+  <h2 class="sec">Lernzettel ${dayKey()>D.gln?'':zAll?'<span class="psec plan">📅 Im Tagesplan</span>':'<span class="psec teil">📅 Teils im Tagesplan</span>'}</h2><p class="erk">Alles, was im GLN drankommt. Der Haken kommt, wenn du es geübt hast</p><section class="panel zl">${z}</section>
+  <h2 class="sec">Wörter ${ptCountEn(D.sets.map(s=>fSet(s.id)))}</h2><p class="erk">Alle Vokabeln für den GLN, sortiert nach Buchseiten</p><div class="grid2">${sets}</div>
+  <h2 class="sec">Merkhilfen ${ptCountEn(Object.values(B).filter(b=>b.regel).map(b=>fBlock(b.id)))}</h2><p class="erk">Grammatik und Schreibtipps zum Nachlesen</p><div class="grid2">${rules}</div>
   ${hasTexte?`<button class="row" data-act="texte"><span class="ic">📒</span><span><span class="t">Meine Texte</span><span class="m" style="display:block;margin:0">Was du selbst geschrieben hast</span></span><span class="go">›</span></button>`:''}
   <p class="sync" id="syncline"></p>
   <button class="small muted" data-act="eltern" style="align-self:center">Für Eltern (zweimal tippen)</button>

@@ -307,6 +307,9 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .ptag.plan{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .ptag.ok{background:var(--a-gruen-soft);color:var(--a-gruen)}
 .ptag.ex{background:var(--soft);color:var(--muted)}
+.psec{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--f-body);font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;position:relative;top:-2px}
+.psec.plan{background:var(--blue);color:#fff} .psec.teil{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)} .psec.ex{background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .psec.plan{color:#0f1430}} :root[data-theme="dark"] .psec.plan{color:#0f1430}
 </style>
 </head>
 <body>
@@ -724,7 +727,7 @@ function ptagGroup(ids){if(ptAus())return '';const inP=ids.filter(ptDay);
   if(inP.every(isDone))return `<span class="ptw"><span class="ptag ok">✓ im Plan, geschafft${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`;
   const ts=[...new Set(inP.filter(id=>!isDone(id)).map(ptDay))].sort().map(t=>t<dayKey()?'nachholen':ptLbl(t));
   return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${[...new Set(ts)].join(', ')}${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`}
-const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'Alles davon ist in deinem Plan.':n?n+' von '+ids.length+' sind in deinem Plan, der Rest ist Extra.':'Nichts davon ist in deinem Plan, alles ist Extra.'};
+const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'<span class="psec plan">📅 Im Tagesplan</span>':n?`<span class="psec teil">📅 Teils im Tagesplan · ${n} von ${ids.length}</span>`:'<span class="psec ex">Extra, nicht im Tagesplan</span>'};
 function stepBtn(id,cls,tag){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
   return `<button class="ps${done?' done':''}${cls?' '+cls:''}${cls==='frei'?'':done?' a-gruen':r?' a-orange':' a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?(r.alt&&r.best===r.last?' · fertig geschrieben':' · bestes Ergebnis '+r.best+' %'):' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span>${tag?ptag(id):''}</span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
@@ -752,8 +755,8 @@ function viewHome(){
     ${D.extra&&!D.gln?`<div class="sub">Wenn du danach noch Lust hast · freiwillig, zählt nicht zum Plan</div><div class="steps2">${D.extra.map(id=>stepBtn(id,'frei')).join('')}</div>`:''}
     ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
-  <h2 style="font-size:22px">Die Themen</h2>
-  <p class="erk">Alle Themen des GLN einzeln üben, mit Merkkasten und Heftübungen. ${ptCount(MODS.flatMap(m=>m.st.map(s=>m.id+'.'+s)))}</p>
+  <h2 style="font-size:22px">Die Themen ${ptCount(MODS.flatMap(m=>m.st.map(s=>m.id+'.'+s)))}</h2>
+  <p class="erk">Alle Themen des GLN einzeln üben, mit Merkkasten und Heftübungen</p>
   <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
     <button class="mod" data-act="mod" data-mod="${m.id}">
       <span class="nr" style="background:${m.farbe}">${m.nr}</span>
@@ -762,8 +765,8 @@ function viewHome(){
       <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
       <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span>${ptagGroup(m.st.map(s=>m.id+'.'+s))}</span>
     </button>`}).join('')}</div>
-  <h2 style="font-size:22px">GLN-Training</h2>
-  <p class="erk">Üben wie in der echten Arbeit: Diktate, Kommas im ganzen Text, Heft-Tests. ${ptCount(['h0','h1','h2','h3','h4','h5','d1','d2','d3','d4','d5','t61','t89','mix'])}</p>
+  <h2 style="font-size:22px">GLN-Training ${ptCount(['h0','h1','h2','h3','h4','h5','d1','d2','d3','d4','d5','t61','t89','mix'])}</h2>
+  <p class="erk">Üben wie in der echten Arbeit: Diktate, Kommas im ganzen Text, Heft-Tests</p>
   <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h0','h1','h2','h3','h4','h5'].map(id=>stepBtn(id,'',1)).join('')}</div>
   <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id,'',1)).join('')}</div>
   <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id,'',1)).join('')}</div>
@@ -777,8 +780,8 @@ function viewMod(){
   <button class="back" data-act="home">‹ Kommas &amp; Satzzeichen</button>
   <div class="hello"><div><div class="eyebrow">Thema ${m.nr} · ${esc(m.seite)}</div><h1>${esc(m.titel)}</h1></div></div>
   ${merkHTML(m)}
-  <h2 style="font-size:22px">Üben</h2>
-  <p class="erk">Erst den Merkkasten lesen, dann die Übungen der Reihe nach. ${ptCount(m.st.map(s=>m.id+'.'+s))}</p>
+  <h2 style="font-size:22px">Üben ${ptCount(m.st.map(s=>m.id+'.'+s))}</h2>
+  <p class="erk">Erst den Merkkasten lesen, dann die Übungen der Reihe nach</p>
   <div class="steps2">${m.st.map(s=>{const k=m.id+'.'+s,x=ST[m.id][s],p=pctOf(k);return `
     <button class="st${p>=80?' green':''}" data-act="step" data-id="${k}">
       <span class="ic">${isDone(k)?'✅':x.ic}</span>

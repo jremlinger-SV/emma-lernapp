@@ -294,6 +294,9 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .ptag.plan{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .ptag.ok{background:var(--a-gruen-soft);color:var(--a-gruen)}
 .ptag.ex{background:var(--soft);color:var(--muted)}
+.psec{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--f-body);font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;position:relative;top:-2px}
+.psec.plan{background:var(--blue);color:#fff} .psec.teil{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)} .psec.ex{background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .psec.plan{color:#0f1430}} :root[data-theme="dark"] .psec.plan{color:#0f1430}
 </style>
 </head>
 <body>
@@ -1467,7 +1470,7 @@ function ptagGroup(ids){if(ptAus())return '';const inP=ids.filter(ptDay);
   if(inP.every(isDone))return `<span class="ptw"><span class="ptag ok">✓ im Plan, geschafft${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`;
   const ts=[...new Set(inP.filter(id=>!isDone(id)).map(ptDay))].sort().map(t=>t<dayKey()?'nachholen':ptLbl(t));
   return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${[...new Set(ts)].join(', ')}${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`}
-const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'Alles davon ist in deinem Plan.':n?n+' von '+ids.length+' sind in deinem Plan, der Rest ist Extra.':'Nichts davon ist in deinem Plan, alles ist Extra.'};
+const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'<span class="psec plan">📅 Im Tagesplan</span>':n?`<span class="psec teil">📅 Teils im Tagesplan · ${n} von ${ids.length}</span>`:'<span class="psec ex">Extra, nicht im Tagesplan</span>'};
 
 const modIds=id=>[...new Set(MOD[id].st.map(s=>id+'.'+s).concat(PLAN.flatMap(p=>p.steps).filter(x=>x.startsWith(id+'.'))))];
 function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
@@ -1502,14 +1505,14 @@ function viewHome(){
     ${open.length&&glnDay?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
     ${D.fix&&!fixSteps().length?`<p class="muted small" style="text-align:center">Was in der Probe nicht klappt, erscheint hier als „Nochmal“.</p>`:''}
   </section>`}
-  <h2 style="font-size:22px">Themen für den GLN</h2>
-  <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt. ${ptCount(GLN_MODS.flatMap(modIds))}</p>
+  <h2 style="font-size:22px">Themen für den GLN ${ptCount(GLN_MODS.flatMap(modIds))}</h2>
+  <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt</p>
   <div class="mods">${GLN_MODS.map(modBtn).join('')}</div>
-  <h2 style="font-size:22px">Grundlagen</h2>
-  <p class="erk">Erweitern, Kürzen, Plus und Minus, gemischte Zahlen. Das brauchst du bei jedem Thema. ${ptCount(BASIS_MODS.flatMap(modIds))}</p>
+  <h2 style="font-size:22px">Grundlagen ${ptCount(BASIS_MODS.flatMap(modIds))}</h2>
+  <p class="erk">Erweitern, Kürzen, Plus und Minus, gemischte Zahlen. Das brauchst du bei jedem Thema</p>
   <div class="mods">${BASIS_MODS.map(modBtn).join('')}</div>
-  <h2 style="font-size:22px">Alles zusammen</h2>
-  <p class="erk">Gemischt üben, wenn dein Tagesplan geschafft ist. ${ptCount(['mix','merkquiz','ab'])}</p>
+  <h2 style="font-size:22px">Alles zusammen ${ptCount(['mix','merkquiz','ab'])}</h2>
+  <p class="erk">Gemischt üben, wenn dein Tagesplan geschafft ist</p>
   <button class="st" data-act="mix"><span class="ic">🔀</span><span><span class="t">Gemischte Runde</span><span class="m" style="display:block">Was schon geübt ist. Was du gut kannst, kommt seltener.</span>${ptag('mix')}</span><span class="go">›</span></button>
   <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span>${ptag('merkquiz')}</span><span class="go">›</span></button>
   <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span>${ptag('ab')}</span><span class="go">›</span></button>
@@ -1524,15 +1527,15 @@ function viewMod(){
   <div class="merksatz"><small>Merksatz${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>${esc(m.merksatz)}</div>
   ${(EXN[m.id]||EXI[m.id])?`<section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><p class="erk" style="margin:-10px 0 0">Zum Ausprobieren und Verstehen</p><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>`:''}
   <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
-  <h2 style="font-size:22px">Üben</h2>
-  <p class="erk">Hier übst du das Thema, eine Übung nach der anderen. ${ptCount(m.st.map(s=>m.id+'.'+s))}</p>
+  <h2 style="font-size:22px">Üben ${ptCount(m.st.map(s=>m.id+'.'+s))}</h2>
+  <p class="erk">Hier übst du das Thema, eine Übung nach der anderen</p>
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>
       <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · wieder dran':''}</span>${ptag(m.id+'.'+s)}
       <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span></span>
       <span class="go num">${p} %</span></button>`}).join('')}
-  <button class="st test" data-act="modtest"><span class="ic">🏆</span><span><span class="t">Modultest</span><span class="m" style="display:block">8 gemischte Aufgaben, bestanden ab 90 %${t?` · bestes Ergebnis ${t.best} %`:''}</span></span><span class="go">›</span></button>
+  <button class="st test" data-act="modtest"><span class="ic">🏆</span><span><span class="t">Modultest</span><span class="m" style="display:block">8 gemischte Aufgaben, bestanden ab 90 %${t?` · bestes Ergebnis ${t.best} %`:''}</span>${ptag('modtest')}</span><span class="go">›</span></button>
   <p class="sync" id="syncline"></p>`;
 }
 
