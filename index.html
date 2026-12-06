@@ -391,6 +391,20 @@ b.chg{color:var(--tomato);font-weight:800;text-decoration:underline;text-decorat
 .glnhero h3{font-size:20px;color:#fff}
 .glnhero .small{font-weight:700}
 .glnhero .grow{flex:1;min-width:0}
+.glnhero.arch .cd{color:#5b21b6}
+.glnhero.arch{background:linear-gradient(135deg,#4338ca,#6d28d9);box-shadow:0 6px 18px rgba(67,56,202,.3)}
+.archnext{border:2px dashed var(--line);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.archnext .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-size:22px;font-weight:800;flex:none}
+.archcard{display:flex;flex-direction:column;gap:12px}
+.archhead{display:flex;gap:14px;align-items:center}
+.archdate{width:58px;flex:none;border-radius:14px;background:#6d28d9;color:#fff;text-align:center;padding:6px 0;line-height:1.1}
+.archdate span{display:block;font-size:12px;font-weight:700;opacity:.9}.archdate b{font-size:20px}
+.archhead h3{margin:0;font-size:20px}.archhead .grow{flex:1;min-width:0}
+.archrate{font-size:14px;font-weight:700;background:var(--bg);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.archstats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.archstats div{background:var(--bg);border-radius:14px;padding:10px 12px}.archstats b{display:block;font-size:20px}
+.archstats span{font-size:13px;color:var(--muted);font-weight:700}
+.wtag{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:1px 7px;background:var(--bg);color:var(--muted);margin-left:6px}
 .ipadonly{display:none}
 @media (min-width:700px){.ipadonly{display:flex}}
 .wplan{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
@@ -670,6 +684,9 @@ function mergeStates(a,b){
   if(og.vok){m.gln.vok=Object.assign({},og.vok,m.gln.vok||{});Object.entries(og.vok).forEach(([k,v])=>{m.gln.vok[k]=Math.max(+m.gln.vok[k]||0,+v||0)})}
   if(og.heft){m.gln.heft=m.gln.heft||{};Object.entries(og.heft).forEach(([k,v])=>{const x=m.gln.heft[k];if(x==null||Math.abs(v)>Math.abs(x))m.gln.heft[k]=v})}
   Object.entries(og.blocks||{}).forEach(([k,v])=>{const x=m.gln.blocks[k];if(!x||(v&&v.runs||0)>(x.runs||0))m.gln.blocks[k]=v});
+  Object.entries(o.wdh||{}).forEach(([g,w])=>{m.wdh=m.wdh||{};const x=m.wdh[g]||(m.wdh[g]={tasks:{},blocks:{}});x.tasks=x.tasks||{};x.blocks=x.blocks||{};
+    Object.entries(w.tasks||{}).forEach(([k,v])=>{x.tasks[k]=Math.max(x.tasks[k]||0,v||0)});
+    Object.entries(w.blocks||{}).forEach(([k,v])=>{const y=x.blocks[k];if(!y||(v&&v.runs||0)>(y.runs||0))x.blocks[k]=v})});
   m.tests=m.tests||{}; Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x||(v.best||0)>(x.best||0))m.tests[k]=Object.assign({},x||{},{best:v.best});if(x&&(v.at||0)>(x.at||0))Object.assign(m.tests[k],{last:v.last,at:v.at})});
   m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0); m.resetAt=ra;
   return m;
@@ -920,7 +937,7 @@ const ui={tab:'faecher',band:'b1',sheet:null,confirmReset:false,confirmImport:fa
 
 
 function renderTabs(){
-  const tabs=[['home','Heute',ICON.home],['lessons','Lektionen',ICON.cards]].concat(GLN?[['gln','GLN',ICON.target]]:[]).concat(zettel()?[['zettel','Zettel',ICON.zettel]]:[]).concat([['album','Album',ICON.album],['more','Mehr',ICON.more]]);
+  const tabs=[['home','Heute',ICON.home],['lessons','Lektionen',ICON.cards]].concat(GLN?[['gln',glnArchiv()?'GLNs':'GLN',ICON.target]]:[]).concat(zettel()&&!glnArchiv()?[['zettel','Zettel',ICON.zettel]]:[]).concat([['album','Album',ICON.album],['more','Mehr',ICON.more]]);
   $('#tabs nav').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
   const dl=GLN?daysLeft():null;
   $('#tabs nav').innerHTML=tabs.map(([id,l,ic])=>'<button data-tab="'+id+'"'+(ui.tab===id?' aria-current="page"':'')+(id==='gln'?' class="glntab"':'')+'>'+ic+l+(id==='gln'&&dl!=null&&dl>=0?'<span class="tbadge num">'+(dl===0?'!':dl)+'</span>':'')+'</button>').join('');
@@ -1108,7 +1125,10 @@ function viewHome(){
   <button class="back" data-tab="faecher">${ICON.back}Alle Fächer</button>
   <div class="hello"><div><div class="eyebrow">Französisch · ${esc(L.unit.titel)} · ${esc(L.unit.untertitel)}</div><h1>${greet}, ${esc(S.settings.name)}!</h1></div>
     <div class="chips"><span class="chip num" title="Tage in Folge">${ICON.flame}${streak()}</span></div></div>
-  ${GLN?(()=>{const dl=daysLeft(),D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
+  ${GLN&&glnArchiv()?`<button class="glnhero arch" data-tab="gln"><div class="cd"><b>${GLN_LISTE().length}</b><span>GLN${GLN_LISTE().length===1?'':'s'}</span></div>
+    <div class="grow"><div class="eyebrow">Meine GLNs</div><h3>Alles vom GLN wiederholen</h3>
+    <div class="small">${esc(glnKurz())} · Lernzettel, Vokabeln und Übungen bleiben hier</div></div><span class="go">${ICON.target}</span></button>`
+  :GLN?(()=>{const dl=daysLeft(),D=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
     const cd=dl==null?'':dl>1?`<b class="num">${dl}</b><span>Tage</span>`:dl===1?'<b>1</b><span>Tag</span>':dl===0?'<b>!</b><span>heute</span>':'';
     return `<button class="glnhero${GM?' pulse':''}" data-${GM?'act="glntoday"':'tab="gln"'}>
     ${cd?`<div class="cd">${cd}</div>`:""}
@@ -1493,7 +1513,7 @@ function nextVokLabel(lids){
   return neu&&wdh?`Weiter: ${wdh} festigen + ${neu} neue`:neu?`Weiter: ${neu} neue Wörter`:`Weiter: ${wdh} Wörter festigen`;
 }
 function nextGlnLabel(id){
-  const all=blockTasks(id), T=S.gln.tasks||{}, neu=all.filter(t=>!(t.key in T)).length, f=all.filter(t=>(t.key in T)&&T[t.key]<1).length;
+  const all=blockTasks(id), T=gst().tasks||{}, neu=all.filter(t=>!(t.key in T)).length, f=all.filter(t=>(t.key in T)&&T[t.key]<1).length;
   return neu?`Weiter: ${Math.min(10,neu)} neue Aufgaben`:f?`Fehler nochmal üben (${Math.min(10,f)})`:'Alles nochmal mischen';
 }
 function showResult(){
@@ -1502,7 +1522,7 @@ function showResult(){
   if(R.test) saveTest('v:'+R.lids[0],Math.round(acc*100));
   logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
   S.stars+=stars;
-  if(GLN&&!R.test){S.gln.vok=S.gln.vok||{};const dk=dayKey();S.gln.vok[dk]=(+S.gln.vok[dk]||0)+1} // nur fertig gespielte Runden zählen
+  if(GLN&&!R.test&&!glnArchiv()){S.gln.vok=S.gln.vok||{};const dk=dayKey();S.gln.vok[dk]=(+S.gln.vok[dk]||0)+1} // nur fertig gespielte Runden zählen
   // Belohnungen
   const now=Date.now(), newStk=[], newGold=[], newCards=[];
   R.lids.forEach(lid=>{const s=lessonStats(lid);
@@ -1602,7 +1622,15 @@ function glnBlocks(){return GLN?GLN.teil_uebungen:[]}
 const isExtra=b=>/^Extra/.test(b.titel||'');
 function coreBlocks(){return glnBlocks().filter(b=>!isExtra(b))}
 function blockById(id){return glnBlocks().find(b=>b.id===id)}
-function blockState(id){return (S.gln.blocks||{})[id]||null}
+/* GLN-Archiv (Jens 6.12.): nach dem GLN-Tag rutscht der GLN ins Archiv „Meine GLNs“. Wiederholen dort schreibt in einen
+   eigenen Speicher S.wdh[<GLN-id>], der GLN-Lernstand S.gln bleibt unverändert (Regel: nie in die Lernhistorie eingreifen). */
+function glnArchiv(){const d=GLN?daysLeft():null;return d!=null&&d<0}
+let GLN_FROZEN=false; // true, solange der Stand vom GLN-Training gezeigt wird (Lernzettel, Archiv-Karte)
+function gst(){if(!glnArchiv()||GLN_FROZEN)return S.gln;const w=S.wdh&&S.wdh[GLN.id];return w||{tasks:{},blocks:{}}}
+function gstW(){if(!glnArchiv())return S.gln;S.wdh=S.wdh||{};return S.wdh[GLN.id]||(S.wdh[GLN.id]={tasks:{},blocks:{}})}
+function frozen(f){const o=GLN_FROZEN;GLN_FROZEN=true;try{return f()}finally{GLN_FROZEN=o}}
+const testKey=id=>glnArchiv()?'w:'+GLN.id+':'+id:'g:'+id;
+function blockState(id){return (gst().blocks||{})[id]||null}
 function blockTasks(id){
   const b=blockById(id), out=[];
   b.aufgaben.forEach((a,i)=>{
@@ -1611,8 +1639,8 @@ function blockTasks(id){
   });
   return out;
 }
-function blockPct(id){const ts=blockTasks(id);if(!ts.length)return 0;const T=S.gln.tasks||{};return Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100)}
-function blockTried(id){const T=S.gln.tasks||{};return blockTasks(id).filter(t=>t.key in T).length}
+function blockPct(id){const ts=blockTasks(id);if(!ts.length)return 0;const T=gst().tasks||{};return Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100)}
+function blockTried(id){const T=gst().tasks||{};return blockTasks(id).filter(t=>t.key in T).length}
 function blockGreen(id){return blockPct(id)>=85}
 function glnDate(){return S.gln.date||(GLN&&GLN.gln_datum)||null}
 function daysLeft(){if(!glnDate())return null;const d=new Date(glnDate()+'T00:00:00');const t=new Date(dayKey()+'T00:00:00');return Math.round((d-t)/DAY)}
@@ -1650,8 +1678,8 @@ const ZMAP={'A|Carnet S. 71/1':['wf'],'A|Carnet S. 71/2':['wf'],'A|Carnet S. 71/
   'B|*':['dit'],'C|*':['pv'],'D|*':['pa'],'E|*':['qt'],'F|*':['bn'],'G|*':['ach'],'G|Carnet S. 78/2a–b':['ach','tp'],
   'H|Carnet S. 72/1':['lv#0'],'H|Carnet S. 62/1':['lv#1'],'H|Carnet S. 77/1a':['lv#2']};
 function zReq(k){return ZMAP[k]||ZMAP[k.split('|')[0]+'|*']||[]}
-function reqPct(r){if(!r.includes('#'))return blockById(r)?blockPct(r):100;const b=r.split('#')[0],T=S.gln.tasks||{},ts=blockTasks(b).filter(t=>t.key.startsWith(r+'.'));return ts.length?Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100):100}
-function reqTouched(r){const b=r.split('#')[0],T=S.gln.tasks||{};if(!blockById(b))return 0;return blockTasks(b).filter(t=>(r.includes('#')?t.key.startsWith(r+'.'):true)&&(t.key in T)).length}
+function reqPct(r){if(!r.includes('#'))return blockById(r)?blockPct(r):100;const b=r.split('#')[0],T=gst().tasks||{},ts=blockTasks(b).filter(t=>t.key.startsWith(r+'.'));return ts.length?Math.round(ts.reduce((a,t)=>a+(T[t.key]||0),0)/ts.length*100):100}
+function reqTouched(r){const b=r.split('#')[0],T=gst().tasks||{};if(!blockById(b))return 0;return blockTasks(b).filter(t=>(r.includes('#')?t.key.startsWith(r+'.'):true)&&(t.key in T)).length}
 function heftPart(k){return zReq(k).some(r=>reqTouched(r)>0)}
 function heftOn(k){const rq=zReq(k);return rq.length>0&&rq.every(r=>reqPct(r)>=85)}
 function punktStand(p){
@@ -1721,12 +1749,13 @@ function openSeite(k,bid){
   seiteBild(key).then(url=>{const box=$('#seitebox');if(box)box.innerHTML=`<img src="${url}" alt="${esc(T.quelle)}, Seite ${esc(T.seite||'')}" data-act="seitezoom">`})
    .catch(()=>{const box=$('#seitebox');if(box)box.innerHTML=`<p class="muted small" style="text-align:center;padding:30px 8px">Die Seite lässt sich gerade nicht laden. Ohne Internet gibt es nur Seiten, die schon einmal geöffnet wurden.</p>`});
 }
-function viewZettel(){
+function viewZettel(){if(glnArchiv()&&!GLN_FROZEN)return frozen(viewZettel);
   const Z=zettel(), st_=Z.punkte.map(p=>[p,punktStand(p)]), nDone=st_.filter(x=>x[1].done).length;
   const heftN=st_.reduce((a,x)=>a+x[1].heftN,0), heftD=st_.reduce((a,x)=>a+x[1].heftDone,0);
   const heftA=Z.punkte.reduce((a,p)=>a+(p.seiten||[]).filter(sei=>!heftOn(p.punkt+'|'+sei)&&heftPart(p.punkt+'|'+sei)).length,0);
   return `
-  <div class="hello"><div><div class="eyebrow">Lernzettel · ${nDone} von ${Z.punkte.length} Punkten erledigt</div><h1>Abhaken</h1></div></div>
+  ${glnArchiv()?`<button class="back" data-tab="gln">${ICON.back}Meine GLNs</button>`:''}
+  <div class="hello"><div><div class="eyebrow">Lernzettel · ${nDone} von ${Z.punkte.length} Punkten erledigt${glnArchiv()?' · Stand beim GLN-Training':''}</div><h1>${glnArchiv()?'Lernzettel':'Abhaken'}</h1></div></div>
   <div class="bar"><i class="s4" style="width:${nDone/Z.punkte.length*100}%"></i></div>
   <p class="small muted" style="margin:0">Die App markiert selbst: <span class="zleg part">✎ gelb</span> = schon angefangen, <span class="zleg on">✓ grün</span> = sitzt (85 %). ${heftD} von ${heftN} Seiten abgehakt${heftA?`, ${heftA} angefangen`:''}. Tippe auf eine Seite: Du siehst die Seite aus dem Heft und kannst sie dann in der App üben.</p>
   <div class="paper">
@@ -1744,7 +1773,35 @@ function viewZettel(){
   </div>
   <p class="muted small" style="margin:0">Nicht auf dem Zettel, freiwillig: ${(Z.extras_nicht_auf_dem_zettel||[]).map(e=>esc(((blockById(e.block)||{}).titel||e.block).replace(/^Extra[^:]*:\s*/,''))).join(', ')}.</p>`;
 }
+/* Liste aller GLNs dieses Fachs. Heute gibt es einen (Objekt gln aus den Daten); weitere kommen später als Liste dazu. */
+function GLN_LISTE(){return GLN?[GLN]:[]}
+function glnKurz(g){g=g||GLN;const d=new Date((g===GLN?glnDate():g.gln_datum)+'T00:00:00');return (g.titel||'GLN').split(':')[0]+' am '+d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})}
+function viewArchiv(){
+  const g=GLN, d=new Date(glnDate()+'T00:00:00'), r=(S.glnRueck||{}).fr, w=r&&GLN_WERTE[r.wert-1];
+  const fz=frozen(()=>{const Z=zettel();return {green:coreBlocks().filter(b=>blockGreen(b.id)).length,zd:Z?Z.punkte.filter(p=>punktStand(p).done).length:0,zn:Z?Z.punkte.length:0}});
+  const coreN=coreBlocks().length, vs=glnVocabStats();
+  const wN=glnBlocks().filter(b=>blockTried(b.id)>0).length;
+  return `
+  <div class="hello"><div><div class="eyebrow">Französisch · Archiv</div><h1>Meine GLNs</h1></div></div>
+  <p class="erk">Alle GLNs bleiben hier. Du kannst alles jederzeit wiederholen.</p>
+  <div class="archnext"><span class="ic">+</span><div><b>Nächster GLN</b><div class="small muted">Noch kein Termin. Sobald er feststeht, erscheint er hier oben mit Tagesplan.</div></div></div>
+  <div class="gesamt-head"><h2>Geschrieben</h2><span class="muted small">zum Wiederholen</span></div>
+  <section class="panel archcard" aria-label="${esc(g.titel)}">
+    <div class="archhead"><div class="archdate"><span>${d.toLocaleDateString('de-DE',{weekday:'short'})}</span><b>${d.getDate()}.${d.getMonth()+1}.</b></div>
+      <div class="grow"><h3>${esc((g.titel||'GLN').split(':')[0])}</h3><div class="small muted">${esc(g.untertitel||'')}</div></div>
+      ${w?`<span class="archrate" title="So fandest du den GLN">${w[0]} ${esc(w[1])}</span>`:''}</div>
+    <div class="archstats"><div><span>Übungen grün</span><b class="num">${fz.green} von ${coreN}</b></div><div><span>Lernzettel</span><b class="num">${fz.zd} von ${fz.zn}</b></div></div>
+    <p class="small muted" style="margin:0">So stand es beim GLN-Training. Wenn du jetzt wiederholst, zählt das extra. Dieser Stand bleibt, wie er war.</p>
+    ${zettel()?`<button class="lesson zlink" data-tab="zettel"><span class="stk">${ICON.zettel}</span><span><span class="t">Lernzettel der Lehrerin</span><span class="m" style="display:block">Alle Themen A bis H mit Heftseiten</span></span><span class="pct">›</span></button>`:''}
+    <button class="lesson" data-act="glnvok"><span class="stk">Aa</span><span><span class="t">GLN-Vokabeln</span><span class="m" style="display:block">${vs.n} Wörter · ${vs.sicher} sicher, ${vs.lern} am Lernen</span>${barHTML(vs)}</span><span class="pct">${vs.pct}%</span></button>
+    <details class="panel fold"><summary><span class="grow">Übungen wiederholen</span><span class="pct num">${wN} von ${glnBlocks().length}</span></summary>
+      <p class="muted small" style="margin:0">Wie auf dem Lernzettel sortiert. Der Balken zeigt dein Wiederholen, daneben steht dein Stand beim GLN.</p>
+      <div class="unit">${glnBlocks().slice().sort((x,y)=>blockSortKey(x).localeCompare(blockSortKey(y))).map(blockRow).join('')}</div>
+    </details>
+  </section>`;
+}
 function viewGLN(){
+  if(glnArchiv()) return viewArchiv();
   const vs=glnVocabStats(), tv=GLN.teil_vokabeln;
   const T=GLN.plan.find(x=>x.tag===suggestedDay())||GLN.plan[0];
   const D=(ui.glnDay&&GLN.plan.find(x=>x.tag===ui.glnDay))||T, isT=D.tag===T.tag, di=GLN.plan.indexOf(D);
@@ -1813,7 +1870,7 @@ function blockRow(b){
   const pct=blockPct(b.id), tried=blockTried(b.id), n=blockTasks(b.id).length, g=pct>=85;
   return `<button class="lesson" data-act="block" data-bid="${b.id}"><span class="stk${g?' got green':''}" aria-label="${g?'geschafft':esc(b.thema||'')}">${g?ICON.check:themaIcon(b.thema)}</span>
     <span style="min-width:0"><span class="t">${blockLetters(b.id)?`<span class="tag zt">Zettel ${esc(blockLetters(b.id))}</span>`:`<span class="tag ${b.thema==='Test'?'Module':''}">${esc(b.thema||'')}</span>`}${esc(b.titel)}</span>
-    <span class="m" style="display:block">${tried} von ${n} Aufgaben gemacht</span>
+    <span class="m" style="display:block">${tried} von ${n} Aufgaben ${glnArchiv()?'wiederholt':'gemacht'}${glnArchiv()?`<span class="wtag">beim GLN ${frozen(()=>blockPct(b.id))} %</span>`:''}</span>
     <div class="bar"><i class="${g?'s4':'s2'}" style="width:${pct}%"></i></div></span>
     <span class="pct">${pct}%</span></button>`;
 }
@@ -1823,12 +1880,13 @@ function openBlock(id){
   $('#sheetHost').innerHTML=`<div class="scrim" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(b.titel)}">
     <div class="top"><div class="row"><div class="grow"><div class="eyebrow">${esc(b.thema||'')}</div><h2 style="font-size:24px">${esc(b.titel)}</h2></div>
       <button class="x" data-act="closesheet" aria-label="Schließen">${ICON.close}</button></div>
+      ${glnArchiv()?`<span class="muted small" style="display:block;font-weight:700">Wiederholen · beim GLN-Training: ${frozen(()=>blockPct(id))} %</span>`:''}
       <span class="muted small">${tried===0?(b.regel?'Lies zuerst die Merkregel. Unten geht es los.':'Eine Runde hat höchstens 10 Aufgaben.'):`Stand: ${pct} % richtig, ${tried} von ${n} Aufgaben gemacht.`}</span></div>
     <div class="list">${b.regel?`<div class="merk"><div class="eyebrow">Merkregel</div>${regelHTML(b)}</div>`:''}
       ${b.hinweis?`<div class="hint small" style="margin-top:12px">${esc(b.hinweis)}</div>`:''}
       <button class="btn wide big" style="margin-top:14px" data-act="gstart" data-bid="${id}">${tried===0?'Los geht\'s':left>0?'Weitermachen':pct>=85?'Wiederholen':'Fehler nochmal üben'}</button>
       <button class="btn wide examen" style="margin-top:14px" data-act="gtest" data-bid="${id}">${ICON.target} Abschlusstest: ${n} Aufgaben</button>
-      <span class="muted small" style="display:block;margin-top:6px">${testInfo('g:'+id)}Wenn du meinst, du kannst es: alles aus diesem Modul, neu gemischt, du schreibst die Antworten.</span>
+      <span class="muted small" style="display:block;margin-top:6px">${testInfo(testKey(id))}Wenn du meinst, du kannst es: alles aus diesem Modul, neu gemischt, du schreibst die Antworten.</span>
       ${blockZettel(id).length?`<div class="zettelref" style="margin-top:14px"><div class="eyebrow">Auf dem Lernzettel</div>${blockZettel(id).map(z=>`<div class="zr"><span class="zl">${esc(z.punkt==='Probe'?'★':z.punkt)}</span><span><b>${esc(z.titel)}</b><span class="muted small" style="display:block">${esc(z.titel_de)}</span><span class="small" style="display:block;margin-top:2px">Übt: ${esc(z.deckt)}</span></span></div>`).join('')}</div>`:''}
       ${b.buch?`<p class="muted small">Zum Nachschlagen: ${esc(b.buch)}</p>`:''}</div>
   </div></div>`;
@@ -1856,7 +1914,7 @@ const testBadge=acc=>acc>=.9?'<span class="pass">Bestanden!</span> ':'';
 const konjFirst=q=>q.filter(t=>t.typ==='konjugation').concat(q.filter(t=>t.typ!=='konjugation'));
 function startGLN(id,examen){
   closeSheet();
-  const b=blockById(id), all=blockTasks(id), T=S.gln.tasks||(S.gln.tasks={});
+  const b=blockById(id), all=blockTasks(id), T=gst().tasks||{};
   if(examen){ // Abschlusstest: alle Aufgaben des Moduls, neu gemischt, ohne zweiten Versuch
     R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:konjFirst(shuffle(all.map(examTask))),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
     R.start=Date.now(); logEv('runde',{m:'gtest',b:id,ti:b.titel,n:R.total});
@@ -1999,7 +2057,7 @@ function gAnswered(credit){
   if(R.answered) return; R.answered=true;
   const t=R.cur;
   logEv('gans',{k:t.key,ty:t.typ,ok:credit>=1,c:credit,f:credit>=1?null:(R.kind||t.typ),ms:msSince(R.shown),r:t.retry?1:null});
-  if(!t.retry){R.first[t.key]=credit;S.gln.tasks=S.gln.tasks||{};S.gln.tasks[t.key]=credit}
+  if(!t.retry){R.first[t.key]=credit;const W=gstW();W.tasks=W.tasks||{};W.tasks[t.key]=credit}
   if(credit<1&&!t.retry&&!R.examen){R.queue.push(Object.assign({},t,{retry:true}));R.total++}
   const k=dayKey(); S.days[k]=(S.days[k]||0)+1;
   if(S.days[k]>=S.settings.goal&&!S.met[k]){S.met[k]=true;R.goalJustMet=true}
@@ -2056,14 +2114,14 @@ function showGlnResult(){
   const keys=Object.keys(R.first), n=keys.length, sum=keys.reduce((a,k)=>a+R.first[k],0);
   const pct=n?Math.round(sum/n*100):0, stars=pct>=90?3:pct>=70?2:1;
   logEv('round',{m:R.examen?'gtest':'gln',b:R.bid,ti:R.title,n:R.total,p:pct,ms:Date.now()-R.start});
-  if(R.examen) saveTest('g:'+R.bid,pct);
+  if(R.examen) saveTest(testKey(R.bid),pct);
   const FG=figurHTML(pct);
   const recapG=keys.filter(k=>R.first[k]<1).map(k=>{const t=blockTasks(R.bid).find(x=>x.key===k);if(!t)return'';
     const q=t.typ==='konjugation'?t.verb+': '+t.person+' …':t.satz||t.frage||t.deutsch||'';
     return `<div class="word" style="grid-template-columns:1fr"><span class="de">${esc(q)}</span><span class="fr">${esc(solutionText(t))}</span></div>`}).join('');
   S.stars+=stars;
   const prev=blockState(R.bid); const wasGreen=R.pctBefore>=85;
-  S.gln.blocks[R.bid]={runs:(prev?prev.runs:0)+1};
+  {const W=gstW();W.blocks=W.blocks||{};W.blocks[R.bid]={runs:(prev?prev.runs:0)+1}}
   save();
   const bp=blockPct(R.bid), green=bp>=85, left=blockTasks(R.bid).length-blockTried(R.bid);
   $('#playInner').innerHTML=`<div class="result pop">
@@ -2174,7 +2232,7 @@ document.addEventListener('click',e=>{
   if(a==='finish') return closePlay();
   if(a==='copylink'){const url=location.origin+location.pathname+'?k='+encodeURIComponent(cloud.code||'');
     (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('Link kopiert')).catch(()=>toast(url));return}
-  if(a==='heft'){S.gln.heft=S.gln.heft||{};const k=t.dataset.k;S.gln.heft[k]=heftOn(k)?-Date.now():Date.now();ui.zettelOpen=true;save();render();return}
+  if(a==='heft'){if(glnArchiv())return;S.gln.heft=S.gln.heft||{};const k=t.dataset.k;S.gln.heft[k]=heftOn(k)?-Date.now():Date.now();ui.zettelOpen=true;save();render();return}
   if(a==='nutzung'){if(t.dataset.nf)ui.nutzFach=t.dataset.nf;loadNutzung();return}
   if(a==='syncnow'){syncNow().then(()=>toast(cloud.status==='ok'?'Abgeglichen':'Gerade kein Internet'));return}
   if(a==='pair'){pairSubmit();return}

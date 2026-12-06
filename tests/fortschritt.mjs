@@ -89,6 +89,44 @@ await step('Französisch', async () => {
   await ctx.close();
 });
 
+/* ---------- Französisch: GLN-Archiv „Meine GLNs“ (Jens 6.12.) ---------- */
+console.log('Französisch-Archiv (So 6.12., GLN war Fr 4.12.)');
+await step('GLN-Archiv', async () => {
+  // Emmas GLN-Stand (Beispiel): Wiederholen im Archiv darf daran nichts ändern.
+  const echtGln = { tasks: { 'pv#0': 1, 'pv#1': 0.5, 'pa#0': 1 }, blocks: { pv: { runs: 2 } }, vok: { '2026-12-03': 2 }, date: null };
+  const remote = { franzoesisch: { v: 1, cards: {}, days: {}, gln: echtGln, tests: { 'g:pv': { best: 70, last: 70, at: 1 } }, settings: { name: 'Emma' }, updatedAt: 1, resetAt: 0 } };
+  const { page, ctx } = await open('index.html', { day: '2026-12-06', remote });
+  await page.click('[data-act="fach"]'); await page.waitForTimeout(300);
+  const gln0 = await ev(page, `JSON.stringify(S.gln)`);
+  check(await ev(page, `glnArchiv()&&heuteFr()===null`), 'nach dem GLN-Tag: Archiv-Modus, kein Tagesplan in „Heute zu tun“');
+  check(await ev(page, `(()=>{const t=[...document.querySelectorAll('#tabs [data-tab]')].map(b=>b.dataset.tab);return t.includes('gln')&&!t.includes('zettel')})()`), 'Tab heißt „GLNs“, eigener Zettel-Tab ist weg (Zettel liegt in der Archiv-Karte)');
+  check(await ev(page, `!!document.querySelector('.glnhero.arch')&&!document.querySelector('.glnhero.pulse')`), 'Startseite: Kachel „Meine GLNs“ statt rotem GLN-Button');
+  await ev(page, `(()=>{ui.tab='gln';render()})()`);
+  check(await ev(page, `(()=>{const t=document.querySelector('#app').textContent;return t.includes('Meine GLNs')&&t.includes('2. GLN')&&t.includes('Nächster GLN')&&!document.querySelector('.daynav')})()`), 'Archiv-Seite: Karte „2. GLN“, Platz für den nächsten GLN, keine Tagesleiste');
+  check(await ev(page, `document.querySelector('.archstats').textContent.includes('von')`), 'Archiv-Karte zeigt den Stand vom GLN-Training');
+  await ev(page, `(()=>{ui.tab='zettel';render()})()`);
+  check(await ev(page, `document.querySelector('#app').textContent.includes('Stand beim GLN-Training')`), 'Lernzettel im Archiv: Stand vom GLN-Training');
+  await ev(page, `(()=>{openBlock('pv');closeSheet()})()`);
+  check(await ev(page, `JSON.stringify(S.gln)`) === gln0 && await ev(page, `!S.wdh`), 'Übung im Archiv öffnen und schließen: nichts gespeichert');
+  // Eine Wiederholungsrunde spielen
+  await ev(page, `(()=>{startGLN('pv');for(let i=0;i<3;i++){R.answered=false;R.cur=R.queue[i];gAnswered(1)}showGlnResult();closePlay()})()`);
+  check(await ev(page, `JSON.stringify(S.gln)`) === gln0, 'Wiederholen im Archiv ändert den GLN-Lernstand NICHT');
+  check(await ev(page, `Object.keys(S.wdh[GLN.id].tasks).length===3&&S.wdh[GLN.id].blocks.pv.runs===1`), 'Wiederholen wird getrennt gespeichert (3 Aufgaben, 1 Runde)');
+  check(await ev(page, `frozen(()=>blockPct('pv'))===Math.round(1.5/blockTasks('pv').length*100)`), 'Anzeige „beim GLN“ rechnet weiter mit dem alten Stand');
+  await ev(page, `(()=>{startGLN('pv',true);R.first={'pv#0':1};showGlnResult();closePlay()})()`);
+  check(await ev(page, `S.tests['g:pv'].best===70&&S.tests['w:'+GLN.id+':pv']`), 'Abschlusstest im Archiv: eigenes Ergebnis, GLN-Testergebnis bleibt');
+  await ev(page, `(()=>{startRound([GLN_LIDS[0]],'t');showResult();closePlay()})()`);
+  check(await ev(page, `JSON.stringify(S.gln.vok)==='{"2026-12-03":2}'`), 'Vokabelrunde im Archiv zählt nicht in den GLN-Tagesplan');
+  check(await ev(page, `(()=>{const a={updatedAt:2,resetAt:0,wdh:{x:{tasks:{a:1},blocks:{}}}},b={updatedAt:1,resetAt:0,wdh:{x:{tasks:{b:.5},blocks:{pv:{runs:3}}}}};const m=mergeStates(a,b);return m.wdh.x.tasks.a===1&&m.wdh.x.tasks.b===.5&&m.wdh.x.blocks.pv.runs===3})()`), 'iPad und iPhone: Wiederholen wird beim Sync zusammengeführt');
+  await page.waitForTimeout(2500);
+  check(SAVE_LOG.length > 0 && SAVE_LOG.every(x => x.p_fach !== 'franzoesisch' || JSON.stringify(x.p_state.gln.tasks) === JSON.stringify(echtGln.tasks)), `Cloud-Speicherungen enthalten den unveränderten GLN-Stand (${SAVE_LOG.length} geprüft)`);
+  await ctx.close();
+  const t2 = await open('index.html', { day: '2026-12-03' });
+  await t2.page.click('[data-act="fach"]'); await t2.page.waitForTimeout(200);
+  check(await ev(t2.page, `!glnArchiv()&&!document.querySelector('.glnhero.arch')&&(()=>{ui.tab='gln';render();return !!document.querySelector('.daynav')})()`), 'vor dem GLN: normale GLN-Seite mit Tagesplan (unverändert)');
+  await t2.ctx.close();
+});
+
 /* ---------- Deutsch ---------- */
 console.log('Deutsch (So 6.12.)');
 await step('Deutsch', async () => {
