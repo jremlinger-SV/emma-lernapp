@@ -86,9 +86,9 @@ await step('Französisch', async () => {
 });
 
 /* ---------- Deutsch ---------- */
-console.log('Deutsch (Do 3.12.)');
+console.log('Deutsch (So 6.12.)');
 await step('Deutsch', async () => {
-  const { page, ctx } = await open('deutsch.html', { day: '2026-12-03' });
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
   const id = await ev(page, `PLAN[defaultDay()].steps[0]`);
   await ev(page, `startStep('${id}')`); await ev(page, `closePlay()`);
   check(await ev(page, `!isDone('${id}')`), 'Übung öffnen und schließen hakt nicht ab');
@@ -108,9 +108,9 @@ await step('Deutsch', async () => {
 });
 
 /* ---------- Englisch ---------- */
-console.log('Englisch (Sa 5.12.)');
+console.log('Englisch (Mi 9.12.)');
 await step('Englisch', async () => {
-  const { page, ctx } = await open('englisch.html', { day: '2026-12-05' });
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
   const it = await ev(page, `JSON.stringify(itemsFor(dayKey())[0])`);
   await ev(page, `startItem(${it})`); await page.click('#play [data-act="close"]');
   check(await ev(page, `!isDone(${it})`), 'Runde öffnen und schließen hakt nicht ab');
@@ -246,6 +246,61 @@ await step('GLN-Abfrage', async () => {
   await ctx.close();
   const t2 = await open('index.html', { day: '2026-12-03' }); await t2.page.waitForTimeout(2800);
   check(await ev(t2.page, `!document.querySelector('.glnfrage')`), 'vor dem GLN wird nicht gefragt'); await t2.ctx.close();
+});
+
+/* ---------- Umplanung 6.12. (Jens: höchstens zwei Fächer; Englisch erst nach dem Deutsch-GLN; Deutsch ab heute sanft) ---------- */
+console.log('Deutsch-Plan ab So 6.12.');
+await step('Deutsch-Plan', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
+  const r = await ev(page, `(()=>{const vor=PLAN.filter(p=>!p.gln),st=vor.flatMap(p=>p.steps);
+    return {erster:PLAN[0].tag,heute:PLAN[defaultDay()].tag,n0:PLAN[0].steps.length,
+      themen:MODS.filter(m=>!m.st.some(s=>st.includes(m.id+'.'+s))).map(m=>m.id),
+      diktat:vor.every(p=>p.steps.some(id=>/^h[0-9]$/.test(id))),doppelt:st.length-new Set(st).size,
+      gln:PLAN[PLAN.length-1].tag===GLN_DATE&&PLAN[PLAN.length-1].steps.join()==='warm'}})()`);
+  check(r.erster === '2026-12-06' && r.heute === '2026-12-06', 'Plan beginnt heute (So 6.12.), keine alten Tage mit Rückstand');
+  check(r.n0 <= 5, `sanfter Start: heute höchstens 5 Schritte (${r.n0})`);
+  check(r.themen.length === 0, 'jedes Thema vom Lernzettel ist vor dem GLN im Plan' + (r.themen.length ? ' – fehlt: ' + r.themen : ''));
+  check(r.diktat, 'jeden Tag ein Hördiktat');
+  check(r.doppelt === 0, 'kein Schritt doppelt im Plan');
+  check(r.gln, 'Di 8.12. nur Aufwärmen');
+  const h = await ev(page, `JSON.parse(localStorage.getItem('lernapp-heute-deutsch'))`);
+  check(h.datum === '2026-12-06' && h.n === r.n0 && h.done === 0, `Startseiten-Übersicht: heute 0 von ${h.n}`);
+  await ctx.close();
+  const t2 = await open('deutsch.html', { day: '2026-12-07' });
+  const m = await ev(t2.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,ex:PLAN[1].extra.some(id=>h.steps.some(s=>s.k===id)),off:h.steps.filter(s=>PLAN[0].steps.includes(s.k)).length,sicht:document.body.textContent.includes('Noch offen von vorher')}})()`);
+  check(m.off === 5 && m.sicht, 'Mo: was am So nicht geschafft wurde, steht sichtbar als „Noch offen von vorher“ im Plan');
+  check(!m.ex, 'Mo: freiwillige Extras zählen nicht zum Tagesplan');
+  await t2.ctx.close();
+});
+
+console.log('Englisch-Pause bis Mi 9.12.');
+await step('Englisch-Pause', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-06' });
+  const r = await ev(page, `(()=>{const key=it=>JSON.stringify(it);const orig=${JSON.stringify(EN.plan)};
+    const alle=orig.filter(p=>p.tag<'2026-12-17').flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen'].includes(it.t)).map(key);
+    const neu=D.plan.filter(p=>p.tag<'2026-12-18').flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen'].includes(it.t)).map(key);
+    const vor=D.plan.filter(p=>p.tag<'2026-12-09').flatMap(p=>p.items).length;
+    const max=Math.max(...D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<'2026-12-17').map(p=>p.items.length));
+    return {gleich:alle.length===neu.length&&alle.every((k,i)=>neu[i]===k),n:alle.length,vor,max,
+      fr11:D.plan.find(p=>p.tag==='2026-12-11').items.length,
+      p17:D.plan.find(p=>p.tag==='2026-12-17').items.map(it=>it.t).join(),m18:D.plan.find(p=>p.tag==='2026-12-18').items.map(it=>it.t).join(),
+      heute:itemsFor(dayKey()).length,note:document.body.textContent.includes('Pause')}})()`);
+  check(r.vor === 0, 'vor Mi 9.12. steht nichts im Englisch-Plan');
+  check(r.heute === 0 && r.note, 'heute: kein Englisch, Hinweis „Pause“ sichtbar');
+  check(r.gleich, `alle ${r.n} Englisch-Schritte sind noch da, genau einmal, in derselben Reihenfolge`);
+  check(r.max <= 5 && r.fr11 <= 2, `höchstens 5 Schritte pro Tag (${r.max}), am Mathe-GLN-Tag Fr 11.12. höchstens 2 (${r.fr11})`);
+  check(/probe,schwer$/.test(r.p17) && r.m18 === 'morgen', 'Do 17.12. Generalprobe, Fr 18.12. Aufwärmen bleiben');
+  await ctx.close();
+  const h = { datum: '2026-12-05', titel: 'x', n: 3, done: 0, offen: ['A'], steps: [{ k: 'v:s1:1', t: 'A' }], gln: '2026-12-18', glnTxt: 'Fr 18.12.' };
+  for (const day of ['2026-12-06', '2026-12-08']) {
+    const t = await open('index.html', { day, local: { 'lernapp-heute-en': h } });
+    const x = await ev(t.page, `({en:heuteSub(FAECHER.find(f=>f.id==='en')),box:heuteBox(),tile:englischHeute()})`);
+    check(x.en === null && !x.box.includes('Englisch') && x.tile.includes('Pause'), `${day}: Startseite zeigt Englisch nicht als offen, Kachel sagt „Pause“`);
+    await t.ctx.close();
+  }
+  const t9 = await open('index.html', { day: '2026-12-09', local: { 'lernapp-heute-en': Object.assign({}, h, { datum: '2026-12-09' }) } });
+  check((await ev(t9.page, `heuteSub(FAECHER.find(f=>f.id==='en'))`)) !== null, 'ab Mi 9.12. ist Englisch wieder in „Heute zu tun“');
+  await t9.ctx.close();
 });
 
 await browser.close(); server.close();

@@ -561,11 +561,10 @@ function joinTok(items){let out='',open=false,glue=true;
 /* ---------- Tagesplan bis zum GLN ---------- */
 // Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
 const PLAN=[
- {tag:'2026-12-03',titel:'Satzreihe',hint:'Morgen ist der Französisch-GLN, darum heute nur zwei kurze Schritte.',steps:['sr.komma','h0']},
- {tag:'2026-12-04',titel:'Satzreihe und Satzgefüge',steps:['sr.verk','sg.verk','sg.komma','h1']},
- {tag:'2026-12-05',titel:'Satzbauplan, Relativsätze und das/dass',steps:['sg.plan','rs.luecke','rs.verb','dd.luecke','h3']},
- {tag:'2026-12-06',titel:'das/dass und wörtliche Rede',steps:['dd.verk','wr.umf','wr.zeichen','h4']},
- {tag:'2026-12-07',titel:'Generalprobe',hint:'Morgen ist der GLN. Heute die beiden Tests aus dem Heft und ein langes Diktat.',steps:['wr.begl','t61','t89','h5']},
+ // Neu geplant am So 6.12. (Jens): Emma hatte noch nichts gemacht. Sanfter Start heute, morgen die restlichen Themen, Di nur Aufwärmen.
+ // Bis zum GLN hat Emma damit jedes Thema vom Lernzettel mindestens einmal geübt. extra = freiwillig, zählt nicht zum Tagesplan.
+ {tag:'2026-12-06',titel:'Sanfter Start: Satzreihe und Satzgefüge',hint:'Heute geht es ganz sanft los. Vor jeder Übung kommt erst der Merkkasten, jeder Schritt dauert etwa 5 Minuten.',steps:['sr.verk','sr.komma','sg.verk','sg.komma','h0']},
+ {tag:'2026-12-07',titel:'Relativsätze, das/dass und wörtliche Rede',hint:'Morgen ist der GLN. Heute kommen die drei letzten Themen, danach hast du alles einmal geübt.',steps:['rs.luecke','rs.verb','dd.luecke','dd.verk','wr.umf','wr.zeichen','wr.begl','h4'],extra:['t61','t89']},
  // GLN-Tag (Jens 4.12.): nur kurz aufwärmen, max. 15 Aufgaben, alle Themen, keine Schleifen, nichts von vorher nachholen
  {tag:'2026-12-08',titel:'GLN-Tag: kurz aufwärmen',hint:'Etwa 10 Minuten: zu jedem Thema kurz der Merkkasten und eine Aufgabe. Viel Erfolg!',steps:['warm'],gln:1}
 ];
@@ -654,7 +653,7 @@ function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.fi
 function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute()}
 // Kurzfassung für die Übersicht „Heute zu tun“ auf der Startseite (index.html)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
-  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab Do 3.12. geht es los':''};
+  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab So 6.12. geht es los':''};
   if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
     Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
@@ -682,6 +681,7 @@ function viewHome(){
     ${D.hint?`<p class="muted small" style="text-align:center">${esc(D.hint)}</p>`:''}
     ${open.length&&!D.gln?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
     <div class="steps2">${D.steps.map(id=>stepBtn(id)).join('')}</div>
+    ${D.extra&&!D.gln?`<div class="sub">Wenn du danach noch Lust hast · freiwillig, zählt nicht zum Plan</div><div class="steps2">${D.extra.map(id=>stepBtn(id)).join('')}</div>`:''}
     ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
   <h2 style="font-size:22px">Die Themen</h2>
