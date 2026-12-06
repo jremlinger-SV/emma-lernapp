@@ -280,6 +280,15 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .warmend{display:flex;flex-direction:column;gap:10px;text-align:left;margin:12px 0}
 .heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
 .erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
+/* Ampelfarben für den Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) */
+:root{--a-rot:#c8352a;--a-orange:#b84a00;--a-gruen:#0b7a5e;--a-ink:#ffffff;--a-rot-soft:#fde3e0;--a-orange-soft:#ffe6cc;--a-gruen-soft:#dbf5ec}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}}
+:root[data-theme="dark"]{--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}
+.goal.a-rot{background:var(--a-rot);color:var(--a-ink)} .goal.a-orange{background:var(--a-orange);color:var(--a-ink)} .goal.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
+.plan .ps.a-rot{background:var(--a-rot-soft);box-shadow:inset 6px 0 0 var(--a-rot)}
+.plan .ps.a-orange{background:var(--a-orange-soft);box-shadow:inset 6px 0 0 var(--a-orange)}
+.plan .ps.a-gruen{background:var(--a-gruen-soft);box-shadow:inset 6px 0 0 var(--a-gruen)}
+.plan .ps.a-gruen .ck{background:var(--a-gruen);color:var(--a-ink);box-shadow:none}
 </style>
 </head>
 <body>
@@ -1435,7 +1444,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- Ansichten ---------- */
 const ui={view:'home',mod:null,day:null};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
-function ring(n,goal){const p=Math.min(1,n/goal),C=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
+function ring(n,goal){const p=Math.min(1,n/goal),C=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
 function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute();fillFotos()}
 function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
   return `<button class="mod" data-act="mod" data-mod="${id}">
@@ -1455,7 +1464,7 @@ function viewHome(){
   <div class="hello"><div><div class="eyebrow">Mathe · Klasse 6</div><h1>Bruchrechnung</h1></div>
     <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
   ${dl>=0?`<div class="glnban"><div><b>${dl===0?'Heute ist Mathe-GLN!':'Mathe-GLN am Freitag, 11.12.'}</b><span>Multiplizieren, Dividieren, Distributivgesetz, Fachbegriffe, Umwandeln, periodische Dezimalbrüche</span></div>${dl>0?`<div class="cd num">${dl}<small>${dl===1?'Tag':'Tage'}</small></div>`:''}</div>`:''}
-  ${after?`<div class="goal"><div style="font-size:48px">🎉</div><div><h2>Der Mathe-GLN ist geschafft!</h2><p>Der Lernplan ist vorbei. Du kannst unten frei weiterüben.</p></div></div>`:`<div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':before?'Ab Samstag geht es los':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
+  ${after?`<div class="goal"><div style="font-size:48px">🎉</div><div><h2>Der Mathe-GLN ist geschafft!</h2><p>Der Lernplan ist vorbei. Du kannst unten frei weiterüben.</p></div></div>`:`<div class="goal ${ampel(n,all.length)}">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':before?'Ab Samstag geht es los':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
     <p>${n>=all.length?'Super! Du kannst noch frei üben oder Pause machen.':before?'Du kannst schon vorarbeiten. Was du fertig übst, ist abgehakt.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Ein Schritt dauert etwa 5 Minuten.`}</p>
     ${nxt?`<button class="btn sun" data-act="step" data-id="${nxt}">${n?'Weiter machen':'Los geht’s'}</button>`:''}</div></div>
   <section class="plan">
@@ -1545,8 +1554,9 @@ function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.
     Object.assign(o,{datum:k,titel:PLAN[i].titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),
       steps:all.map(id=>({k:stepKey(id),t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-mathe',JSON.stringify(o))}catch(e){}}
+const ampel=(n,all)=>!all?'':n>=all?'a-gruen':n>0?'a-orange':'a-rot';
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[stepKey(id)];
-  return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
+  return `<button class="ps${done?' done':''}${cls?' '+cls:''} ${done?'a-gruen':r?'a-orange':'a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r&&!done?' · noch nicht fertig':''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
 const seenT=m=>!!S.seenT[m];
 

@@ -293,6 +293,15 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 }
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 .erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
+/* Ampelfarben für den Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) */
+:root{--a-rot:#c8352a;--a-orange:#b84a00;--a-gruen:#0b7a5e;--a-ink:#ffffff;--a-rot-soft:#fde3e0;--a-orange-soft:#ffe6cc;--a-gruen-soft:#dbf5ec}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}}
+:root[data-theme="dark"]{--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}
+.goal.a-rot{background:var(--a-rot);color:var(--a-ink)} .goal.a-orange{background:var(--a-orange);color:var(--a-ink)} .goal.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
+.plan .ps.a-rot{background:var(--a-rot-soft);box-shadow:inset 6px 0 0 var(--a-rot)}
+.plan .ps.a-orange{background:var(--a-orange-soft);box-shadow:inset 6px 0 0 var(--a-orange)}
+.plan .ps.a-gruen{background:var(--a-gruen-soft);box-shadow:inset 6px 0 0 var(--a-gruen)}
+.plan .ps.a-gruen .ck{background:var(--a-gruen);color:var(--a-ink);box-shadow:none}
 </style>
 </head>
 <body>
@@ -685,7 +694,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- Ansichten ---------- */
 const ui={view:'home',mod:null,day:null};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
-function ring(n,goal){const p=goal?Math.min(1,n/goal):0,C2=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
+function ring(n,goal){const p=goal?Math.min(1,n/goal):0,C2=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
 function daysLeft(){const [y,m,d]=GLN_DATE.split('-').map(Number);const g=new Date(y,m-1,d);const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((g-t)/DAY)}
 function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.findIndex(p=>p.tag===k);return i>=0?i:PLAN.length-1}
 function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute()}
@@ -695,8 +704,9 @@ function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.
   if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
     Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
+const ampel=(n,all)=>!all?'':n>=all?'a-gruen':n>0?'a-orange':'a-rot';
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
-  return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
+  return `<button class="ps${done?' done':''}${cls?' '+cls:''} ${done?'a-gruen':r?'a-orange':'a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?(r.alt&&r.best===r.last?' · fertig geschrieben':' · bestes Ergebnis '+r.best+' %'):' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
@@ -708,7 +718,7 @@ function viewHome(){
   <div class="hello"><div><div class="eyebrow">Deutsch · Klasse 6</div><h1>Kommas &amp; Satzzeichen</h1></div>
     <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
   ${dl>=0?`<div class="glnban"><div><b>${dl===0?'Heute ist GLN!':'GLN am Dienstag, 8.12.'}</b><span>Kommas, Satzreihe, Satzgefüge, Relativsätze, das/dass, wörtliche Rede</span></div>${dl>0?`<div class="cd num">${dl}<small>${dl===1?'Tag':'Tage'}</small></div>`:''}</div>`:''}
-  <div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
+  <div class="goal ${ampel(n,all.length)}">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
     <p>${n>=all.length?'Super! Du kannst noch ein Diktat üben oder einfach Pause machen.':`${D.gln?'Nur kurz aufwärmen, etwa 10 Minuten.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Jeder dauert ungefähr 5 Minuten.`}`}</p>
     ${n<all.length?`<button class="btn sun" data-act="step" data-id="${all.find(id=>!isDone(id))}">Weiter machen</button>`:''}</div></div>
   <section class="plan">
@@ -723,7 +733,7 @@ function viewHome(){
     ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
   <h2 style="font-size:22px">Die Themen</h2>
-  <p class="erk">Alle Inhalte des GLN, jeweils mit Merkkasten und Übungen aus dem Arbeitsheft</p>
+  <p class="erk">Alle Themen des GLN einzeln üben, mit Merkkasten und Heftübungen</p>
   <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
     <button class="mod" data-act="mod" data-mod="${m.id}">
       <span class="nr" style="background:${m.farbe}">${m.nr}</span>
@@ -733,7 +743,7 @@ function viewHome(){
       <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
     </button>`}).join('')}</div>
   <h2 style="font-size:22px">GLN-Training</h2>
-  <p class="erk">Üben wie im echten GLN: Diktate, Kommas im ganzen Text und die Tests aus dem Heft</p>
+  <p class="erk">Üben wie in der echten Arbeit: Diktate, Kommas im ganzen Text, Heft-Tests</p>
   <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h0','h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>

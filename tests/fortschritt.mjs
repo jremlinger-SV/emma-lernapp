@@ -488,6 +488,39 @@ await step('Testmodus', async () => {
   }
 });
 
+/* ---------- Ampelfarben Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) ---------- */
+console.log('Ampelfarben im Tagesplan');
+await step('Ampel Deutsch', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
+  const cls = sel => ev(page, `(()=>{ui.view='home';render();return document.querySelector(${JSON.stringify(sel)}).className})()`);
+  const id = await ev(page, `PLAN[defaultDay()].steps[0]`);
+  check((await cls('.goal')).includes('a-rot'), 'Deutsch: nichts geschafft = Plan-Kasten rot');
+  check((await cls(`.plan .ps[data-id="${id}"]`)).includes('a-rot'), 'Deutsch: ungeübter Schritt rot');
+  await ev(page, `(()=>{startStep('${id}');closePlay()})()`);
+  check((await cls(`.plan .ps[data-id="${id}"]`)).includes('a-rot'), 'Deutsch: nur geöffnet bleibt rot');
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>0);R.i=R.tasks.length;showResult();closePlay()})()`);
+  check((await cls(`.plan .ps[data-id="${id}"]`)).includes('a-orange'), 'Deutsch: geübt, aber unter der Grenze = orange');
+  check((await cls('.goal')).includes('a-rot'), 'Deutsch: Plan-Kasten bleibt rot, solange kein Schritt geschafft ist');
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>1);R.i=R.tasks.length;showResult();closePlay()})()`);
+  check((await cls(`.plan .ps[data-id="${id}"]`)).includes('a-gruen'), 'Deutsch: geschaffter Schritt grün');
+  check((await cls('.goal')).includes('a-orange'), 'Deutsch: ein Schritt geschafft = Plan-Kasten orange');
+  await ev(page, `(()=>{const all=[...document.querySelectorAll('.plan .ps')].map(b=>b.dataset.id);all.forEach(k=>S.done[k]=dayKey())})()`);
+  check((await cls('.goal')).includes('a-gruen'), 'Deutsch: alle Schritte geschafft = Plan-Kasten grün');
+  await ctx.close();
+});
+await step('Ampel Mathe', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-06' });
+  check(await ev(page, `(()=>{ui.view='home';render();return document.querySelector('.goal').className.includes('a-rot')&&[...document.querySelectorAll('.plan .ps')].every(b=>b.className.includes('a-rot'))})()`), 'Mathe: nichts geschafft = Kasten und alle Schritte rot');
+  await ctx.close();
+});
+await step('Ampel Startseite', async () => {
+  const heute = { datum: '2026-12-03', titel: 'Plan', n: 3, done: 1, offen: ['b', 'c'], steps: [{ k: 'a.1', t: 'a' }, { k: 'b.1', t: 'b' }, { k: 'c.1', t: 'c' }] };
+  const { page, ctx } = await open('index.html', { day: '2026-12-03', local: { 'lernapp-heute-deutsch': heute }, remote: { deutsch: { done: { 'a.1': '2026-12-03' }, resetAt: 0 } } });
+  await page.waitForTimeout(600);
+  check(await ev(page, `[...document.querySelectorAll('.hb-row')].some(r=>r.className.includes('a-orange'))`), 'Startseite: Fach mit 1 von 3 Schritten = orange');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

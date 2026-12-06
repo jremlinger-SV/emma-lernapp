@@ -243,6 +243,14 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 
 .fb b{font-size:19px}
 .erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
+/* Ampelfarben für den Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) */
+:root{--a-rot:#c8352a;--a-orange:#b84a00;--a-gruen:#0b7a5e;--a-ink:#ffffff;--a-rot-soft:#fde3e0;--a-orange-soft:#ffe6cc;--a-gruen-soft:#dbf5ec}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}}
+:root[data-theme="dark"]{--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}
+.goal.a-rot{background:var(--a-rot);color:var(--a-ink)} .goal.a-orange{background:var(--a-orange);color:var(--a-ink)} .goal.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
+.today.a-rot{box-shadow:var(--shadow),inset 0 0 0 4px var(--a-rot)} .today.a-orange{box-shadow:var(--shadow),inset 0 0 0 4px var(--a-orange)} .today.a-gruen{box-shadow:var(--shadow),inset 0 0 0 4px var(--a-gruen)}
+.it.a-rot{background:var(--a-rot-soft);box-shadow:inset 6px 0 0 var(--a-rot)} .it.a-orange{background:var(--a-orange-soft);box-shadow:inset 6px 0 0 var(--a-orange)} .it.a-gruen{background:var(--a-gruen-soft);box-shadow:inset 6px 0 0 var(--a-gruen)}
+.it.next.a-rot,.it.next.a-orange{box-shadow:inset 6px 0 0 var(--a-rot),0 0 0 3px var(--brand) inset}
 </style>
 </head>
 <body>
@@ -433,7 +441,7 @@ function viewHome(){
   const firstOpen=items.findIndex(it=>!isDone(it)),p=planDay(k);
   const headline=k===tk?'Heute · '+fmtDay(k):'Plan für '+fmtDay(k);
   let list=items.map((it,i)=>{const m=itemMeta(it),d=isDone(it);
-    return `<button class="it${d?' done':i===firstOpen&&k===tk?' next':''}" data-act="item" data-i="${i}">
+    return `<button class="it${d?' done':i===firstOpen&&k===tk?' next':''} ${d?'a-gruen':resOf(it)?'a-orange':'a-rot'}" data-act="item" data-i="${i}">
       <span class="ic">${m.ic}</span><span><span class="tt">${it.von?`<span class="old">von ${WD[keyDate(it.von).getDay()]}</span>`:''}${esc(m.tt)}</span><span class="ss">${esc(m.ss)}${!d&&resOf(it)?` · zuletzt ${resOf(it).last} % · ab ${DONE_MIN} % abgehakt`:''}</span></span>
       <span class="go">${d?'✓':i===firstOpen&&k===tk?'Start':'›'}</span></button>`}).join('');
   if(!items.length)list=`<div class="note">${esc(p&&p.note||(k<D.plan.find(x=>x.items.length).tag?'Englisch startet am Samstag, 5.12. Wenn du magst, tippe unten auf Sa und schnupper schon rein.':'Heute ist nichts geplant.'))}</div>`;
@@ -451,7 +459,7 @@ function viewHome(){
   <div class="hello"><div><div class="eyebrow">Englisch · Green Line 1</div><h1>Hi, ${esc(S.settings.name)}!</h1></div>
     <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
   ${dl>=0?`<div class="gln"><div><div class="t">Englisch-GLN</div><div class="s">${fmtDay(D.gln)} · Unit 1 + Unit 2 bis Station 2</div></div><div class="cd"><b class="num">${dl===0?'!':dl}</b><span>${dl===0?'heute':dl===1?'Tag':'Tage'}</span></div></div>`:''}
-  <section class="today"><div class="hd"><h2>${headline}</h2>${items.length?`<span class="cnt">${done} von ${items.length} erledigt</span>`:''}</div>
+  <section class="today ${!items.length?'':done>=items.length?'a-gruen':done?'a-orange':'a-rot'}"><div class="hd"><h2>${headline}</h2>${items.length?`<span class="cnt">${done} von ${items.length} erledigt</span>`:''}</div>
     ${p&&p.note&&items.length?`<div class="note">${esc(p.note)}</div>`:''}
     ${all&&k===tk?`<div class="alldone">${figurSVG(true)}<div><b>Heute geschafft!</b><div class="small muted">Super gemacht. Morgen geht's weiter.</div></div></div>`:''}
     ${list}

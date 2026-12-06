@@ -515,6 +515,14 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .codebox{font-family:var(--f-display);font-size:28px;font-weight:700;letter-spacing:.12em;text-align:center;background:var(--soft);border-radius:14px;padding:10px}
 .syncdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mint);margin-right:6px;vertical-align:1px}
 .erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
+/* Ampelfarben für den Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) */
+:root{--a-rot:#c8352a;--a-orange:#b84a00;--a-gruen:#0b7a5e;--a-ink:#ffffff;--a-rot-soft:#fde3e0;--a-orange-soft:#ffe6cc;--a-gruen-soft:#dbf5ec}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}}
+:root[data-theme="dark"]{--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}
+.goal.a-rot{background:var(--a-rot);color:var(--a-ink)} .goal.a-orange{background:var(--a-orange);color:var(--a-ink)} .goal.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
+.hb-row.a-rot,.hb-row.a-orange,.hb-row.a-gruen{border-radius:14px;padding-left:12px;padding-right:10px;margin-top:6px;border-top:0}
+.hb-row.a-rot{background:var(--a-rot-soft);box-shadow:inset 6px 0 0 var(--a-rot)} .hb-row.a-orange{background:var(--a-orange-soft);box-shadow:inset 6px 0 0 var(--a-orange)} .hb-row.a-gruen{background:var(--a-gruen-soft);box-shadow:inset 6px 0 0 var(--a-gruen)}
+.hb-row.a-rot .hb-st{color:var(--a-rot)} .hb-row.a-orange .hb-st{color:var(--a-orange)} .hb-row.a-gruen .hb-st,.hb-row.a-gruen .hb-line{color:var(--a-gruen)}
 </style>
 </head>
 <body>
@@ -989,7 +997,8 @@ function heuteBox(){
         <span class="hb-line">${ok?'Für heute geschafft':x.hinweis?esc(x.hinweis):(x.titel?esc(x.titel)+': ':'')+'noch '+(x.n-x.done)+' von '+x.n}</span>
         ${!ok&&list?`<span class="hb-list">${esc(list)}</span>`:''}</span>
       <span class="hb-st${ok?' ok':''}">${ok?ICON.check:x.n?`${x.done}/${x.n}`:''}<span class="hb-go" aria-hidden="true">›</span></span>`;
-    return x.href?`<a class="hb-row${ok?' ok':''}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}" ${x.act}>${inner}</button>`};
+    const amp=!x.n?'':ok?' a-gruen':x.done>0?' a-orange':' a-rot';
+    return x.href?`<a class="hb-row${ok?' ok':''}${amp}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}${amp}" ${x.act}>${inner}</button>`};
   return `<section class="heutebox" aria-label="Heute zu tun"><h2 class="hb-h">📋 Heute zu tun</h2><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
 }
 function viewFaecher(){
@@ -1109,7 +1118,7 @@ function viewHome(){
       return `<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${P.done} von ${P.n} Schritten geschafft"><i style="width:${P.n?Math.min(100,P.done/P.n*100):0}%"></i></div><div class="small">${P.done>=P.n?'Tagesplan geschafft! ':'Tagesplan: '+P.done+' von '+P.n+' Schritten geschafft · '}${n} Aufgaben heute</div>${(u=>u?`<div class="small"><b>${u} GLN-Wörter hast du noch nie gesehen</b></div>`:'')(wordsUnseen(GLN_LIDS))}`})():''}
     ${GM?'':`<div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div>`}</div>
     <span class="go">${ICON.target}</span></button>`})():''}
-  ${GM?'':`<section class="goal" aria-label="Tagesziel">
+  ${GM?'':`<section class="goal ${n>=goal?'a-gruen':n>0?'a-orange':'a-rot'}" aria-label="Tagesziel">
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="11"/>
       <circle cx="50" cy="50" r="44" fill="none" stroke="var(--sun)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
       <div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>
