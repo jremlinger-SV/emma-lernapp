@@ -285,6 +285,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
 <script src="nutzung.js"></script>
+<script src="figuren.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -870,14 +871,7 @@ function say(text,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesis
 function plainText(t){const p=parseZS(t);let s='';p.words.forEach((w,i)=>{s+=(p.slots[i].a.replace(/[„“]/g,''))+' '+(w.gap!=null?w.gap:w.w)});return s+p.slots[p.words.length].a.replace(/[„“]/g,'')}
 
 /* ---------- Ergebnis mit Figur ---------- */
-const FIG_GOOD=[
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Smiley"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M38 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 68 q24 26 48 0 z" fill="#1b2550"/><path d="M46 78 q14 9 28 0" fill="#ff7a8a"/><circle cx="32" cy="66" r="6" fill="#ff9aa2" opacity=".6"/><circle cx="88" cy="66" r="6" fill="#ff9aa2" opacity=".6"/></svg>`,'Spitze, {n}! Das sitzt.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sonnenbrille"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><rect x="28" y="42" width="26" height="16" rx="6" fill="#1b2550"/><rect x="66" y="42" width="26" height="16" rx="6" fill="#1b2550"/><path d="M54 48 h12" stroke="#1b2550" stroke-width="4"/><path d="M40 74 q20 16 40 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Cool gemacht, {n}!'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sternaugen"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M42 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M78 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M38 74 q22 20 44 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Wow, {n}! Du bist ein Komma-Profi.']];
-const FIG_BAD=[
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Freundliches Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Nicht schlimm, {n}! Beim nächsten Mal klappt es besser.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Häufchen mit Schleife und Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><path d="M66 40 l10 -6 v12z M66 40 l-8 -7 v13z" fill="#ff7a9a"/><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 87 q8 5 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Dranbleiben, {n}! Übung macht den Komma-Profi.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><path d="M64 77 q6 -5 12 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 71 l0 -5 M72 71 l2 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Kopf hoch, {n}! Lies den Merkkasten nochmal.']];
+// Figuren und Sprüche: figuren.js (vier Stufen, Jens 6.12.)
 function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0);
   // Diktat: Fehler über den ganzen Text zusammenzählen (Schulmodus), sonst Punkte
@@ -892,14 +886,14 @@ function showResult(){
   if(nowDone)S.done[R.id]=dayKey();
   if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
-  const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
+  const f=Figur.fuer(pct,'de',esc(S.settings.name));
   const nextStep=(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
   const okNow=wasDone||nowDone;
   if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
-    $('#pi').innerHTML=`<div class="result pop">${FIG_GOOD[0][0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
+    $('#pi').innerHTML=`<div class="result pop">${Figur.FIG.top[0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
     <div class="merk" style="text-align:left;max-width:560px"><small>Das nimmst du mit in den GLN</small><ul>${mm.map(x=>`<li><b>${esc(MOD[x].titel)}:</b> ${esc(MOD[x].merk[0])}</li>`).join('')}</ul></div>
     <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><button class="btn" data-act="close">Fertig</button></div>`;return}
-  $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
+  $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
     <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;

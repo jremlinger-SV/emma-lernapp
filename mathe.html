@@ -282,6 +282,7 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
 <script src="nutzung.js"></script>
+<script src="figuren.js"></script>
 <script>
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
@@ -1845,14 +1846,7 @@ function selfErr(){const t=R.tasks[R.i];if(!t||t._selfErr)return;t._selfErr=1;
 function next(){if(R.tasks[R.i]&&R.tasks[R.i].t==='erkl')R.res[R.i]=null;R.i++;R.step=0;R.stepFail=false;R.stepNear=false;showTask()}
 
 /* ---------- Ergebnis mit Figur ---------- */
-const FIG_GOOD=[
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Smiley"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M38 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 50 q6 -8 12 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 68 q24 26 48 0 z" fill="#1b2550"/><path d="M46 78 q14 9 28 0" fill="#ff7a8a"/><circle cx="32" cy="66" r="6" fill="#ff9aa2" opacity=".6"/><circle cx="88" cy="66" r="6" fill="#ff9aa2" opacity=".6"/></svg>`,'Spitze, {n}! Das sitzt.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sonnenbrille"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><rect x="28" y="42" width="26" height="16" rx="6" fill="#1b2550"/><rect x="66" y="42" width="26" height="16" rx="6" fill="#1b2550"/><path d="M54 48 h12" stroke="#1b2550" stroke-width="4"/><path d="M40 74 q20 16 40 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Cool gerechnet, {n}!'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Smiley mit Sternaugen"><circle cx="60" cy="60" r="50" fill="#FFC93D" stroke="#E0A100" stroke-width="3"/><path d="M42 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M78 38 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ef4b3f"/><path d="M38 74 q22 20 44 0" stroke="#1b2550" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,'Wow, {n}! Du bist ein Bruch-Profi.']];
-const FIG_BAD=[
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Freundliches Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Nicht schlimm, {n}! Beim nächsten Mal klappt es besser.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Häufchen mit Schleife und Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><path d="M66 40 l10 -6 v12z M66 40 l-8 -7 v13z" fill="#ff7a9a"/><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 87 q8 5 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Dranbleiben, {n}! Übung macht den Bruch-Profi.'],
- [`<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><path d="M64 77 q6 -5 12 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 71 l0 -5 M72 71 l2 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Kopf hoch, {n}! Schau dir die Erklärung nochmal an.']];
+// Figuren und Sprüche: figuren.js (vier Stufen, Jens 6.12.)
 function showResult(){
   const rs=R.res.filter(x=>x!=null),n=rs.length,sum=rs.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   const fp=R.first.length?Math.round(R.first.reduce((a,x)=>a+x,0)/R.first.length*100):pct;
@@ -1881,9 +1875,9 @@ function showResult(){
       <div class="warmend">${ms.map(m=>`<div class="merksatz"><small>${esc(MOD[m].titel)}</small>${esc(WARM_MERK[m])}</div>`).join('')}</div>
       <p class="donemsg">✓ Im Tagesplan abgehakt. Viel Erfolg beim GLN!</p>
       <button class="btn wide" data-act="close">Fertig</button></div>`;return}
-  const f=pick(pct>=75?FIG_GOOD:FIG_BAD);
+  const f=Figur.fuer(pct,'de',esc(S.settings.name));
   const wrong=R.tasks.map((t,i)=>R.res[i]!=null&&R.res[i]<1?t:null).filter(Boolean);
-  $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
+  $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${fmtP(sum)} von ${n} Punkten</p>${noteHTML(pct)}${extra}${gl}
     ${R.mode==='station'&&R.s==='rechnen'?`<p class="muted">Du bist jetzt auf Stufe ${stOf(R.m+'.rechnen').stufe||1} von 3.</p>`:''}
     ${wrong.length&&R.mode==='test'&&!R.stepId?`<p class="muted small">Noch üben: ${wrong.some(t=>t.nr)?'Aufgabe '+wrong.map(t=>t.nr).join(', '):wrong.map(t=>esc(t.kind||'')).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</p>`:''}
