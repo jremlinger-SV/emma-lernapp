@@ -1410,8 +1410,12 @@ function syncLabel(){if(TEST)return 'Testmodus · nichts wird gespeichert';if(!c
   if(cloud.status==='busy')return 'Wird abgeglichen …';if(cloud.status==='offline')return 'Offline · wird abgeglichen, sobald Internet da ist';
   if(cloud.status==='code')return 'Familiencode stimmt nicht mehr';return 'Noch nicht abgeglichen'}
 function updateSyncUI(){const el=$('#syncline');if(el)el.textContent=syncLabel()}
+// Testmodus (Jens 6.12.): Emmas Stand aus der Cloud einmal nur lesen, damit Plan und Haken wie bei Emma aussehen. Gespeichert wird nichts.
+async function testLaden(){if(!cloud.code||cloud.testGeladen)return;cloud.testGeladen=true;
+  try{const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});const rs=remote&&remote.state?mergeDefaults(remote.state):null;
+    if(rs){S=mergeStates(mergeDefaults(JSON.parse(JSON.stringify(S))),rs);if($('#play').hidden)render()}}catch(e){}}
 async function syncNow(){
-  if(!cloud.code||TEST)return;if(cloud.busy){cloud.again=true;return}
+  if(TEST)return testLaden();if(!cloud.code)return;if(cloud.busy){cloud.again=true;return}
   cloud.busy=true;if(cloud.status!=='ok'){cloud.status='busy';updateSyncUI()}
   try{for(let i=0;i<4;i++){
       const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});

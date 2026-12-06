@@ -30,6 +30,7 @@ function check(cond, msg) { if (cond) { oks++; console.log('  ✓ ' + msg); } el
 async function step(name, fn) { try { await fn(); } catch (e) { fails++; console.log('  ✗ ' + name + ' abgebrochen: ' + e.message.split('\n')[0]); } }
 
 const browser = await chromium.launch();
+const RPC_LOG = []; // alle RPC-Aufrufe (für die Testmodus-Prüfung)
 // remote: Stand, den die „Cloud“ je Fach liefert (nur für diesen Test)
 async function open(file, { day, remote = {}, local = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
@@ -38,6 +39,7 @@ async function open(file, { day, remote = {}, local = {} } = {}) {
   await page.clock.setFixedTime(new Date(day + 'T15:00:00+01:00'));
   await page.route('**/rest/v1/rpc/**', async route => {
     const fn = route.request().url().split('/rpc/')[1];
+    RPC_LOG.push(fn);
     const a = JSON.parse(route.request().postData() || '{}');
     let body = null;
     if (fn === 'lernapp_pruefen') body = { ok: true };
@@ -462,6 +464,28 @@ await step('Feedback-Figuren', async () => {
   check((await bild([1, 1, 0, 0, 0])).includes('Häufchen'), 'Deutsch-Ergebnis 2 von 5: Häufchen');
   check(!(await bild([1, 1, 1, 1, 0])).includes('Häufchen'), 'Deutsch-Ergebnis 4 von 5: kein Häufchen');
   await ctx.close();
+});
+
+/* ---------- Eltern-Testmodus: Fachseiten zeigen Emmas Stand aus der Cloud, speichern aber nichts (Jens 6.12.) ---------- */
+console.log('Testmodus der Fachseiten (So 6.12.)');
+await step('Testmodus', async () => {
+  const faelle = [
+    ['deutsch.html', 'deutsch', 'emma-deutsch-v1', { v: 1, st: {}, days: {}, tests: {}, done: { 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } }, 'wr.umf'],
+    ['englisch.html', 'englisch', 'emma-englisch-v1', { v: 1, w: {}, a: {}, done: { 'probe.x': '2026-12-06' }, res: {}, days: {}, stars: 0, texte: {}, heute: null, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } }, 'probe.x'],
+    ['mathe.html', 'mathe', 'emma-mathe-v1', { v: 1, st: {}, days: {}, tests: {}, done: { 'mu.text': '2026-12-05' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } }, 'mu.text'],
+  ];
+  for (const [file, fach, ls, stand, key] of faelle) {
+    RPC_LOG.length = 0;
+    const { page, ctx } = await open(file + '?test=1', { day: '2026-12-06', remote: { [fach]: stand } });
+    await page.waitForTimeout(400);
+    check(await ev(page, `!!S.done[${JSON.stringify(key)}]`), `${file}?test=1: Emmas erledigter Schritt aus der Cloud ist sichtbar`);
+    await ev(page, `(async()=>{save();await syncNow();await syncNow()})()`);
+    await page.waitForTimeout(1800);
+    check(!RPC_LOG.includes('lernapp_stand_speichern'), `${file}?test=1: nichts wird in die Cloud gespeichert`);
+    check(RPC_LOG.filter(x => x === 'lernapp_stand_laden').length === 1, `${file}?test=1: Emmas Stand wird nur einmal gelesen`);
+    check(await ev(page, `localStorage.getItem(${JSON.stringify(ls)})===null`), `${file}?test=1: nichts im Gerätespeicher`);
+    await ctx.close();
+  }
 });
 
 await browser.close(); server.close();
