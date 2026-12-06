@@ -834,7 +834,8 @@ function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toas
   const r=hdCompare(u,hdAnswer(t));const words=tokS(hdAnswer(t)).filter(x=>!isP(x)).length||1;
   // Schulmodus (Jens 6.12.): Fehler zählen wie im Diktat. Ein Wort, das in diesem Diktat schon einmal gleich falsch war, zählt nicht nochmal.
   R.hdSeen=R.hdSeen||{};let rep=0;
-  r.ops.forEach(o=>{if(o.k==='ok'||o.k==='extra'||isP(o.c))return;const key=o.c.toLowerCase()+'|'+(o.u||'');if(R.hdSeen[key])rep++;else R.hdSeen[key]=1});
+  r.ops.forEach(o=>{if(o.k!=='sub'||isP(o.c))return; // nur gleich falsch geschriebene Wörter, ausgelassene zählen immer
+  const key=o.c.toLowerCase()+'|'+(o.u||'');if(R.hdSeen[key])rep++;else R.hdSeen[key]=1});
   const err=r.err-rep;t._e=err;t._w=words;
   const credit=err===0?1:Math.min(.95,hdPct(err,words)/100);
   const inp=$('#hdin');if(inp)inp.disabled=true;const b=document.querySelector('[data-act="check"]');if(b)b.remove();
