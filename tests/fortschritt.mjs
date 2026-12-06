@@ -272,12 +272,29 @@ await step('Deutsch-Plan', async () => {
   check(!m.ex, 'Mo: freiwillige Extras zählen nicht zum Tagesplan');
   await t2.ctx.close();
   // Emmas echter Stand am So 6.12. vormittags (4 Übungen nach dem alten Plan geschafft): zählt im neuen Plan, heute bleiben nur wenige Schritte
-  const t3 = await open('deutsch.html', { day: '2026-12-06', remote: { deutsch: { v: 1, st: {}, days: { '2026-12-06': 34 }, tests: {}, done: { 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06', 'sr.komma': '2026-12-06', 'wr.zeichen': '2026-12-06' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
+  const t3 = await open('deutsch.html', { day: '2026-12-06', remote: { deutsch: { v: 1, st: {}, days: { '2026-12-06': 34 }, tests: { h0: { at: 1796553956653, best: 17, last: 17 }, h4: { at: 1796554282331, best: 13, last: 13 } }, done: { 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06', 'sr.komma': '2026-12-06', 'wr.zeichen': '2026-12-06' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
   await t3.page.waitForTimeout(2500);
   const e = await ev(t3.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,d:h.done,mo:PLAN[1].steps.filter(id=>!isDone(id)).length}})()`);
-  check(e.d === 4 && e.n - e.d <= 3, `echter Stand: heute ${e.d} von ${e.n} schon geschafft, noch ${e.n - e.d} offen`);
+  check(e.d === 5 && e.n - e.d === 2, `echter Stand: heute ${e.d} von ${e.n} schon geschafft, noch ${e.n - e.d} offen`);
   check(e.mo <= 6, `echter Stand: Mo höchstens 6 Schritte (${e.mo})`);
+  check(await ev(t3.page, `isDone('h0')&&isDone('h4')&&S.done.h0==='2026-12-06'`), 'echter Stand: die beiden komplett geschriebenen Hördiktate vom 6.12. sind nachgetragen');
   await t3.ctx.close();
+});
+
+console.log('Hördiktat (Jens 6.12.: Emmas Diktate standen als offen da, obwohl sie fertig geschrieben waren)');
+await step('Hördiktat', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
+  await ev(page, `startStep('h0')`); await ev(page, `closePlay()`);
+  check(await ev(page, `!isDone('h0')`), 'Diktat öffnen und schließen hakt nicht ab');
+  await ev(page, `(()=>{startStep('h0');R.res=[0.9];R.i=1;closePlay()})()`);
+  check(await ev(page, `!isDone('h0')`), 'nur einen Satz geschrieben und abgebrochen: NICHT abgehakt');
+  await ev(page, `(()=>{startStep('h0');R.res=R.tasks.map(()=>0.2);R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `isDone('h0')&&S.tests.h0.last===20`), 'alle Sätze geschrieben (auch mit Fehlern): abgehakt, Ergebnis 20 % bleibt sichtbar');
+  // Bewertung pro Satz: 2 fehlende Kommas in einem langen Satz sind nicht mehr 0 Punkte
+  const c = await ev(page, `(()=>{startStep('h3');const t=R.tasks[0];const a=hdAnswer(t),u=a.replace(/,/g,'');const r=hdCompare(u,a);
+    let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}el.value=u;checkHD(t);const v=R.res[R.i];if(own)el.remove();closePlay();return {v,err:r.err}})()`);
+  check(c.v > 0.5 && c.v < 1, `Satz mit ${c.err} fehlenden Kommas bekommt Teilpunkte (${c.v}) statt 0`);
+  await ctx.close();
 });
 
 console.log('Englisch-Pause bis Mi 9.12.');

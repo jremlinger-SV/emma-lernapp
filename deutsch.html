@@ -588,6 +588,9 @@ function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
 let S=loadLocal()||fresh();
 if(TEST)S=mergeDefaults(JSON.parse(JSON.stringify(S)));
+// Nachtrag 6.12.: Diktate, die schon komplett geschrieben wurden (S.tests entsteht nur am Rundenende), gelten als erledigt.
+function hdNachtrag(st){let ch=false;Object.keys(EXTRA).forEach(id=>{const x=st.tests&&st.tests[id];if(EXTRA[id].hd&&x&&x.at&&!st.done[id]){st.done[id]=dayKey(x.at);x.alt=1;ch=true}});return ch}
+if(hdNachtrag(S)&&!TEST)setTimeout(()=>save(),0);
 function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}writeHeute();scheduleSync()}
 const stOf=k=>S.st[k]||{h:[],b:0,due:0,last:0,n:0};
 function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;const l=h.slice(-10);return Math.round(l.reduce((a,x)=>a+x,0)/Math.max(l.length,Math.min(h.length,10))*100)}
@@ -632,7 +635,7 @@ async function syncNow(){
   cloud.busy=true;if(cloud.status!=='ok'){cloud.status='busy';updateSyncUI()}
   try{for(let i=0;i<4;i++){
       const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});
-      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;
+      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;if(hdNachtrag(merged))merged.updatedAt=Date.now();
       if(!same(merged,S)){S=merged;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if($('#play').hidden)render()}
       cloud.rev=remote?remote.rev:0;
       if(rs&&same(merged,rs))break;if(!merged.updatedAt&&!rs)break;
@@ -660,7 +663,7 @@ function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
   return `<button class="ps${done?' done':''}${cls?' '+cls:''}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
-   <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?' · bestes Ergebnis '+r.best+' %':' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
+   <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?(r.alt&&r.best===r.last?' · fertig geschrieben':' · bestes Ergebnis '+r.best+' %'):' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
@@ -813,7 +816,9 @@ function showTask(){
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
 function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toast('Schreib zuerst den Satz.');return}
-  const r=hdCompare(u,hdAnswer(t));const credit=r.err===0?1:r.err===1?0.5:0;
+  const r=hdCompare(u,hdAnswer(t));const nTok=tokS(hdAnswer(t)).length||1;
+  // Jens 6.12.: Ein Satz mit 2 fehlenden Kommas zählte vorher 0 Punkte. Jetzt zählt der Anteil richtiger Wörter und Zeichen (auf Zehntel).
+  const credit=r.err===0?1:Math.max(0,Math.round((1-r.err/nTok)*10)/10);
   const inp=$('#hdin');if(inp)inp.disabled=true;const b=document.querySelector('[data-act="check"]');if(b)b.remove();
   const mine=r.ops.filter(o=>o.k!=='miss').map(o=>[o.u,o.k==='ok'?esc(o.u):o.k==='extra'?`<del class="hx">${esc(o.u)}</del>`:`<span class="hw">${esc(o.u)}</span>`]);
   const right=r.ops.filter(o=>o.k!=='extra').map(o=>[o.c,o.k==='ok'?esc(o.c):`<span class="hr">${esc(o.c)}</span>`]);
@@ -857,7 +862,9 @@ function showResult(){
   const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
   LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
-  const wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'); // Aufwärmen: erledigt, wenn durchgemacht
+  const isHD=!!(EXTRA[R.id]&&EXTRA[R.id].hd),allDone=R.res.length===R.tasks.length&&R.res.every(x=>x!=null);
+  // Aufwärmen: erledigt, wenn durchgemacht. Hördiktat (Jens 6.12.): erledigt, wenn jeder Satz gehört und geschrieben wurde; das Ergebnis steht dabei.
+  const wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'||(isHD&&allDone));
   if(nowDone)S.done[R.id]=dayKey();
   if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
