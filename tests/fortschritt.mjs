@@ -355,6 +355,8 @@ await step('Hördiktat', async () => {
   check(r.last === 100 && r.txt.includes('Das sitzt sicher!')&&!r.txt.includes('Note'), 'fehlerfreies Diktat: 100 %, „Das sitzt sicher!“, keine Schulnote sichtbar');
   r = await ev(page, hd('h5', `(a)=>a.replace(/Wollknäuel/g,'Wolknäul')`));
   check(r.out.filter(x => x.e > 0).length === 1, 'gleiches Wort zweimal gleich falsch geschrieben: zählt nur einmal (Wiederholungsfehler)');
+  r = await ev(page, hd('h3', `(a,i)=>i>=2?a.replace(/, das /,', '):a`));
+  check(r.out[2].e >= 1 && r.out[3].e >= 1, 'dasselbe Wort zweimal ausgelassen: zählt beide Male (nur gleich falsch Geschriebenes ist Wiederholungsfehler)');
   check(await ev(page, `zsCredit({err:3,req:10},1)===0.7&&zsCredit({err:1,req:10},1)===0.9&&zsCredit({err:6,req:10},1)===0.4`), 'Kommatext: 7 von 10 Zeichen richtig = 0,7 Punkte (vorher 0), 9 von 10 = 0,9 (vorher 0,5)');
   check(await ev(page, `zsCredit({err:1,req:2},0)===0.5&&zsCredit({err:1,req:1},0)===0&&zsCredit({err:2,req:3},0)===0&&zsCredit({err:0,req:2},0)===1`), 'Kommasatz: halbe Punkte nach Anteil (1 von 2 Kommas = ½)');
   r = await ev(page, hd('h0', `(a)=>a.toLowerCase().replace(/[,.]/g,'')`));
