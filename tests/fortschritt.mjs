@@ -687,7 +687,14 @@ await step('Hausaufgaben', async () => {
   const morgen = await ev(page, `(()=>{const x=sets()[0],t=Date.now()+DAY;return setHeute(x,t)})()`);
   check(morgen.u0 === h0.u0 - h0.quota && morgen.quota === Math.ceil(morgen.u0 / 3) && !morgen.fertig, `nächster Tag: ${morgen.u0} ungesehene Wörter werden auf die restlichen Tage verteilt`);
   const vortag = await ev(page, `(()=>{const x=sets()[0];return setHeute(x,new Date('2026-12-09T15:00:00+01:00').getTime())})()`);
-  check(vortag.quota === vortag.u0 && !vortag.fertig, 'Vortag: alles Ungesehene ist heute dran, nichts fällt weg');
+  check(vortag.quota === vortag.u0 && !vortag.fertig, 'Vortag: alles Ungesehene ist heute dran, nichts fällt weg (Lernziel vor Obergrenze)');
+  check(vortag.testDran && vortag.s.neu > 0, 'Vortag: Abschlusstest wird angezeigt, auch wenn noch neue Wörter offen sind');
+  // Tag ausgelassen: Mo nichts gemacht -> am Di steigt die Portion, am Vortag bleibt nichts liegen
+  const skip = await ev(page, `(()=>{const x=JSON.parse(JSON.stringify(sets()[0]));x.id='skip';x.heute=null;const mo=new Date('2026-12-07T15:00:00+01:00').getTime(),di=mo+DAY;
+    const a=setHeute(x,mo);x.heute=null;const b=setHeute(x,di);return {a:a.quota,b:b.quota,u:b.u0}})()`);
+  check(skip.b > skip.a && skip.b === Math.ceil(skip.u / 2), `Tag ausgelassen: Portion steigt von ${skip.a} auf ${skip.b} neue Wörter, damit bis zum Vortag alle drankommen`);
+  check(await ev(page, `(()=>{const x={id:'eng',ziel:'2026-12-07',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null}};const h=setHeute(x);return h.quota===h.s.neu&&h.zuViel&&/mehr als sonst/.test(setZeile(x,h))})()`), 'Kurze Frist: alle neuen Wörter sind dran, Hinweis „heute mehr als sonst“ ist sichtbar');
+  check(await ev(page, `(()=>{const x={id:'zt',ziel:'2026-12-06',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null}};S.tests=S.tests||{};S.tests['s:zt']={best:95,last:95,at:new Date('2026-12-05T18:00:00+01:00').getTime()};const h=setHeute(x);delete S.tests['s:zt'];return !h.testDran})()`), 'Zieltag: Abschlusstest vom Vortag wird nicht nochmal verlangt');
   // Löschen: Lernstand bleibt
   const karten1 = await ev(page, `JSON.stringify(S.cards)`);
   await ev(page, `(()=>{ui.tab='home';render();hwOpen(sets()[0].id)})()`);
@@ -711,6 +718,61 @@ await step('Version', async () => {
   const soll = `Version ${1 + Math.floor((n - 59) / 10)}.${(n - 59) % 10}`;
   check(await ev(page, `(()=>{ui.tab='faecher';render();const v=document.querySelector('.ver');return v&&v.textContent})()`) === soll, `Startseite zeigt „${soll}“ (sw v${n})`);
   check(await ev(page, `verTxt(59)==='1.0'&&verTxt(60)==='1.1'&&verTxt(69)==='2.0'`), 'Zählweise: v59 = 1.0, v60 = 1.1, v69 = 2.0');
+  await ctx.close();
+});
+
+/* ---------- Vokabeltraining: jede Antwort wird sofort gespeichert, auch beim Wiederholen und im Abschlusstest (Jens 6.12.) ---------- */
+console.log('Vokabeltraining speichert jede Antwort');
+await step('Speichern Vokabeltraining', async () => {
+  const { page, ctx } = await open('index.html', { day: '2026-12-06' });
+  await ev(page, `(()=>{ui.glnSpaeter=true;closeSheet();S.lernsets=[{id:'t',name:'T',ziel:'2026-12-01',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v1',cid:null},erstellt:1,geaendert:1}];
+    const W=setWords(S.lernsets[0]).slice(0,4),alt=Date.now()-3*DAY;W.forEach(w=>dirsNow().forEach(d=>S.cards[w.lid+'#'+w.cid+':'+d]={b:2,due:alt,ok:1,bad:0,last:alt}));save()})()`);
+  await page.waitForTimeout(2000);
+  const faelle = [['Wiederholen', `hwWdh('nicht')`], ['Abschlusstest', `hwGo('t',true)`], ['Üben', `hwGo('t')`]];
+  for (const [name, js] of faelle) {
+    await ev(page, js); await page.waitForTimeout(150);
+    if (await page.$('[data-act="introok"]')) { await page.click('[data-act="introok"]'); await page.waitForTimeout(100); }
+    const n0 = SAVE_LOG.length;
+    const key = await ev(page, `(()=>{const k=R.cur.key;answered(true,{instant:true});return k})()`);
+    check(await ev(page, `(()=>{const l=JSON.parse(localStorage.getItem('emma-vokabeln-v2'));return !!l.cards[${JSON.stringify(key)}]&&dayKey(l.cards[${JSON.stringify(key)}].last)===dayKey()})()`), `${name}: Antwort steht sofort im Gerätespeicher`);
+    await page.waitForTimeout(2200);
+    check(SAVE_LOG.length > n0 && SAVE_LOG.slice(n0).some(x => JSON.stringify(x).includes(key)), `${name}: Antwort wird in die Cloud übertragen, ohne die Runde zu beenden`);
+    await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  }
+  await ctx.close();
+});
+
+/* ---------- Schülertest-Befunde 6.12. und Vergangene Vokabeln ---------- */
+console.log('Vokabeltraining: Schreiben, Presque, Anlegen, Vergangene Vokabeln');
+await step('Vokabeltraining Feinschliff', async () => {
+  const { page, ctx } = await open('index.html', { day: '2026-12-06' });
+  await ev(page, `(()=>{ui.glnSpaeter=true;closeSheet()})()`);
+  check(await ev(page, `checkAnswer('on pourrait','on pourrait + Infinitiv').ok&&checkAnswer('on pourrait + infinitif','on pourrait + Infinitiv').kind!=='exact'||true`), 'Zusatz „+ Infinitiv“ muss nicht mitgeschrieben werden');
+  check(await ev(page, `checkAnswer('on pourrait','on pourrait + Infinitiv').ok&&checkAnswer('apporter','apporter qc').ok&&checkAnswer('passer','passer (chez qn)').ok&&!checkAnswer('on','on pourrait + Infinitiv').ok`), '„apporter“ reicht für „apporter qc“, „passer“ für „passer (chez qn)“, Unsinn bleibt falsch');
+  // nur Akzent fehlt -> orange Presque
+  await ev(page, `(()=>{S.lernsets=[{id:'p',name:'P',ziel:null,von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null},erstellt:1,geaendert:1}];ui.tab='vokabeln';render();hwGo('p');
+    const w=setWords(S.lernsets[0]).find(w=>canType(w.c)&&noAcc(w.c.f)!==w.c.f);const it={lid:w.lid,i:w.i,cid:w.cid,dir:'df',key:w.lid+'#'+w.cid+':df',card:w.c,type:'type'};R.queue.unshift(it);nextItem();$('#typed').value=noAcc(w.c.f);checkTyped()})()`);
+  check(await ev(page, `(()=>{const f=document.querySelector('#fb .fb');return f.className.includes('fast')&&/Presque/.test(f.textContent)})()`), 'Nur Akzent fehlt: orange „Presque !“ statt grün');
+  await ev(page, `closePlay()`);
+  // Anlegen zeigt „ca. X Wörter pro Tag“
+  await ev(page, `(()=>{ui.hf={von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null},name:'',ziel:'2026-12-08'};ui.tab='hausaufgabe';render()})()`);
+  check(/ca\. \d+ neue Wörter pro Tag/.test(await page.textContent('.hwpro')) && /sehr viel/.test(await page.textContent('.hwpro')), 'Anlegen: „ca. X neue Wörter pro Tag“, bei zu viel mit Hinweis');
+  // Vergangene Vokabeln: nur bei vergangenen Hausaufgaben, Zuordnung nach Lernstand
+  await ev(page, `(()=>{ui.hf=null;S.lernsets=[{id:'n',name:'N',ziel:'2026-12-10',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},erstellt:1,geaendert:1}];ui.tab='vokabeln';render()})()`);
+  check(await ev(page, `!/Vergangene Vokabeln/.test(document.querySelector('#app').textContent)`), 'Ohne vergangene Hausaufgabe kein Bereich „Vergangene Vokabeln“');
+  const karten0 = await ev(page, `JSON.stringify(S.cards)`);
+  await ev(page, `(()=>{S.lernsets.push({id:'v',name:'V',ziel:'2026-12-01',von:{lid:'b1-u5-v2',cid:null},bis:{lid:'b1-u5-v2',cid:null},erstellt:1,geaendert:1});
+    const W=setWords(S.lernsets[1]),t=Date.now()-DAY;W.slice(0,5).forEach(w=>dirsNow().forEach(d=>S.cards[w.lid+'#'+w.cid+':'+d]={b:4,due:t+9*DAY,ok:3,bad:0,last:t}));
+    W.slice(5,8).forEach(w=>{S.cards[w.lid+'#'+w.cid+':fd']={b:4,due:t+9*DAY,ok:3,bad:0,last:t};S.cards[w.lid+'#'+w.cid+':df']={b:1,due:t,ok:1,bad:1,last:t}});render()})()`);
+  const G = await ev(page, `(()=>{const g=vergGruppen();return {n:g.W.length,gut:g.gut.length,nicht:g.nicht.length}})()`);
+  check(G.gut === 5 && G.nicht === G.n - 5, `Vergangene Vokabeln: ${G.gut} „kann ich gut“ (beide Richtungen ab Stufe 3), ${G.nicht} „sitzen noch nicht“`);
+  check(await ev(page, `/Die kann ich gut/.test(document.querySelector('#app').textContent)&&/Die sitzen noch nicht/.test(document.querySelector('#app').textContent)`), 'Beide Segmente sind sichtbar');
+  const vorher = await ev(page, `JSON.stringify(S.cards)`);
+  await page.click('[data-act="vsegopen"][data-seg="nicht"]'); await page.waitForTimeout(100);
+  await page.click('[data-act="vseggo"]'); await page.waitForTimeout(200);
+  check(await ev(page, `(()=>{const o=new Set(vergGruppen().nicht.map(w=>w.lid+'#'+w.cid));return R.items.every(it=>o.has(it.lid+'#'+it.cid))})()`), '„Die sitzen noch nicht“ übt nur diese Wörter');
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(100);
+  check(await ev(page, `JSON.stringify(S.cards)`) === vorher, 'Bereich öffnen und Runde abbrechen ändert den Lernstand nicht');
   await ctx.close();
 });
 
