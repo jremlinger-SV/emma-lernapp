@@ -645,7 +645,10 @@ await step('Hausaufgaben', async () => {
   const { page, ctx } = await open('index.html', { day: '2026-12-06' });
   await ev(page, `(()=>{ui.glnSpaeter=true;closeSheet()})()`);
   const karten0 = await ev(page, `JSON.stringify(S.cards)`);
-  await page.click('[data-act="fach"]'); await page.waitForTimeout(150);
+  check(await ev(page, `(()=>{ui.tab='faecher';render();return !!document.querySelector('.fach.aktiv .hwi')})()`), 'Vokabeltraining-Icon ist auch ohne Hausaufgabe zu sehen');
+  await page.click('.fach.aktiv .hwi'); await page.waitForTimeout(150);
+  check(await ev(page, `ui.tab==='vokabeln'&&$('#tabs').hidden&&!!document.querySelector('[data-act="hwneu"]')`), 'Icon führt in den eigenen Bereich Vokabeltraining (ohne Französisch-Menü)');
+  check(await ev(page, `(()=>{ui.tab='home';render();const ok=!document.querySelector('.hwpanel');ui.tab='vokabeln';render();return ok})()`), 'Französisch-Seite zeigt keine Hausaufgaben (Bereiche getrennt)');
   await ev(page, `closeSheet()`);
   await page.click('[data-act="hwneu"]'); await page.waitForTimeout(150);
   await page.selectOption('select[data-hf="von"]', 'b1-u5-v1'); await page.waitForTimeout(80);

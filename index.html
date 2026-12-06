@@ -566,7 +566,7 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .fach .hwb.a-rot{background:var(--a-rot);color:var(--a-ink)} .fach .hwb.a-orange{background:var(--a-orange);color:var(--a-ink)} .fach .hwb.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
 .fach .hwb svg{width:14px;height:14px}
 .fach .hwlbl{font-size:12px;font-weight:800;color:var(--muted)}
-@media (min-width:740px){.v-home>.hwpanel{grid-column:1/-1}}
+.fach .hwi{cursor:pointer}
 .ver{margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted);font-weight:700}
 </style>
 </head>
@@ -976,13 +976,13 @@ function renderTabs(){
   $('#tabs nav').innerHTML=tabs.map(([id,l,ic])=>'<button data-tab="'+id+'"'+(ui.tab===id?' aria-current="page"':'')+(id==='gln'?' class="glntab"':'')+'>'+ic+l+(id==='gln'&&dl!=null&&dl>=0?'<span class="tbadge num">'+(dl===0?'!':dl)+'</span>':'')+'</button>').join('');
 }
 function render(){
-  $('#tabs').hidden = ui.tab==='faecher';
+  $('#tabs').hidden = ui.tab==='faecher'||ui.tab==='vokabeln'||ui.tab==='hausaufgabe'; // Vokabeltraining = eigener Bereich ohne Französisch-Menü
   if(ui.tab==='faecher'){ $('#app').innerHTML='<div class="view">'+viewFaecher()+'</div>'; return; }
   renderTabs();
   if(!ORDER.length){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Einen Moment …</h1></div><p class="muted">Die Vokabeln werden geladen.</p></div>';return}
   if(ui.tab==='gln'&&!GLN) ui.tab='home';
   if(ui.tab==='zettel'&&!zettel()) ui.tab='home';
-  const v={home:viewHome,lessons:viewLessons,gln:viewGLN,zettel:viewZettel,album:viewAlbum,more:viewMore,hausaufgabe:viewHausaufgabe}[ui.tab]||viewHome;
+  const v={home:viewHome,lessons:viewLessons,gln:viewGLN,zettel:viewZettel,album:viewAlbum,more:viewMore,hausaufgabe:viewHausaufgabe,vokabeln:viewVokabeln}[ui.tab]||viewHome;
   $('#app').innerHTML='<div class="view v-'+(v===viewHome?'home':ui.tab)+'">'+v()+'</div>';
   if(hwDirty){hwDirty=false;save()} // Tagesbeginn der Hausaufgaben merken
 }
@@ -1183,7 +1183,6 @@ function viewHome(){
       return `<div class="small">Heute dran: ${esc(D.titel||('Tag '+D.tag))}</div><div class="hbar" role="img" aria-label="Heute ${P.done} von ${P.n} Schritten geschafft"><i style="width:${P.n?Math.min(100,P.done/P.n*100):0}%"></i></div><div class="small">${P.done>=P.n?'Tagesplan geschafft! ':'Tagesplan: '+P.done+' von '+P.n+' Schritten geschafft · '}${n} Aufgaben heute</div>${(u=>u?`<div class="small"><b>${u} GLN-Wörter hast du noch nie gesehen</b></div>`:'')(wordsUnseen(GLN_LIDS))}`})():''}
     ${GM?'':`<div class="small">${coreBlocks().filter(b=>blockGreen(b.id)).length} von ${coreBlocks().length} Übungen grün · Vokabeln ${glnVocabStats().pct} %</div>`}</div>
     <span class="go">${ICON.target}</span></button>`})():''}
-  ${hwPanel()}
   ${GM?'':`<section class="goal ${n>=goal?'a-gruen':n>0?'a-orange':'a-rot'}" aria-label="Tagesziel">
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="11"/>
       <circle cx="50" cy="50" r="44" fill="none" stroke="var(--sun)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
@@ -1462,19 +1461,24 @@ function hwStatus(){ // fürs Icon auf der Startseite
 }
 const KARTEI_SVG='<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="5" width="26" height="19" rx="3" fill="#fff" opacity=".55" transform="rotate(8 22 14)"/><rect x="5" y="13" width="28" height="21" rx="3" fill="#fff"/><path d="M10 20h18M10 25h13" stroke="#d9822b" stroke-width="2.4" stroke-linecap="round"/><path d="M5 17h28" stroke="#e0362c" stroke-width="1.4"/></svg>';
 function hwIcon(unter){ // Jens 6.12.: quadratisch, 25 % kleiner als das Fachicon, darunter „Vokabeltraining“
-  const h=hwStatus(); if(!h) return ''; const u=unter?' unter':'';
+  const h=hwStatus()||{plan:0}; const u=unter?' unter':''; // immer sichtbar (Jens 6.12.), führt ins Vokabeltraining
   const ok=h.plan&&!h.offen, cls=!h.plan?'':ok?' a-gruen':h.angefangen?' a-orange':' a-rot';
   const badge=!h.plan?'':`<b class="hwb${cls}">${ok?ICON.check:h.woerter}</b>`;
   const tt=!h.plan?'Vokabeltraining':ok?'Vokabeltraining: für heute geschafft':'Vokabeltraining: heute noch '+h.woerter+' Wörter';
-  return `<span class="hwi${u}" title="${tt}" aria-label="${tt}"><span class="hwq">${KARTEI_SVG}${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
+  return `<span class="hwi${u}" role="button" data-act="vt" title="${tt}" aria-label="${tt}"><span class="hwq">${KARTEI_SVG}${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
 }
 function wdhDue(){const now=Date.now(),seen=new Set();let n=0;sets().forEach(x=>setWords(x).forEach(w=>{const k=w.lid+'#'+w.cid;if(seen.has(k))return;seen.add(k);if(wDue(w,now))n++}));return n}
+function viewVokabeln(){ // eigener Bereich (Jens 6.12.: nicht mit Französisch-Lektionen/GLN vermischen)
+  return `<button class="back" data-act="vtback">${ICON.back}Alle Fächer</button>
+  <div class="hello"><div><div class="eyebrow">Französisch · Vokabelheft</div><h1>Vokabeltraining</h1></div></div>
+  <p class="erk">Deine Vokabel-Hausaufgaben aus dem Vokabelheft</p>
+  ${hwPanel()}`;
+}
 function hwPanel(){
   const L=sets().map(x=>({x,h:setHeute(x)})).sort((a,b)=>(a.x.ziel&&a.h.plan?0:1)-(b.x.ziel&&b.h.plan?0:1)||String(a.x.ziel||'9').localeCompare(String(b.x.ziel||'9'))||(b.x.erstellt||0)-(a.x.erstellt||0));
   const wd=wdhDue();
   return `<section class="panel hwpanel" aria-label="Vokabel-Hausaufgaben">
-    <div class="row"><h3 class="grow">📒 Vokabel-Hausaufgaben</h3><button class="btn ghost hwneu" data-act="hwneu">+ Neue Hausaufgabe</button></div>
-    <p class="erk">Wörter aus dem Vokabelheft, die du lernen sollst</p>
+    <div class="row"><h3 class="grow">Meine Hausaufgaben</h3><button class="btn ghost hwneu" data-act="hwneu">+ Neue Hausaufgabe</button></div>
     ${L.length?L.map(({x,h})=>{const amp=!h.plan?'':h.fertig?' a-gruen':h.angefangen?' a-orange':' a-rot';
       return `<button class="lesson hwrow${amp}" data-act="hwopen" data-sid="${esc(x.id)}">
         <span class="stk${h.plan&&h.fertig?' got green':''}">${h.plan&&h.fertig?ICON.check:'📒'}</span>
@@ -1541,7 +1545,7 @@ function hwSpeichern(){
   let x=f.id&&S.lernsets.find(s=>s.id===f.id);
   if(x) Object.assign(x,{name,ziel:f.ziel||null,von:f.von,bis:f.bis,geaendert:now,heute:null});
   else{x={id:'s'+now.toString(36)+Math.random().toString(36).slice(2,5),name,ziel:f.ziel||null,von:f.von,bis:f.bis,erstellt:now,geaendert:now};S.lernsets.push(x)}
-  setHeute(x); save(); ui.hf=null; ui.tab='home'; render(); window.scrollTo(0,0); toast('Hausaufgabe gespeichert');
+  setHeute(x); save(); ui.hf=null; ui.tab='vokabeln'; render(); window.scrollTo(0,0); toast('Hausaufgabe gespeichert');
 }
 function hwOpen(id){
   const x=setById(id); if(!x) return; const h=setHeute(x), s=h.s, W=setWords(x);
@@ -2395,7 +2399,9 @@ document.addEventListener('click',e=>{
   if(a==='hwgo') return hwGo(t.dataset.sid);
   if(a==='hwtest') return hwGo(t.dataset.sid,true);
   if(a==='hwwdh') return hwWdh();
-  if(a==='hwzurueck'){ui.hf=null;ui.tab='home';render();window.scrollTo(0,0);return}
+  if(a==='hwzurueck'){ui.hf=null;ui.tab='vokabeln';render();window.scrollTo(0,0);return}
+  if(a==='vt'){ui.confirmTest=false;ui.tab='vokabeln';render();window.scrollTo(0,0);return}
+  if(a==='vtback'){ui.tab='faecher';render();window.scrollTo(0,0);return}
   if(a==='hwgenau'){ui.hf.genau=!ui.hf.genau;if(!ui.hf.genau){ui.hf.von.cid=null;ui.hf.bis.cid=null}return render()}
   if(a==='hwohne'){ui.hf.ziel='';return render()}
   if(a==='hwspeichern') return hwSpeichern();
