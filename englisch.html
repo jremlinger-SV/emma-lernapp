@@ -98,6 +98,7 @@ p{margin:0}
 .linkbtn{font-weight:800;color:var(--blue);align-self:flex-start;padding:4px 0}
 .result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:12px}
 .result h2{font-size:30px}
+.schulnote{margin:0;font-weight:800;font-size:18px;padding:6px 14px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset}.schulnote b{font-size:22px}.schulnote span{font-weight:600;opacity:.75}
 .figur{width:150px;height:150px}
 .pop{animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
@@ -245,6 +246,12 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
+/* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
+const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
+// Jens 6.12.: keine Schulnote zeigen, sondern in Worten sagen, wie gut es sitzt (Stufen nach dem Notenschlüssel)
+const NOTE_TXT=['','Das sitzt sicher!','Das kannst du gut.','Das klappt schon meistens.','Die Hälfte sitzt schon.','Da hakt es noch.','Das üben wir nochmal.'];
+const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOTE_TXT[n]}</p>`};
+const fmtP=x=>String(Math.round(x*2)/2).replace('.',','); // Punkte wie in der Schule auf halbe gerundet
 /* =========================================================
    Englisch · GLN Fr 18.12.2026 · Green Line 1 (Klett)
    Inhalt (Vokabeln S. 178–188, Übungen, Plan) kommt privat aus Supabase (lernapp_inhalte, fach 'englisch').
@@ -482,11 +489,20 @@ function variants(en){const out=new Set();const base=en.replace(/…/g,'').trim(
   return out}
 function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
-function judgeWord(input,w){const n=norm(input);if(!n)return 'no';const vs=variants(w.en);if(vs.has(n))return 'ok';
+// Schulmodus (Jens 6.12.): Großschreibung zählt, wo sie im Englischen Pflicht ist (I, Monday, English …). Kleingeschrieben = ½ Punkt.
+const normC=s=>String(s).replace(/[’‘`´]/g,"'").replace(/…|\.\.\./g,' ').replace(/[.!?,;:]/g,' ').replace(/\s+/g,' ').trim();
+function caseOk(input,en){if(!/[A-Z]/.test(en))return true;const u=normC(input);
+  const forms=[en.replace(/…/g,'').trim()].concat(en.split(/\s*\/\s*/));forms.slice().forEach(f=>{forms.push(f.replace(/\([^)]*\)/g,''));forms.push(f.replace(/[()]/g,''))});
+  // ganze Sätze/Ausdrücke (enden mit . ? ! …): der erste Buchstabe ist egal, nur Großschreibung im Inneren zählt (z. B. „I“)
+  const lc1=x=>x.charAt(0).toLowerCase()+x.slice(1),satz=/[.?!…]\s*$/.test(en.trim());
+  return forms.some(f=>{let c=normC(f),v=u;if(satz){c=lc1(c);v=lc1(v)}return c===v||(c.startsWith('to ')&&c.slice(3)===v)})}
+// Punkte: ok = 1, near (ein Buchstabe falsch) oder case (Großschreibung) = ½, sonst 0
+const CREDIT={ok:1,near:.5,case:.5,no:0};
+function judgeWord(input,w){const n=norm(input);if(!n)return 'no';const vs=variants(w.en);if(vs.has(n))return caseOk(input,w.en)?'ok':'case';
   // gleiches deutsches Wort mit anderem englischen Eintrag (z. B. Lampe) zählt auch
   if(D.vok.some(x=>x!==w&&x.de===w.de&&variants(x.en).has(n)))return 'ok';
   for(const v of vs){if(v.length>3&&lev(n,v)<=1)return 'near'}return 'no'}
-function judgeTask(input,t){const n=norm(input);const ok=[t.a].concat(t.alt||[]).map(norm);if(ok.includes(n))return 'ok';
+function judgeTask(input,t){const n=norm(input);const ok=[t.a].concat(t.alt||[]).map(norm);if(ok.includes(n))return [t.a].concat(t.alt||[]).some(x=>!/[A-Z]/.test(x)||normC(x)===normC(input))?'ok':'case';
   const m=ok[0];if(m.length>3&&lev(n,m)===1)return 'near';return 'no'}
 
 /* ---------- Runden ---------- */
@@ -574,8 +590,9 @@ function drawTiles(){$('#line').innerHTML=R.line.map((x,j)=>`<button class="tile
   $('#pool').innerHTML=R.tiles.map((x,j)=>`<button class="tile${R.line.includes(x)?' used':''}" data-act="tile" data-j="${j}">${esc(x.w)}</button>`).join('');
   $('#chk').disabled=R.line.length!==R.tiles.length}
 function fbHTML(kind,head,body){return `<div class="fb ${kind} pop"><div class="h">${head}</div>${body?`<div>${body}</div>`:''}</div>`}
-function grade(ok,st,extra){
-  const first=st.first;if(first){R.graded++;if(ok)R.right++}countAnswer(ok);
+function grade(cr,st,extra){
+  const credit=cr===true?1:cr===false?0:cr,ok=credit===1; // halbe Punkte (Schulmodus): zählen fürs Ergebnis, das Wort wird trotzdem nochmal geübt
+  const first=st.first;if(first){R.graded++;R.right+=credit}countAnswer(ok);
   if(st.w)recWord(st.w,ok,first&&(st.k==='type'));
   if(st.id)recTask(st.id,ok);
   if(st.k==='mc'&&!ok&&W[st.w])recWord(st.w,false,false);
@@ -587,13 +604,13 @@ function grade(ok,st,extra){
 function check(){if(R.ans)return;const st=R.steps[R.i];
   if(st.k==='type'){const inp=$('#inp');const v=inp.value;if(!v.trim()){inp.focus();return}const w=W[st.w];const r=judgeWord(v,w);R.ans=true;
     inp.classList.add(r==='ok'?'ok':'bad');inp.readOnly=true;
-    $('#fb').innerHTML=r==='ok'?fbHTML('ok','Richtig!',`<b>${esc(w.en)}</b>`):r==='near'?fbHTML('near','Fast!',`Richtig geschrieben: <b>${esc(w.en)}</b>`):fbHTML('no','Richtig ist:',`<b>${esc(w.en)}</b>`);
-    speak(w.en);grade(r==='ok',st);afterAnswer();return}
+    $('#fb').innerHTML=r==='ok'?fbHTML('ok','Richtig!',`<b>${esc(w.en)}</b>`):r==='near'?fbHTML('near','Fast! ½ Punkt',`Richtig geschrieben: <b>${esc(w.en)}</b>`):r==='case'?fbHTML('near','Fast! ½ Punkt',`Achte auf den großen Anfangsbuchstaben: <b>${esc(w.en)}</b>`):fbHTML('no','Richtig ist:',`<b>${esc(w.en)}</b>`);
+    speak(w.en);grade(CREDIT[r],st);afterAnswer();return}
   const t=TASK[st.id];
   if(t.t==='tipp'){const inp=$('#inp');const v=inp.value;if(!v.trim()){inp.focus();return}const r=judgeTask(v,t);R.ans=true;inp.classList.add(r==='ok'?'ok':'bad');inp.readOnly=true;
     $('#q').innerHTML=gapHTML(t.s.replace(/^Look at the (picture|family tree)\. /,''),t.a,r==='ok'?'fill':'fillbad');
-    $('#fb').innerHTML=r==='ok'?fbHTML('ok','Richtig!',''):fbHTML(r==='near'?'near':'no',r==='near'?'Fast! Achte auf die Schreibung:':'Richtig ist:',`<b>${esc(t.a)}</b>`+tipFor(t));
-    speak(fillSentence(t));grade(r==='ok',st);afterAnswer();return}
+    $('#fb').innerHTML=r==='ok'?fbHTML('ok','Richtig!',''):fbHTML(r==='no'?'no':'near',r==='near'?'Fast! ½ Punkt. Achte auf die Schreibung:':r==='case'?'Fast! ½ Punkt. Achte auf den großen Anfangsbuchstaben:':'Richtig ist:',`<b>${esc(t.a)}</b>`+tipFor(t));
+    speak(fillSentence(t));grade(CREDIT[r],st);afterAnswer();return}
   if(t.t==='ordnen'){const got=R.line.map(x=>x.w).join(' ');const ok=norm(got)===norm(t.a)||norm(got.replace(/ '/g,"'"))===norm(t.a);R.ans=true;
     $('#fb').innerHTML=ok?fbHTML('ok','Richtig!',esc(t.a)):fbHTML('no','Richtig ist:',`<b>${esc(t.a)}</b>`+tipFor(t));speak(t.a);grade(ok,st);afterAnswer()}}
 function fillSentence(t){return (t.s||'').replace(/^Look at the (picture|family tree)\. /,'').replace('___',t.a).replace(/\s*\([^)]*\)\s*$/,'').replace(/\s*\([^)]*\)/g,'')}
@@ -640,9 +657,9 @@ function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100,good=p
   if(nowDone)S.done[R.key]=Date.now();save();
   logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
-  const stars=R.right;const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
+  const stars=Math.floor(R.right);const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
   $('#pi').innerHTML=`<div class="result pop">${figurSVG(good)}<h2>${esc(say)}</h2>
-   <p class="muted" style="font-weight:800">${R.graded?`${R.right} von ${R.graded} beim ersten Mal richtig`:'Geschafft!'} · ⭐ +${stars}</p>
+   <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:'Geschafft!'} · ⭐ +${stars}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
    ${R.key&&!nowDone&&!wasDone?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}

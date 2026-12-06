@@ -562,8 +562,9 @@ function joinTok(items){let out='',open=false,glue=true;
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.) ---------- */
 // Notenschlüssel wie bei Klassenarbeiten: ab 92 % = 1, 81 % = 2, 67 % = 3, 50 % = 4, 30 % = 5, darunter 6
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
-const NOTE_TXT=['','sehr gut','gut','befriedigend','ausreichend','mangelhaft','ungenügend'];
-const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">Schulnote: <b>${n}</b> <span>(${NOTE_TXT[n]})</span></p>`};
+// Jens 6.12.: keine Schulnote zeigen, sondern in Worten sagen, wie gut es sitzt (Stufen nach dem Notenschlüssel)
+const NOTE_TXT=['','Das sitzt sicher!','Das kannst du gut.','Das klappt schon meistens.','Die Hälfte sitzt schon.','Da hakt es noch.','Das üben wir nochmal.'];
+const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOTE_TXT[n]}</p>`};
 // Diktat wie in der Schule: Fehler im ganzen Text zählen (Wortfehler, Groß/klein, Satzzeichen; gleicher Wortfehler nur einmal),
 // Bewertung nach Fehlern pro 100 Wörter: bis 1 → 1, bis 4 → 2, bis 7 → 3, bis 10 → 4, bis 14 → 5, darüber 6.
 const HD_BAND=[[0,1,100,92],[1,4,92,81],[4,7,81,67],[7,10,67,50],[10,14,50,30],[14,25,30,0]];
