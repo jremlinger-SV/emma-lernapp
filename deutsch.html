@@ -833,7 +833,7 @@ function check(){const t=R.tasks[R.i];if(R.done)return;if(t.t==='hd'){checkHD(t)
   rerenderZS();const b=document.querySelector('[data-act="check"]');if(b)b.remove();const pk=$('#picker');if(pk)pk.hidden=true;
   const why=r.codes.map(c=>`<div class="ruleline">${c==='X'&&t.mode==='komma'?RULE.X.replace('kein Zeichen','kein Komma'):RULE[c]}</div>`).concat([...new Set(r.gapErr)].map(a=>`<div class="ruleline">${gapWhy(a)}</div>`));
   finish(credit,t,{codes:r.codes.join('')+(r.gapErr.length?'L':''),why,sum:t.long?`${r.req-Math.min(r.err,r.req)} von ${r.req} Zeichen richtig${r.err?' · '+r.err+' Fehler':''}`:''})}
-function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit);
+function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit);save(); // jede Antwort sofort sichern (vorher erst am Rundenende)
   LernLog.ev('ans',{k:(t.key||R.id)+'#'+LernLog.id(t.x||(t.q+(t.ctx||[]).join('|'))),ty:t.t,ok:credit===1,c:credit>0&&credit<1?credit:null,f:credit<1?(o.codes||t.t):null,ms:LernLog.ms(R.shown),h:t._plays||null});
   const ok=credit===1,near=credit>0&&credit<1;beep(ok);
   const why=o.why?o.why.join(''):t.why?`<div class="ruleline">${t.why}</div>`:'';

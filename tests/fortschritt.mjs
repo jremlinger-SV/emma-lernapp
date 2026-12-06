@@ -104,6 +104,11 @@ await step('Deutsch', async () => {
   await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>1);R.i=R.tasks.length;showResult()})()`);
   check(await ev(page, `isDone('${id}')`), 'zu Ende mit 100 %: abgehakt');
   check(await ev(page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return h.steps.length===h.n&&h.done===1})()`), 'Startseiten-Übersicht zählt genau diesen einen Schritt');
+  // Speichern (Bewertungs-Prüfung 6.12.): jede Antwort wird sofort gesichert, auch wenn Emma die Runde abbricht
+  const id2 = await ev(page, `PLAN[defaultDay()].steps[1]`);
+  await ev(page, `(()=>{startStep('${id2}');showTask();finish(1,R.tasks[0]);closePlay()})()`);
+  check(await ev(page, `(()=>{const s=JSON.parse(localStorage.getItem('emma-deutsch-v1'));const k='${id2}';return !!(s.st[k]&&s.st[k].n===1)})()`), 'Runde nach 1 Antwort abgebrochen: die Antwort ist gespeichert');
+  check(await ev(page, `!isDone('${id2}')`), 'abgebrochene Runde ist trotzdem NICHT abgehakt');
   await ctx.close();
 });
 
