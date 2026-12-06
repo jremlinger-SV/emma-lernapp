@@ -247,6 +247,20 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .ruleline b{color:var(--ink)}
 .corr{font-size:17px;line-height:1.6;background:var(--surface);border-radius:12px;padding:8px 12px}
 .leg{font-size:13px;color:var(--muted);font-weight:700;display:flex;gap:12px;flex-wrap:wrap}
+.dk{display:flex;flex-direction:column;gap:10px}
+.dkgo,.dkpause{width:100%;min-height:84px;border-radius:22px;font:800 28px/1 var(--f-display);color:#fff;background:var(--blue);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.dkpause{background:#1b2550;min-height:96px;font-size:32px}
+.dkpause.on{background:var(--mint)}
+.dkgo:active,.dkpause:active{transform:translateY(2px)}
+.dkrow{display:flex;gap:10px;flex-wrap:wrap}
+.dkst{font-weight:800;font-size:19px;text-align:center}
+.dkdots{display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px;color:var(--muted);font-weight:700}
+.dkdots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dkdots i.d{background:var(--mint)}.dkdots i.c{background:var(--blue);transform:scale(1.25)}
+.dkdots span{margin-left:6px}
+.dkbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.dkbar i{display:block;height:100%;width:0;background:var(--mint);transition:width .1s linear}
+.dkvoice{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted);font-weight:700}
+.dkvoice button{min-height:36px;padding:0 12px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset;font-weight:800;font-size:14px}
+.dkvoice button.on{background:var(--blue-soft);box-shadow:0 0 0 2px var(--blue) inset;color:var(--blue)}
 .hdin{width:100%;font:600 20px/1.5 var(--f-body);border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);color:var(--ink);resize:vertical}
 .hdin:disabled{opacity:.8}
 .hw{color:var(--tomato-ink);background:var(--tomato-soft);border-radius:4px;padding:0 2px;font-weight:800}
@@ -269,6 +283,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
  .optlong{font-size:20px}
  .pair{font-size:21px}
  .hdin{font-size:26px;min-height:170px}
+ .dkgo{min-height:96px;font-size:32px} .dkpause{min-height:110px;font-size:38px} .dkvoice{font-size:16px} .dkvoice button{min-height:44px;font-size:17px;padding:0 16px}
  .fb{font-size:18px} .fb .why div,.ruleline{font-size:18px}
  .corr{font-size:21px}
  .merk ul{font-size:18px} .merk .bsp{font-size:17px}
@@ -787,7 +802,7 @@ function startWarm(){
   const ord=[tasks[0]].concat(MODS.flatMap(m=>tasks.filter(t=>t._mod===m.id))).slice(0,WARM_MAX);
   R={id:'warm',title:'Aufwärmen vor dem GLN',mode:'station',key:null,tasks:ord,i:0,res:[],intro:null};openPlay()}
 function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
-function closePlay(){if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
+function closePlay(){dkStop();if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
   <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
 function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
@@ -799,10 +814,10 @@ function instr(t){if(t.t==='mc')return esc(t.q);
   return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
 function showTask(){
   if(R.i>=R.tasks.length){showResult();return}
-  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();
+  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();dkStop();DK.n=0;
   const kind=(t.title?t.title+' · ':'')+(t.src||'');
   let body='';
-  if(t.t==='hd'){body=`<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" data-act="hdplay">🔊 Satz anhören</button><button class="btn ghost" data-act="hdslow">🐢 langsam</button></div>
+  if(t.t==='hd'){body=`<div id="dk" class="dk">${dkHTML(t)}</div>
     <textarea id="hdin" class="hdin" rows="4" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Hier schreiben …">${esc(t._u||'')}</textarea>
     <button class="btn wide" data-act="check">Prüfen</button>`}
   else if(t.t==='mc'){body=`${t.ctx?`<div class="pair">${t.ctx.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}
@@ -812,9 +827,66 @@ function showTask(){
     ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
     <button class="btn wide" data-act="check">Prüfen</button>`}
   $('#pi').innerHTML=`${topHTML()}${t._merk?`<div class="card pop" style="margin-bottom:10px"><div class="kind">Kurz lesen · ${esc(MOD[t._merk].titel)}</div>${merkHTML(MOD[t._merk])}</div>`:''}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
-  if(t.t==='hd'){hdSay(t,.85)}
+  if(t.t==='hd'){dkLoad().then(()=>{if(R&&R.tasks[R.i]===t&&!R.done){dkRender(t);dkDiktat(t)}})}
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
+/* ---------- Diktat-Player (Jens 6.12.): echte Stimmen als Audiodateien, Diktieren in Abschnitten, große Pausetaste ---------- */
+// Audio: audio/diktat/<stimme>/<satz>.m4a (ganzer Satz) und <satz>-a.m4a (Abschnitte hintereinander, Schnittzeiten in index.json).
+// Fehlt eine Datei oder passt der Text nicht, liest die Gerätestimme vor (wie bisher).
+const DK={idx:null,byText:{},ctx:null,buf:{},run:0,src:null,paused:false,st:'idle',part:-1,n:0,wait:null,
+  voice:(()=>{try{return localStorage.getItem('emma-diktat-stimme')}catch(e){return null}})()};
+const dkNorm=s=>s.replace(/[„“"]/g,'').replace(/\s+/g,' ').trim();
+function dkLoad(){if(DK.idx)return Promise.resolve(DK.idx);if(DK._p)return DK._p;
+  DK._p=fetch('audio/diktat/index.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{DK.idx=j||{stimmen:[],saetze:{}};
+    Object.entries(DK.idx.saetze).forEach(([k,s])=>DK.byText[dkNorm(s.text)]=k);
+    if(!DK.idx.stimmen.some(v=>v.id===DK.voice))DK.voice=(DK.idx.stimmen[0]||{}).id||null;return DK.idx});return DK._p}
+function dkKey(t){return DK.byText[dkNorm(hdAnswer(t))]||null}
+function dkCtx(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  if(!DK.ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}DK.ctx=new C()}
+  if(DK.ctx.state!=='running'&&!DK.paused)DK.ctx.resume().catch(()=>{});return DK.ctx}
+function dkBuf(url){if(DK.buf[url])return DK.buf[url];
+  DK.buf[url]=fetch(url).then(r=>{if(!r.ok)throw new Error('fehlt');return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>dkCtx().decodeAudioData(ab,res,rej)));
+  DK.buf[url].catch(()=>delete DK.buf[url]);return DK.buf[url]}
+function dkUrl(k,teil){return `audio/diktat/${DK.voice}/${k}${teil?'-a':''}.m4a`}
+// ein Stück abspielen; Pause friert die Audio-Uhr ein, darum läuft auch die Schreibpause mit der Audio-Uhr
+function dkPlay(buf,off,dur,run){return new Promise(res=>{if(run!==DK.run)return res(false);const c=dkCtx(),s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);
+  s.onended=()=>{if(DK.src===s)DK.src=null;res(run===DK.run)};DK.src=s;s.start(0,off||0,dur||buf.duration)})}
+function dkWait(sec,run){return new Promise(res=>{const c=DK.ctx,end=c.currentTime+sec;DK.wait={end,sec};
+  const h=setInterval(()=>{if(run!==DK.run){clearInterval(h);DK.wait=null;return res(false)}
+    if(DK.skip){DK.skip=false;clearInterval(h);DK.wait=null;return res(true)}
+    const left=end-c.currentTime;const bar=$('#dkwait');if(bar)bar.style.width=Math.max(0,Math.min(100,100-left/sec*100))+'%';
+    if(left<=0){clearInterval(h);DK.wait=null;res(true)}},100)})}
+function dkStop(){DK.run++;DK.paused=false;DK.skip=false;DK.wait=null;try{DK.src&&DK.src.stop()}catch(e){}DK.src=null;
+  if(DK.ctx&&DK.ctx.state==='suspended')DK.ctx.resume().catch(()=>{});try{speechSynthesis.cancel()}catch(e){}DK.st='idle';DK.part=-1}
+function dkWords(s){return s.split(/\s+/).filter(Boolean).length}
+// Ablauf wie in der Schule: einmal ganz – Abschnitt für Abschnitt mit Schreibpause – zum Schluss nochmal ganz
+async function dkDiktat(t,from){const k=dkKey(t);if(!k||!DK.voice||!dkCtx()){hdSay(t,.8);return}
+  dkStop();const run=++DK.run;t._plays++;const s=DK.idx.saetze[k],cuts=s.cuts[DK.voice];DK.n=cuts.length;
+  try{const [ganz,teil]=await Promise.all([dkBuf(dkUrl(k)),dkBuf(dkUrl(k,1))]);if(run!==DK.run)return;
+    if(from==null){DK.st='ganz';DK.part=-1;dkRender(t);if(!await dkPlay(ganz,0,0,run))return;if(!await dkWait(1.2,run))return;from=0}
+    for(let i=from;i<cuts.length;i++){DK.st='teil';DK.part=i;dkRender(t);if(!await dkPlay(teil,cuts[i][0],cuts[i][1],run))return;
+      DK.st='schreib';dkRender(t);if(!await dkWait(2+dkWords(s.abschnitte[i])*1.1,run))return}
+    DK.st='ganz2';DK.part=-1;dkRender(t);if(!await dkPlay(ganz,0,0,run))return;DK.st='fertig';dkRender(t)}
+  catch(e){if(run===DK.run){DK.st='idle';dkRender(t);hdSay(t,.8)}}}
+async function dkSatz(t,slow){const k=dkKey(t);if(!k||!DK.voice||!dkCtx()){hdSay(t,slow?.6:.85);return}
+  dkStop();const run=++DK.run;t._plays++;DK.st=slow?'langsam':'satz';DK.part=-1;dkRender(t);
+  try{const b=await dkBuf(dkUrl(k,slow));if(!await dkPlay(b,0,0,run))return;DK.st='fertig';dkRender(t)}catch(e){if(run===DK.run){DK.st='idle';dkRender(t);hdSay(t,slow?.6:.85)}}}
+function dkPause(){if(DK.st==='idle'||DK.st==='fertig')return;DK.paused=!DK.paused;
+  if(DK.ctx){DK.paused?DK.ctx.suspend():DK.ctx.resume()}
+  try{DK.paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}dkRender(R&&R.tasks[R.i])}
+const DK_TXT={ganz:'Erst einmal den ganzen Satz anhören …',teil:'Hör zu …',schreib:'Jetzt schreiben',ganz2:'Zum Schluss nochmal ganz – lies mit und prüfe',satz:'Ganzer Satz …',langsam:'Langsam in Abschnitten …'};
+function dkHTML(t){const vs=(DK.idx&&DK.idx.stimmen)||[],ok=!!(dkKey(t)&&DK.voice);
+  const running=DK.st!=='idle'&&DK.st!=='fertig';
+  const dots=DK.n&&(DK.st==='teil'||DK.st==='schreib')?`<div class="dkdots">${Array.from({length:DK.n},(_,i)=>`<i class="${i<DK.part?'d':i===DK.part?'c':''}"></i>`).join('')}<span>Abschnitt ${DK.part+1} von ${DK.n}</span></div>`:'';
+  const head=running?`<div class="dkst">${DK.paused?'Pause – tippe auf Weiter, wenn du so weit bist':esc(DK_TXT[DK.st]||'')}</div>${dots}${DK.st==='schreib'&&!DK.paused?'<div class="dkbar"><i id="dkwait"></i></div>':''}`:'';
+  const main=running?`<button class="dkpause${DK.paused?' on':''}" data-act="dkpause" aria-label="${DK.paused?'Weiter':'Pause'}">${DK.paused?'▶︎ Weiter':'⏸ Pause'}</button>
+    <div class="dkrow">${DK.part>=0?`<button class="btn ghost sm" data-act="dkagain">↺ Abschnitt nochmal</button>`:''}${DK.st==='schreib'&&!DK.paused?`<button class="btn ghost sm" data-act="dkskip">Weiter, bin fertig ⏭</button>`:''}<button class="btn ghost sm" data-act="dkstop">■ Stopp</button></div>`
+   :`<button class="dkgo" data-act="dkgo">▶︎ ${DK.st==='fertig'?'Nochmal diktieren':'Diktat starten'}</button>
+    <div class="dkrow"><button class="btn blue sm" data-act="hdplay">🔊 Ganzer Satz</button><button class="btn ghost sm" data-act="hdslow">🐢 Langsam</button></div>`;
+  const pick=ok&&vs.length>1?`<div class="dkvoice"><span>Stimme:</span>${vs.map(v=>`<button class="${v.id===DK.voice?'on':''}" data-act="dkvoice" data-v="${v.id}">${esc(v.name)}</button>`).join('')}</div>`:'';
+  return head+main+pick}
+function dkRender(t){const el=$('#dk');if(el&&t&&R&&R.tasks[R.i]===t)el.innerHTML=dkHTML(t)}
+function dkVoice(t,v){DK.voice=v;try{localStorage.setItem('emma-diktat-stimme',v)}catch(e){}dkSatz(t)}
 function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toast('Schreib zuerst den Satz.');return}
   const r=hdCompare(u,hdAnswer(t));const nTok=tokS(hdAnswer(t)).length||1;
   // Jens 6.12.: Ein Satz mit 2 fehlenden Kommas zählte vorher 0 Punkte. Jetzt zählt der Anteil richtiger Wörter und Zeichen (auf Zehntel).
@@ -895,8 +967,14 @@ document.addEventListener('click',e=>{
   else if(a==='next')next();
   else if(a==='again'){const id=R.id;startStep(id)}
   else if(a==='say'){const m=MOD[b.dataset.mod];say(m.merk.join(' ')+' '+m.bsp.join(' '))}
-  else if(a==='hdplay'){const t=R.tasks[R.i];hdSay(t,.85)}
-  else if(a==='hdslow'){const t=R.tasks[R.i];hdSay(t,.6)}
+  else if(a==='hdplay'){const t=R.tasks[R.i];dkSatz(t)}
+  else if(a==='hdslow'){const t=R.tasks[R.i];dkSatz(t,1)}
+  else if(a==='dkgo'){const t=R.tasks[R.i];dkDiktat(t)}
+  else if(a==='dkpause')dkPause();
+  else if(a==='dkskip')DK.skip=true;
+  else if(a==='dkstop'){dkStop();dkRender(R.tasks[R.i])}
+  else if(a==='dkagain'){const t=R.tasks[R.i];dkDiktat(t,Math.max(0,DK.part))}
+  else if(a==='dkvoice'){const t=R.tasks[R.i];dkVoice(t,b.dataset.v)}
   else if(a==='sayt'){const t=R.tasks[R.i];say(plainText(t))}
   else if(a==='opt'){const t=R.tasks[R.i];if(R.done)return;const i=+b.dataset.i;const A=t.a||0,ok=i===A||(t.ok||[]).includes(i);
     document.querySelectorAll('#inp .opt').forEach(x=>{x.disabled=true;const j=+x.dataset.i;if(j===A||(t.ok||[]).includes(j))x.classList.add('ok')});if(!ok)b.classList.add('bad');finish(ok?1:0,t)}
