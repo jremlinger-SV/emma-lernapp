@@ -104,6 +104,58 @@ await step('Deutsch', async () => {
   await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>1);R.i=R.tasks.length;showResult()})()`);
   check(await ev(page, `isDone('${id}')`), 'zu Ende mit 100 %: abgehakt');
   check(await ev(page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return h.steps.length===h.n&&h.done===1})()`), 'Startseiten-Übersicht zählt genau diesen einen Schritt');
+  // Speichern (Bewertungs-Prüfung 6.12.): jede Antwort wird sofort gesichert, auch wenn Emma die Runde abbricht
+  const id2 = await ev(page, `PLAN[defaultDay()].steps[1]`);
+  await ev(page, `(()=>{startStep('${id2}');showTask();finish(1,R.tasks[0]);closePlay()})()`);
+  check(await ev(page, `(()=>{const s=JSON.parse(localStorage.getItem('emma-deutsch-v1'));const k='${id2}';return !!(s.st[k]&&s.st[k].n===1)})()`), 'Runde nach 1 Antwort abgebrochen: die Antwort ist gespeichert');
+  check(await ev(page, `!isDone('${id2}')`), 'abgebrochene Runde ist trotzdem NICHT abgehakt');
+  await ctx.close();
+});
+
+/* ---------- Mathe: Teilpunkte und Folgefehler (Schulmodus Kl. 6, Jens 6.12.) ---------- */
+console.log('Mathe-Bewertung (Schulmodus)');
+await step('Mathe-Bewertung', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-06' });
+  // Malnehmen Schritt für Schritt: Zähler falsch, mit dem falschen Wert richtig weitergekürzt
+  const r = await ev(page, `(()=>{startStation('mu','schritt');const t=G.mu.schritt();t.key='mu.schritt';R.tasks=[t];R.i=0;R.step=0;showTask();
+    const put=(v)=>{const c=document.querySelector('.step.cur');if(Array.isArray(v)){const w=c.querySelector('input.w'),g=w?Math.floor(v[0]/v[1]):0,z=v[0]-g*v[1];if(w&&g)w.value=g;if(z){c.querySelector('input.z').value=z;c.querySelector('input.n').value=v[1]}}else c.querySelector('input').value=v;check()};
+    const p=t.steps[0].a+1,q=t.steps[1].a;put(p);put(q);put(red([p,q]));
+    const out={c:R.res[0],ff:!!t.steps[2]._ff,txt:document.querySelector('#inp').textContent};closePlay();return out})()`);
+  check(r.ff && r.txt.includes('Folgefehler'), 'Folgefehler: mit dem falschen Zähler richtig weitergerechnet, letzter Schritt zählt als richtig');
+  check(r.c === 0.5, `1 von 3 Schritten falsch: ${r.c} Punkte statt 0`);
+  const r2 = await ev(page, `(()=>{startStation('mu','schritt');const t=G.mu.schritt();t.key='mu.schritt';R.tasks=[t];R.i=0;R.step=0;showTask();
+    const put=(v)=>{const c=document.querySelector('.step.cur');if(Array.isArray(v)){const w=c.querySelector('input.w'),g=w?Math.floor(v[0]/v[1]):0,z=v[0]-g*v[1];if(w&&g)w.value=g;if(z){c.querySelector('input.z').value=z;c.querySelector('input.n').value=v[1]}}else c.querySelector('input').value=v;check()};
+    put(t.steps[0].a);put(t.steps[1].a);put(t.steps[2].a);const out=R.res[0];closePlay();return out})()`);
+  check(r2 === 1, 'alle Schritte richtig: volle Punkte');
+  // Plus Schritt für Schritt: Hauptnenner richtig, erster Zähler falsch, danach mit dem falschen Wert richtig weiter
+  const r3 = await ev(page, `(()=>{startStation('as','schritt');const t=G.as.schritt();t.key='as.schritt';R.tasks=[t];R.i=0;R.step=0;showTask();
+    const put=(v)=>{const c=document.querySelector('.step.cur');if(Array.isArray(v)){const w=c.querySelector('input.w'),g=w?Math.floor(v[0]/v[1]):0,z=v[0]-g*v[1];if(w&&g)w.value=g;if(z){c.querySelector('input.z').value=z;c.querySelector('input.n').value=v[1]}}else c.querySelector('input').value=v;check()};
+    const st=t.steps,plus=t.q.includes('+'),z1=st[1].a+1,z=plus?z1+st[2].a:z1-st[2].a;put(st[0].a);put(z1);put(st[2].a);put(z);put(red([z,st[0].a]));
+    const out={c:R.res[0],ff:st.filter(x=>x._ff).length};closePlay();return out})()`);
+  check(r3.ff === 2 && r3.c === 0.5, `Plus-Aufgabe: 1 Fehler, 2 Folgeschritte als richtig erkannt, ${r3.c} Punkte`);
+  check(await ev(page, `[100,92,91,81,80,67,66,50,49,30,29].map(schulNote).join('')==='11223344556'`), 'Stufen nach Notenschlüssel 92/81/67/50/30 % (nur intern, Emma sieht Worte)');
+  await ctx.close();
+});
+
+/* ---------- Englisch und Französisch: halbe Punkte (Schulmodus Kl. 6, Jens 6.12.) ---------- */
+console.log('Englisch/Französisch-Bewertung (Schulmodus)');
+await step('Sprachen-Bewertung', async () => {
+  let { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
+  const r = await ev(page, `(()=>{const w=D.vok.find(x=>/^[A-Z]{2} [a-z]{4,}/.test(x.en));const l=w.en.toLowerCase();
+    const typo=w.en.slice(0,-1)+(w.en.slice(-1)==='x'?'y':'x');
+    return {en:w.en,ok:judgeWord(w.en,w),klein:judgeWord(l,w),typo:judgeWord(typo,w),c:[CREDIT.ok,CREDIT.case,CREDIT.near,CREDIT.no].join()}})()`);
+  check(r.ok === 'ok' && r.klein === 'case' && r.typo === 'near' && r.c === '1,0.5,0.5,0', `Englisch: „${r.en}“ richtig = 1, kleingeschrieben = ½, ein Buchstabe falsch = ½ (vorher 0 bzw. voll)`);
+  check(await ev(page, `(()=>{const w=D.vok.find(x=>/^[A-Z][^A-Z]*[.?!]$/.test(x.en));return !w||judgeWord(w.en.toLowerCase(),w)==='ok'})()`), 'Englisch: ganzer Ausdruck wie „Good morning.“ klein angefangen: kein Abzug');
+  check(await ev(page, `(()=>{const w=D.vok.find(x=>!/[A-Z]/.test(x.en));return judgeWord(w.en,w)==='ok'&&judgeWord(w.en.charAt(0).toUpperCase()+w.en.slice(1),w)==='ok'})()`), 'Englisch: großer Anfangsbuchstabe bei kleinem Wort wird nicht bestraft');
+  const it = await ev(page, `JSON.stringify(itemsFor(dayKey())[0])`);
+  const t2 = await ev(page, `(()=>{startItem(${it});R.graded=4;R.right=2.5;finish();const x=document.querySelector('#pi').textContent;closePlay();return x})()`);
+  check(t2.includes('2,5 von 4 Punkten') && t2.includes('Die Hälfte sitzt schon.') && !t2.includes('Note'), 'Englisch-Ergebnis: halbe Punkte und Einschätzung in Worten, keine Schulnote');
+  await ctx.close();
+  ({ page, ctx } = await open('index.html', { day: '2026-12-03' }));
+  await page.click('[data-act="fach"]'); await page.waitForTimeout(200);
+  const t3 = await ev(page, `(()=>{startRound([GLN.plan.find(x=>x.datum===dayKey()).vokabeln[0]],'t');R.first={a:1,b:.5,c:1,d:0};showResult();const x=document.querySelector('#playInner').textContent;closePlay();return x})()`);
+  check(t3.includes('2,5 von 4 Punkten') && t3.includes('Die Hälfte sitzt schon.'), 'Französisch-Ergebnis: Akzentfehler zählt ½ Punkt, Einschätzung in Worten');
+  check(await ev(page, `checkAnswer('le cafe','le café').kind==='accent'&&checkAnswer('café','le café').kind==='article'&&checkAnswer('le café','le café').kind==='exact'`), 'Französisch: Akzent fehlt bzw. Artikel fehlt wird erkannt (je ½ Punkt)');
   await ctx.close();
 });
 
@@ -290,10 +342,23 @@ await step('Hördiktat', async () => {
   check(await ev(page, `!isDone('h0')`), 'nur einen Satz geschrieben und abgebrochen: NICHT abgehakt');
   await ev(page, `(()=>{startStep('h0');R.res=R.tasks.map(()=>0.2);R.i=R.tasks.length;showResult()})()`);
   check(await ev(page, `isDone('h0')&&S.tests.h0.last===20`), 'alle Sätze geschrieben (auch mit Fehlern): abgehakt, Ergebnis 20 % bleibt sichtbar');
-  // Bewertung pro Satz: 2 fehlende Kommas in einem langen Satz sind nicht mehr 0 Punkte
-  const c = await ev(page, `(()=>{startStep('h3');const t=R.tasks[0];const a=hdAnswer(t),u=a.replace(/,/g,'');const r=hdCompare(u,a);
-    let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}el.value=u;checkHD(t);const v=R.res[R.i];if(own)el.remove();closePlay();return {v,err:r.err}})()`);
-  check(c.v > 0.5 && c.v < 1, `Satz mit ${c.err} fehlenden Kommas bekommt Teilpunkte (${c.v}) statt 0`);
+  // Schulmodus Kl. 6 (Jens 6.12.): Fehler zählen wie im Diktat, Note nach Fehlern pro 100 Wörter
+  const hd = (id, fn) => `(()=>{startStep('${id}');let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}
+    const out=[];R.tasks.forEach((t,i)=>{R.i=i;R.done=false;el.disabled=false;const a=hdAnswer(t);el.value=(${fn})(a,i);checkHD(t);out.push({v:R.res[i],e:t._e,w:t._w})});
+    R.i=R.tasks.length;showResult();const txt=document.querySelector('#pi').textContent;if(own)el.remove();const r={out,last:S.tests['${id}'].last,txt,done:isDone('${id}')};closePlay();return r})()`;
+  let r = await ev(page, hd('h3', `(a,i)=>i===0?a.replace(/,/g,''):a`));
+  check(r.out[0].e === 2 && r.out[0].v > 0.2 && r.out[0].v < 0.6, `Satz mit 2 fehlenden Kommas bei ${r.out[0].w} Wörtern: ${r.out[0].v} Punkte (nicht 0, aber auch nicht fast voll)`);
+  check(r.out.slice(1).every(x => x.v === 1), 'fehlerfreie Sätze: volle Punkte');
+  const w = r.out.reduce((a, x) => a + x.w, 0);
+  check(r.txt.includes(`2 Fehler bei ${w} Wörtern`) && r.txt.includes('Das kannst du gut.'), `ganzes Diktat: 2 Fehler bei ${w} Wörtern = Stufe „Das kannst du gut.“ (${r.last} %)`);
+  r = await ev(page, hd('h3', `(a)=>a`));
+  check(r.last === 100 && r.txt.includes('Das sitzt sicher!')&&!r.txt.includes('Note'), 'fehlerfreies Diktat: 100 %, „Das sitzt sicher!“, keine Schulnote sichtbar');
+  r = await ev(page, hd('h5', `(a)=>a.replace(/Wollknäuel/g,'Wolknäul')`));
+  check(r.out.filter(x => x.e > 0).length === 1, 'gleiches Wort zweimal gleich falsch geschrieben: zählt nur einmal (Wiederholungsfehler)');
+  check(await ev(page, `zsCredit({err:3,req:10},1)===0.7&&zsCredit({err:1,req:10},1)===0.9&&zsCredit({err:6,req:10},1)===0.4`), 'Kommatext: 7 von 10 Zeichen richtig = 0,7 Punkte (vorher 0), 9 von 10 = 0,9 (vorher 0,5)');
+  check(await ev(page, `zsCredit({err:1,req:2},0)===0.5&&zsCredit({err:1,req:1},0)===0&&zsCredit({err:2,req:3},0)===0&&zsCredit({err:0,req:2},0)===1`), 'Kommasatz: halbe Punkte nach Anteil (1 von 2 Kommas = ½)');
+  r = await ev(page, hd('h0', `(a)=>a.toLowerCase().replace(/[,.]/g,'')`));
+  check(r.done && r.txt.includes('Das üben wir nochmal.'), 'viele Fehler (alles klein, keine Satzzeichen): „Das üben wir nochmal.“, aber trotzdem abgehakt, weil fertig geschrieben');
   // Diktat-Player (Jens 6.12.): echte Stimmen, große Pausetaste; Anhören/Pausieren zählt nie als erledigt
   check(await ev(page, `!isDone('h1')`), 'vorher: Diktat 2 noch offen');
   await ev(page, `startStep('h1')`); await page.waitForTimeout(1500);

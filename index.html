@@ -243,6 +243,7 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 /* Results */
 .result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:12px}
 .result h2{font-size:32px}
+.schulnote{margin:0;font-weight:800;font-size:18px;padding:6px 14px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 2px var(--line) inset}.schulnote b{font-size:22px}.schulnote span{font-weight:600;opacity:.75}
 .starsrow{display:flex;gap:8px}
 .starsrow svg{width:64px;height:64px;color:var(--line)}
 .starsrow svg.on{color:var(--sun);animation:starIn .5s both}
@@ -521,6 +522,13 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 
 <script src="figuren.js"></script>
 <script>
+/* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
+const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
+// Jens 6.12.: keine Schulnote zeigen, sondern in Worten sagen, wie gut es sitzt (Stufen nach dem Notenschlüssel)
+const NOTE_TXT=['','Das sitzt sicher!','Das kannst du gut.','Das klappt schon meistens.','Die Hälfte sitzt schon.','Da hakt es noch.','Das üben wir nochmal.'];
+const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOTE_TXT[n]}</p>`};
+const fmtP=x=>String(Math.round(x*2)/2).replace('.',','); // Punkte wie in der Schule auf halbe gerundet
+
 let DATA = [], GLN = null;
 
 /* ---------- Buchstruktur ---------- */
@@ -1396,7 +1404,7 @@ function mcOptions(it){
   const uniq=[...new Set(shuffle(pool))].slice(0,3);
   return shuffle(uniq.concat(right));
 }
-function answered(correct,{instant=false}={}){
+function answered(correct,{instant=false,credit=null}={}){
   if(R.answered) return; R.answered=true;
   const it=R.cur;
   if(it.final){ // Abschlussrunde: zählt nicht für Sterne/Lernstand, Falsches kommt hinten wieder dran
@@ -1405,7 +1413,8 @@ function answered(correct,{instant=false}={}){
     if(correct){it.ok=(it.ok||0)+1; if(it.ok<FINAL_NEED){R.queue.splice(Math.min(4,R.queue.length),0,Object.assign({},it));R.total++}}
     else{R.queue.push(Object.assign({},it));R.total++}
     if(instant)advance(); return}
-  if(!it.retry) R.first[it.key]=correct;
+  // Schulmodus (Jens 6.12.): Punkte fürs Ergebnis, ½ bei fehlendem Akzent oder Artikel. Für den Lernstand zählt weiter richtig/falsch.
+  if(!it.retry) R.first[it.key]=credit!=null?credit:(correct?1:0);
   logEv('ans',{k:it.key,ty:it.type,ok:correct,f:correct?(R.kind==='accent'?'akzent':null):(R.kind||it.type),ms:msSince(R.shown),r:it.retry?1:null,x:it.test?1:null,n:st(it.key).b===0?1:null});
   grade(it,correct);
   beep(correct);
@@ -1454,11 +1463,11 @@ function checkTyped(){
   if(res.kind==='empty'){inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),400);return}
   inp.classList.add(res.ok?'right':'wrong'); inp.readOnly=true;
   R.kind=res.kind==='accent'?'accent':res.kind==='article'?'artikel':res.kind==='wrong'&&R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1)?'buchstabe':res.ok?null:'falsch';
-  answered(res.ok);
+  answered(res.ok,{credit:res.kind==='exact'?1:res.kind==='accent'||res.kind==='article'?.5:0});
   const own = !res.ok ? `<span>Deine Antwort: <s>${esc(inp.value.trim())}</s></span>` : '';
   const close1 = res.kind==='wrong' && R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1) ? '<span>Nur ein Buchstabe ist anders. Schau genau hin!</span>' : '';
-  const extra = own + close1 + (res.kind==='accent' ? `<span>Fast perfekt. Achte auf die Akzente: ${frHTML(R.cur.card.f,R.cur.card.g)}</span>` :
-                res.kind==='article' ? `<span>Das Wort stimmt, aber der Artikel fehlt.</span>` : '');
+  const extra = own + close1 + (res.kind==='accent' ? `<span>Fast perfekt, ½ Punkt. Achte auf die Akzente: ${frHTML(R.cur.card.f,R.cur.card.g)}</span>` :
+                res.kind==='article' ? `<span>Das Wort stimmt, aber der Artikel fehlt: ½ Punkt.</span>` : '');
   feedback(res.ok,extra,!!close1||res.kind==='article');
 }
 /* Weiter-Button sagt genau, was als Nächstes kommt (Jens: "Noch eine Runde" war unklar) */
@@ -1472,7 +1481,7 @@ function nextGlnLabel(id){
   return neu?`Weiter: ${Math.min(10,neu)} neue Aufgaben`:f?`Fehler nochmal üben (${Math.min(10,f)})`:'Alles nochmal mischen';
 }
 function showResult(){
-  const keys=Object.keys(R.first), right=keys.filter(k=>R.first[k]).length, n=keys.length;
+  const keys=Object.keys(R.first), right=keys.reduce((a,k)=>a+(+R.first[k]||0),0), n=keys.length;
   const acc=n?right/n:0, stars=acc>=.9?3:acc>=.7?2:1;
   if(R.test) saveTest('v:'+R.lids[0],Math.round(acc*100));
   logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
@@ -1486,7 +1495,7 @@ function showResult(){
   Object.values(UNITS).forEach(u=>{if(!S.postcards[u.id]&&unitComplete(u)){S.postcards[u.id]=now;newCards.push(u)}});
   save();
   const FG=figurHTML(Math.round(acc*100)); const head=FG.say;
-  const wrongIt=R.items.filter(it=>R.first[it.key]===false);
+  const wrongIt=R.items.filter(it=>it.key in R.first&&R.first[it.key]<1);
   const seenW=new Set(); const recap=wrongIt.filter(it=>{const k=it.lid+it.i;if(seenW.has(k))return false;seenW.add(k);return true})
     .map(it=>`<div class="word" style="grid-template-columns:1fr 1fr"><span class="fr">${frHTML(it.card.f,it.card.g)}</span><span class="de">${esc(it.card.d)}</span></div>`).join('');
   const n2=todayCount(), goal=S.settings.goal;
@@ -1499,7 +1508,7 @@ function showResult(){
     <div class="figwrap${FG.stufe==='schwach'?' bad':''}">${FG.svg}</div>
     <h2 style="color:${figCol(FG)}">${head}</h2>
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Die Wörter unten übst du jetzt in den Runden, dann klappt der Test beim nächsten Mal.':'Das üben wir nochmal, dann klappt es.'}</p>`}
-    <p style="margin:0;font-weight:700">${R.test?testBadge(acc)+right+' von '+n+' Wörtern richtig geschrieben.':right+' von '+n+' beim ersten Versuch richtig.'}</p>
+    <p style="margin:0;font-weight:700">${R.test?testBadge(acc)+fmtP(right)+' von '+n+' Punkten im Test.':fmtP(right)+' von '+n+' Punkten beim ersten Versuch.'}</p>${n?noteHTML(Math.round(acc*100)):''}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
@@ -1959,15 +1968,16 @@ function gCheck(){
   inp.readOnly=true;
   let ok=false,near=false;
   if(t.typ==='uebersetzen'||t.typ==='schreib'){
-    const r=t.loesung.map(l=>checkAnswer(v,l)); ok=r.some(x=>x.ok); near=r.some(x=>x.kind==='accent');
+    const r=t.loesung.map(l=>checkAnswer(v,l)); ok=r.some(x=>x.kind==='exact'); near=!ok&&r.some(x=>x.kind==='accent'||x.kind==='article');
   }else{
     ok=t.loesung.some(l=>strictN(l)===strictN(v));
     near=!ok&&t.loesung.some(l=>looseN(l)===looseN(v));
   }
+  // Schulmodus (Jens 6.12.): nur Akzent oder Groß/klein falsch = ½ Punkt
   inp.classList.add(ok?'right':'wrong');
-  R.kind=near?'fast':'falsch';
-  gAnswered(ok?1:0);
-  gFeedback(ok, !ok&&near?'<span>Fast! Achte genau auf Akzente und Groß- und Kleinschreibung.</span>':near?'<span>Achte noch auf die Akzente.</span>':'',!ok&&near);
+  R.kind=ok?null:near?'fast':'falsch';
+  gAnswered(ok?1:near?.5:0);
+  gFeedback(ok, near?'<span>Fast! ½ Punkt. Achte genau auf Akzente und Groß- und Kleinschreibung.</span>':'',near);
 }
 function gAnswered(credit){
   if(R.answered) return; R.answered=true;
@@ -2045,7 +2055,7 @@ function showGlnResult(){
     <div class="figwrap${FG.stufe==='schwach'?' bad':''}">${FG.svg}</div>
     <h2 style="color:${figCol(FG)}">${FG.say}</h2>
     ${FG.good?'':'<p class="muted" style="margin:0;font-weight:700">Schau dir unten deine Fehler an, dann klappt es beim nächsten Mal.</p>'}
-    <p style="margin:0;font-weight:700">${R.examen?testBadge(pct/100)+pct+' % richtig im Abschlusstest.':pct+' % beim ersten Versuch richtig.'}</p>
+    <p style="margin:0;font-weight:700">${R.examen?testBadge(pct/100)+pct+' % richtig im Abschlusstest.':pct+' % beim ersten Versuch richtig.'}</p>${noteHTML(pct)}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${R.pctBefore} → ${bp} %</b><span>Block-Stand</span></div></div>
     ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
