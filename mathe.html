@@ -297,6 +297,7 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .psec{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--f-body);font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;position:relative;top:-2px}
 .psec.plan{background:var(--blue);color:#fff} .psec.teil{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)} .psec.ex{background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .psec.plan{color:#0f1430}} :root[data-theme="dark"] .psec.plan{color:#0f1430}
+.due.frei{color:var(--a-orange)}
 </style>
 </head>
 <body>
@@ -1479,7 +1480,7 @@ function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id
     <span><span class="t">${esc(m.titel)} ${t&&t.best>=90?'<span class="trophy" title="Modultest bestanden">🏆</span>':''}</span>
     <span class="m" style="display:block">${esc(m.kurz)}</span>
     <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
-    ${g&&!seenT(id)?'<span class="due">noch nicht geübt</span>':g&&fixOpen(id)?'<span class="due">wackelt noch, kommt nochmal dran</span>':d?`<span class="due">${d} wieder dran</span>`:''}${ptagGroup(modIds(id))}</span>
+    ${g&&!seenT(id)?'<span class="due">noch nicht geübt</span>':g&&fixOpen(id)?'<span class="due">wackelt noch, kommt nochmal dran</span>':d?`<span class="due frei">${d===1?'1 Übung':d+' Übungen'} zum Wiederholen fällig (freiwillig)</span>`:''}${ptagGroup(modIds(id))}</span>
   </button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
@@ -1532,7 +1533,7 @@ function viewMod(){
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>
-      <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · wieder dran':''}</span>${ptag(m.id+'.'+s)}
+      <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · zum Wiederholen fällig (freiwillig)':''}</span>${ptag(m.id+'.'+s)}
       <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span></span>
       <span class="go num">${p} %</span></button>`}).join('')}
   <button class="st test" data-act="modtest"><span class="ic">🏆</span><span><span class="t">Modultest</span><span class="m" style="display:block">8 gemischte Aufgaben, bestanden ab 90 %${t?` · bestes Ergebnis ${t.best} %`:''}</span>${ptag('modtest')}</span><span class="go">›</span></button>
