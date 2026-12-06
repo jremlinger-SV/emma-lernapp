@@ -109,6 +109,12 @@ console.log('Aufgaben nachrechnen');
       }
     }
     for (let k = 0; k < 200; k++) test('dg', 'wegFehler', M.G.dg.wegFehler());
+    // Richtig-oder-falsch mit Periodenstrich: Behauptung stimmt genau dann, wenn a true ist
+    for (let k = 0; k < 400; k++) { const t = M.G.pd.rechnen(1); if (t.t !== 'tf') continue; const d = document.createElement('div'); d.innerHTML = t.q;
+      const fr = d.querySelector('.fr'); const f = [+fr.children[0].textContent, +fr.children[1].textContent]; fr.remove();
+      const sp = d.querySelector('.per'); const per = sp ? sp.textContent : ''; if (sp) sp.remove(); const [ip, pre] = d.textContent.replace('=', '').trim().split(',');
+      const L = pre.length, q = per.length; const v = q ? ((+ip * 10 ** L + (+pre || 0)) * (10 ** q - 1) + (+per)) / (10 ** L * (10 ** q - 1)) : +(ip + '.' + pre);
+      if (near(v, f[0] / f[1]) !== t.a) errs.push('Periodenstrich r/f falsch bewertet: ' + d.textContent + ' ' + per + ' a=' + t.a); }
     // Heftaufgaben (Originalaufgaben aus dem Buch): Lösung nachrechnen
     for (const m of Object.keys(M.HEFT)) M.HEFT[m].forEach(h => {
       cnt['heft ' + m + ' ' + h.ref] = 1;
