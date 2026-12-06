@@ -237,6 +237,7 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 }
 
 .fb b{font-size:19px}
+.erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
 </style>
 </head>
 <body>
@@ -448,9 +449,9 @@ function viewHome(){
     ${k!==tk?`<button class="btn ghost sm" data-act="day" data-k="${tk}">Zurück zu heute</button>`:''}
   </section>
   <div class="days" aria-label="Lernplan">${days}</div>
-  <h2 class="sec">Lernzettel</h2><section class="panel zl">${z}</section>
-  <h2 class="sec">Wörter</h2><div class="grid2">${sets}</div>
-  <h2 class="sec">Merkhilfen</h2><div class="grid2">${rules}</div>
+  <h2 class="sec">Lernzettel</h2><p class="erk">Alles, was im GLN drankommt. Der Haken kommt, wenn du es geübt hast</p><section class="panel zl">${z}</section>
+  <h2 class="sec">Wörter</h2><p class="erk">Alle Vokabeln für den GLN, sortiert nach Buchseiten</p><div class="grid2">${sets}</div>
+  <h2 class="sec">Merkhilfen</h2><p class="erk">Grammatik und Schreibtipps zum Nachlesen</p><div class="grid2">${rules}</div>
   ${hasTexte?`<button class="row" data-act="texte"><span class="ic">📒</span><span><span class="t">Meine Texte</span><span class="m" style="display:block;margin:0">Was du selbst geschrieben hast</span></span><span class="go">›</span></button>`:''}
   <p class="sync" id="syncline"></p>
   <button class="small muted" data-act="eltern" style="align-self:center">Für Eltern (zweimal tippen)</button>

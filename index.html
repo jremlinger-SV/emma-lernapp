@@ -509,6 +509,7 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .pair input{font-size:28px;font-weight:800;text-align:center;letter-spacing:.15em;padding:14px;border-radius:16px;background:var(--surface)}
 .codebox{font-family:var(--f-display);font-size:28px;font-weight:700;letter-spacing:.12em;text-align:center;background:var(--soft);border-radius:14px;padding:10px}
 .syncdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mint);margin-right:6px;vertical-align:1px}
+.erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
 </style>
 </head>
 <body>
@@ -1133,6 +1134,7 @@ function viewLessons(){
   const band=OUTLINE.find(b=>b.id===ui.band);
   return `
   <div class="hello"><h1>Lektionen</h1></div>
+  <p class="erk">Alle Vokabeln aus À plus!, nach Unités und Volets</p>
   <div class="seg" role="group" aria-label="Schuljahr">${OUTLINE.map(b=>`<button data-band="${b.id}" aria-pressed="${ui.band===b.id}">${b.name} · ${esc(b.buch)}</button>`).join('')}</div>
   <div class="legend"><span class="l4">sicher</span><span class="l2">am Lernen</span><span class="l0">neu</span></div>
   ${ui.band==='b1'?`<div class="hint small">Tipp: Lektionen aus dem Unterricht, die du schon kennst, kannst du mit „Kann ich schon? Test“ schnell abhaken. Dann kommen dort nur noch die Wörter, die noch nicht sitzen.</div>`:''}

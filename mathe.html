@@ -274,6 +274,7 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .warmmerk{background:#fff4d6;color:#6b4a0c;font-weight:800;border-radius:10px;padding:8px 12px;margin:4px 0 10px;font-size:.95rem}
 .warmend{display:flex;flex-direction:column;gap:10px;text-align:left;margin:12px 0}
 .heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
+.erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
 </style>
 </head>
 <body>
@@ -1457,11 +1458,13 @@ function viewHome(){
     ${D.fix&&!fixSteps().length?`<p class="muted small" style="text-align:center">Was in der Probe nicht klappt, erscheint hier als „Nochmal“.</p>`:''}
   </section>
   <h2 style="font-size:22px">Themen für den GLN</h2>
-  <p class="muted small" style="margin-top:-8px">In der Reihenfolge vom Themenblatt</p>
+  <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt</p>
   <div class="mods">${GLN_MODS.map(modBtn).join('')}</div>
   <h2 style="font-size:22px">Grundlagen</h2>
+  <p class="erk">Erweitern, Kürzen, Plus und Minus, gemischte Zahlen. Das brauchst du bei jedem Thema</p>
   <div class="mods">${BASIS_MODS.map(modBtn).join('')}</div>
   <h2 style="font-size:22px">Alles zusammen</h2>
+  <p class="erk">Gemischt üben, wenn dein Tagesplan geschafft ist</p>
   <button class="st" data-act="mix"><span class="ic">🔀</span><span><span class="t">Gemischte Runde</span><span class="m" style="display:block">Was schon geübt ist. Was du gut kannst, kommt seltener.</span></span><span class="go">›</span></button>
   <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span></span><span class="go">›</span></button>
   <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span></span><span class="go">›</span></button>
@@ -1474,9 +1477,10 @@ function viewMod(){
   <button class="back" data-act="home">‹ Bruchrechnung</button>
   <div class="hello"><div><div class="eyebrow">${GLN_MODS.includes(m.id)?'GLN-Thema '+(GLN_MODS.indexOf(m.id)+1):'Merksatz '+(m.nr==='★'?'Tipp':m.nr)}</div><h1>${esc(m.titel)}</h1>${m.ref?`<div class="ref">📘 Im Buch: ${esc(m.ref)}</div>`:''}</div></div>
   <div class="merksatz"><small>Merksatz${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>${esc(m.merksatz)}</div>
-  ${(EXN[m.id]||EXI[m.id])?`<section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>`:''}
+  ${(EXN[m.id]||EXI[m.id])?`<section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><p class="erk" style="margin:-10px 0 0">Zum Ausprobieren und Verstehen</p><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>`:''}
   <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
   <h2 style="font-size:22px">Üben</h2>
+  <p class="erk">Hier übst du das Thema. Ab 80 % wird eine Übung grün</p>
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>

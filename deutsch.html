@@ -292,6 +292,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
  .play .btn{min-height:58px;font-size:20px}
 }
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
 </style>
 </head>
 <body>
@@ -718,6 +719,7 @@ function viewHome(){
     ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
   <h2 style="font-size:22px">Die Themen</h2>
+  <p class="erk">Alle Inhalte des GLN, jeweils mit Merkkasten und Übungen aus dem Arbeitsheft</p>
   <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
     <button class="mod" data-act="mod" data-mod="${m.id}">
       <span class="nr" style="background:${m.farbe}">${m.nr}</span>
@@ -727,6 +729,7 @@ function viewHome(){
       <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
     </button>`}).join('')}</div>
   <h2 style="font-size:22px">GLN-Training</h2>
+  <p class="erk">Üben wie im echten GLN: Diktate, Kommas im ganzen Text und die Tests aus dem Heft</p>
   <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h0','h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id)).join('')}</div>
   <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
@@ -741,6 +744,7 @@ function viewMod(){
   <div class="hello"><div><div class="eyebrow">Thema ${m.nr} · ${esc(m.seite)}</div><h1>${esc(m.titel)}</h1></div></div>
   ${merkHTML(m)}
   <h2 style="font-size:22px">Üben</h2>
+  <p class="erk">Erst den Merkkasten lesen, dann die Übungen der Reihe nach</p>
   <div class="steps2">${m.st.map(s=>{const k=m.id+'.'+s,x=ST[m.id][s],p=pctOf(k);return `
     <button class="st${p>=80?' green':''}" data-act="step" data-id="${k}">
       <span class="ic">${isDone(k)?'✅':x.ic}</span>
