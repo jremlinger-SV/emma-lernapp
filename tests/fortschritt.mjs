@@ -507,6 +507,9 @@ await step('Ampel Deutsch', async () => {
   await ev(page, `(()=>{const all=[...document.querySelectorAll('.plan .ps')].map(b=>b.dataset.id);all.forEach(k=>S.done[k]=dayKey())})()`);
   check((await cls('.goal')).includes('a-gruen'), 'Deutsch: alle Schritte geschafft = Plan-Kasten grün');
   await ctx.close();
+  const t2 = await open('deutsch.html', { day: '2026-12-07' });
+  check(await ev(t2.page, `(()=>{ui.view='home';render();const ex=PLAN[defaultDay()].extra||[];return ex.every(k=>{const b=document.querySelector('.plan .ps.frei[data-id="'+k+'"]');return b&&!/a-(rot|orange|gruen)/.test(b.className)})})()`), 'Deutsch: freiwillige Extras im Plan sind nicht rot gefärbt');
+  await t2.ctx.close();
 });
 await step('Ampel Mathe', async () => {
   const { page, ctx } = await open('mathe.html', { day: '2026-12-06' });

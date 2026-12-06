@@ -706,7 +706,7 @@ function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 const ampel=(n,all)=>!all?'':n>=all?'a-gruen':n>0?'a-orange':'a-rot';
 function stepBtn(id,cls){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
-  return `<button class="ps${done?' done':''}${cls?' '+cls:''} ${done?'a-gruen':r?'a-orange':'a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
+  return `<button class="ps${done?' done':''}${cls?' '+cls:''}${cls==='frei'?'':done?' a-gruen':r?' a-orange':' a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?(r.alt&&r.best===r.last?' · fertig geschrieben':' · bestes Ergebnis '+r.best+' %'):' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span></span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
@@ -729,7 +729,7 @@ function viewHome(){
     ${D.hint?`<p class="muted small" style="text-align:center">${esc(D.hint)}</p>`:''}
     ${open.length&&!D.gln?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
     <div class="steps2">${D.steps.map(id=>stepBtn(id)).join('')}</div>
-    ${D.extra&&!D.gln?`<div class="sub">Wenn du danach noch Lust hast · freiwillig, zählt nicht zum Plan</div><div class="steps2">${D.extra.map(id=>stepBtn(id)).join('')}</div>`:''}
+    ${D.extra&&!D.gln?`<div class="sub">Wenn du danach noch Lust hast · freiwillig, zählt nicht zum Plan</div><div class="steps2">${D.extra.map(id=>stepBtn(id,'frei')).join('')}</div>`:''}
     ${open.length&&D.gln?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
   </section>
   <h2 style="font-size:22px">Die Themen</h2>
