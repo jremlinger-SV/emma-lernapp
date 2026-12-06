@@ -828,7 +828,7 @@ function showTask(){
     ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
     <button class="btn wide" data-act="check">Prüfen</button>`}
   $('#pi').innerHTML=`${topHTML()}${t._merk?`<div class="card pop" style="margin-bottom:10px"><div class="kind">Kurz lesen · ${esc(MOD[t._merk].titel)}</div>${merkHTML(MOD[t._merk])}</div>`:''}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
-  if(t.t==='hd'){dkLoad().then(()=>{if(R&&R.tasks[R.i]===t&&!R.done){dkRender(t);dkDiktat(t)}})}
+  if(t.t==='hd'){dkLoad().then(()=>{if(R&&R.tasks[R.i]===t&&!R.done){dkRender(t);dkDiktat(t,null,R.i===0)}})}
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
 /* ---------- Diktat-Player (Jens 6.12.): echte Stimmen als Audiodateien, Diktieren in Abschnitten, große Pausetaste ---------- */
@@ -861,11 +861,17 @@ function dkStop(){DK.run++;DK.paused=false;DK.skip=false;DK.wait=null;try{DK.src
   if(DK.ctx&&DK.ctx.state==='suspended')DK.ctx.resume().catch(()=>{});try{speechSynthesis.cancel()}catch(e){}DK.st='idle';DK.part=-1}
 function dkWords(s){return s.split(/\s+/).filter(Boolean).length}
 // Ablauf wie in der Schule: einmal ganz – Abschnitt für Abschnitt mit Schreibpause – zum Schluss nochmal ganz
-async function dkDiktat(t,from){const k=dkKey(t);if(!k||!DK.voice||!dkCtx()){hdSay(t,.8);return}
+async function dkDiktat(t,from,withText){const k=dkKey(t);if(!k||!DK.voice||!dkCtx()){hdSay(t,.8);return}
   dkStop();const run=++DK.run;t._plays++;const s=DK.idx.saetze[k],cuts=s.cuts[DK.voice];DK.n=cuts.length;
   try{const [ganz,teil]=await Promise.all([dkBuf(dkUrl(k)),dkBuf(dkUrl(k,1))]);if(run!==DK.run)return;
+    // Jens 6.12.: „so vorlesen wie ein Lehrer“ – beim ersten Satz erst der ganze Text, jeder Abschnitt zweimal
+    if(from==null&&withText){const ks=R.tasks.filter(x=>x.t==='hd').map(dkKey);if(ks.every(Boolean)&&ks.length>1){
+      const bs=await Promise.all(ks.map(x=>dkBuf(dkUrl(x))));DK.n=bs.length;
+      for(let j=0;j<bs.length;j++){DK.st='text';DK.part=j;dkRender(t);if(!await dkPlay(bs[j],0,0,run))return;if(!await dkWait(.7,run))return}
+      if(!await dkWait(1,run))return;DK.n=cuts.length}}
     if(from==null){DK.st='ganz';DK.part=-1;dkRender(t);if(!await dkPlay(ganz,0,0,run))return;if(!await dkWait(1.2,run))return;from=0}
     for(let i=from;i<cuts.length;i++){DK.st='teil';DK.part=i;dkRender(t);if(!await dkPlay(teil,cuts[i][0],cuts[i][1],run))return;
+      if(!await dkWait(.8,run))return;if(!await dkPlay(teil,cuts[i][0],cuts[i][1],run))return;
       DK.st='schreib';dkRender(t);if(!await dkWait(2+dkWords(s.abschnitte[i])*1.1,run))return}
     DK.st='ganz2';DK.part=-1;dkRender(t);if(!await dkPlay(ganz,0,0,run))return;DK.st='fertig';dkRender(t)}
   catch(e){if(run===DK.run){DK.st='idle';dkRender(t);hdSay(t,.8)}}}
@@ -875,13 +881,13 @@ async function dkSatz(t,slow){const k=dkKey(t);if(!k||!DK.voice||!dkCtx()){hdSay
 function dkPause(){if(DK.st==='idle'||DK.st==='fertig')return;DK.paused=!DK.paused;
   if(DK.ctx){DK.paused?DK.ctx.suspend():DK.ctx.resume()}
   try{DK.paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}dkRender(R&&R.tasks[R.i])}
-const DK_TXT={ganz:'Erst einmal den ganzen Satz anhören …',teil:'Hör zu …',schreib:'Jetzt schreiben',ganz2:'Zum Schluss nochmal ganz – lies mit und prüfe',satz:'Ganzer Satz …',langsam:'Langsam in Abschnitten …'};
+const DK_TXT={text:'Erst hörst du den ganzen Text – nur zuhören, noch nicht schreiben',ganz:'Erst einmal den ganzen Satz anhören …',teil:'Hör zu …',schreib:'Jetzt schreiben',ganz2:'Zum Schluss nochmal der ganze Satz – lies mit und prüfe',satz:'Ganzer Satz …',langsam:'Langsam in Abschnitten …'};
 function dkHTML(t){const vs=(DK.idx&&DK.idx.stimmen)||[],ok=!!(dkKey(t)&&DK.voice);
   const running=DK.st!=='idle'&&DK.st!=='fertig';
-  const dots=DK.n&&(DK.st==='teil'||DK.st==='schreib')?`<div class="dkdots">${Array.from({length:DK.n},(_,i)=>`<i class="${i<DK.part?'d':i===DK.part?'c':''}"></i>`).join('')}<span>Abschnitt ${DK.part+1} von ${DK.n}</span></div>`:'';
+  const dots=DK.st==='text'?`<div class="dkdots"><span>Satz ${DK.part+1} von ${DK.n}</span></div>`:DK.n&&(DK.st==='teil'||DK.st==='schreib')?`<div class="dkdots">${Array.from({length:DK.n},(_,i)=>`<i class="${i<DK.part?'d':i===DK.part?'c':''}"></i>`).join('')}<span>Abschnitt ${DK.part+1} von ${DK.n}</span></div>`:'';
   const head=running?`<div class="dkst">${DK.paused?'Pause – tippe auf Weiter, wenn du so weit bist':esc(DK_TXT[DK.st]||'')}</div>${dots}${DK.st==='schreib'&&!DK.paused?'<div class="dkbar"><i id="dkwait"></i></div>':''}`:'';
   const main=running?`<button class="dkpause${DK.paused?' on':''}" data-act="dkpause" aria-label="${DK.paused?'Weiter':'Pause'}">${DK.paused?'▶︎ Weiter':'⏸ Pause'}</button>
-    <div class="dkrow">${DK.part>=0?`<button class="btn ghost sm" data-act="dkagain">↺ Abschnitt nochmal</button>`:''}${DK.st==='schreib'&&!DK.paused?`<button class="btn ghost sm" data-act="dkskip">Weiter, bin fertig ⏭</button>`:''}<button class="btn ghost sm" data-act="dkstop">■ Stopp</button></div>`
+    <div class="dkrow">${DK.part>=0&&DK.st!=='text'?`<button class="btn ghost sm" data-act="dkagain">↺ Abschnitt nochmal</button>`:''}${DK.st==='schreib'&&!DK.paused?`<button class="btn ghost sm" data-act="dkskip">Weiter, bin fertig ⏭</button>`:''}<button class="btn ghost sm" data-act="dkstop">■ Stopp</button></div>`
    :`<button class="dkgo" data-act="dkgo">▶︎ ${DK.st==='fertig'?'Nochmal diktieren':'Diktat starten'}</button>
     <div class="dkrow"><button class="btn blue sm" data-act="hdplay">🔊 Ganzer Satz</button><button class="btn ghost sm" data-act="hdslow">🐢 Langsam</button></div>`;
   const pick=ok&&vs.length>1?`<div class="dkvoice"><span>Stimme:</span>${vs.map(v=>`<button class="${v.id===DK.voice?'on':''}" data-act="dkvoice" data-v="${v.id}">${esc(v.name)}</button>`).join('')}</div>`:'';
