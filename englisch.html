@@ -76,6 +76,11 @@ p{margin:0}
 .card .kind{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .card .q{font-size:20px;font-weight:700;line-height:1.55}
 .gap{display:inline-block;min-width:3.2em;border-bottom:3px dashed var(--brand);margin:0 .2em;text-align:center;color:var(--brand)}
+.hilfe{margin:10px 0 0;font-size:15px;font-weight:700;text-align:center;line-height:1.4}
+.hilfe>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:6px 14px;min-height:40px;border-radius:999px;background:var(--sun-soft);border:2px dashed var(--sun);color:inherit}
+.hilfe>summary::-webkit-details-marker{display:none}
+.hilfe[open]>summary{border-style:solid}
+.hilfe>div{margin-top:8px;background:var(--sun-soft);border-radius:12px;padding:8px 12px}
 .hint{font-size:14px;color:var(--muted);font-weight:700}
 .ans{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .ans input.word{width:min(100%,300px);font-size:22px;font-family:var(--f-body)}
@@ -540,6 +545,9 @@ function startItem(it,free){
   logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
   return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></div>`}
+// Hilfen erst nach Antippen (Jens 6.12.: sonst zu einfach). „Mehrzahl“ allein bleibt sichtbar, es sagt nur, welche Form gefragt ist.
+function hilfeWort(w){if(!w.h)return '';if(w.h==='Mehrzahl')return `<div class="hint" style="text-align:center">Mehrzahl</div>`;
+  return `<details class="hilfe"><summary>💡 Tipp anzeigen</summary><div>${esc(w.h)}</div></details>`}
 function gapHTML(s,fill,cls){return esc(s).replace(/_{3}/,`<span class="gap ${cls||''}">${fill?esc(fill):'&nbsp;'}</span>`)}
 function sceneHTML(b){if(!b||!b.szene)return '';
   if(b.szene==='zimmer')return `<div class="room" aria-label="Bild: ein Zimmer"><div class="win"></div>
@@ -564,7 +572,7 @@ function showStep(){
   else if(st.k==='mc'){const w=W[st.w];const pool=shuffle(D.vok.filter(x=>x.id!==w.id&&x.de!==w.de&&x.id.split('.')[0]===w.id.split('.')[0])).slice(0,3);
     const o=shuffle([w].concat(pool));R.mc=o.map(x=>x.id);
     h=`<div class="card pop"><div class="kind">Was heißt das?</div>${w.em?`<div class="emo sm">${w.em}</div>`:''}<div class="big-en">${esc(w.en)}</div><div class="opts">${o.map((x,i)=>`<button class="opt" data-act="mc" data-i="${i}">${esc(x.de)}</button>`).join('')}</div></div>`;speak(w.en)}
-  else if(st.k==='type'){const w=W[st.w];h=`<div class="card pop"><div class="kind">${st.check?'Vokabel-Check · ':''}Schreib auf Englisch</div><div class="big-en" style="font-size:26px">${esc(w.de)}</div>${w.h?`<div class="hint" style="text-align:center">${esc(w.h)}</div>`:''}
+  else if(st.k==='type'){const w=W[st.w];h=`<div class="card pop"><div class="kind">${st.check?'Vokabel-Check · ':''}Schreib auf Englisch</div><div class="big-en" style="font-size:26px">${esc(w.de)}</div>${hilfeWort(w)}
     <input class="word" id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Englisches Wort"><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check">Prüfen</button>`}
   else if(st.k==='task'){const t=TASK[st.id],b=B[t.block];
     let pre=(b.szene&&/^Look at the/.test(t.s||''))?sceneHTML(b):'';
@@ -661,6 +669,7 @@ function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100;
 
 /* ---------- Klicks ---------- */
 let elternTap=0;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('hilfe')&&d.open&&R&&R.steps){const st=R.steps[R.i];logEv('hilfe',{k:st&&(st.id||st.w)})}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
   if(a==='item'){const k=ui.day||dayKey();const it=itemsFor(k)[+t.dataset.i];if(it)startItem(it)}
   else if(a==='day'){ui.day=t.dataset.k===dayKey()?null:t.dataset.k;render()}

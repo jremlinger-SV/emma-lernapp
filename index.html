@@ -302,6 +302,11 @@ textarea{min-height:76px;font-size:12px;font-family:ui-monospace,Menlo,monospace
 .gw{font:inherit;color:inherit;background:none;border:0;padding:0;border-bottom:2px dotted #9aa3b5;cursor:pointer;display:inline}
 .gw.on{background:var(--sun-soft);border-bottom-color:var(--sun)}
 .glosspop{display:inline-block;margin:0 4px;padding:2px 8px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;vertical-align:middle;animation:pop .2s}
+.hilfe{margin:10px 0 0;font-size:15px;font-weight:700;text-align:center;line-height:1.4}
+.hilfe>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:6px 14px;min-height:40px;border-radius:999px;background:var(--sun-soft);border:2px dashed var(--sun);color:inherit}
+.hilfe>summary::-webkit-details-marker{display:none}
+.hilfe[open]>summary{border-style:solid}
+.hilfe>div{margin-top:8px;background:var(--sun-soft);border-radius:12px;padding:8px 12px}
 .gwhint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}
 button.wp{font:inherit;border:0;text-align:left;cursor:pointer;width:100%}
 button.wp:active{transform:scale(.98)}
@@ -1935,12 +1940,12 @@ function nextTask(){
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else if(t.typ==='schreib'){
     body=`${textBox}<div class="task"><div class="eyebrow">Schreib die Antwort</div>${t.vorlesen?`<button class="listen" data-act="listen" aria-label="Anhören">${ICON.speak}<span>Anhören</span></button>`:''}<div class="q">${glossHTML(t.frage)}</div>
-      ${t.hilfe?`<div class="hint small" lang="fr">${esc(t.hilfe)}</div>`:''}</div>
+      ${t.hilfe?(/^\(Tipp:/.test(t.hilfe)?`<details class="hilfe" lang="fr"><summary lang="de">💡 Tipp anzeigen</summary><div>${esc(t.hilfe.replace(/^\(Tipp:\s*|\)$/g,''))}</div></details>`:`<div class="hint small" lang="fr">${esc(t.hilfe)}</div>`):''}</div>
       <input type="text" id="typed" class="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" aria-label="Deine Antwort" placeholder="Antwort schreiben">
       ${accHTML()}<div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="gshow">Weiß ich nicht</button><button class="btn" data-act="gcheck">Prüfen</button></div>`;
   }else{ // uebersetzen
-    body=`<div class="task"><div class="eyebrow">Übersetze ins Französische</div><div class="q">${esc(t.deutsch)}</div>${t.woerterHint?`<div class="optlist">${shuffle(t.woerterHint.slice()).map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}</div>
+    body=`<div class="task"><div class="eyebrow">Übersetze ins Französische</div><div class="q">${esc(t.deutsch)}</div>${t.woerterHint?`<details class="hilfe"><summary>💡 Wörter-Hilfe anzeigen</summary><div class="optlist">${shuffle(t.woerterHint.slice()).map(o=>`<span>${esc(o)}</span>`).join('')}</div></details>`:''}</div>
       <textarea id="typed" class="answer" rows="2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" lang="fr" placeholder="${t.selbstkontrolle?'Erst selbst versuchen (schreiben oder laut sagen)':'Deine Übersetzung'}" aria-label="Deine Übersetzung"></textarea>
       ${accHTML()}<div id="fb"></div>
       <div class="controls one" id="ctl">${t.selbstkontrolle?'<button class="btn wide" data-act="gsolve">Lösung zeigen</button>':'<button class="btn wide" data-act="gcheck">Prüfen</button>'}</div>`;
@@ -2080,6 +2085,8 @@ function confetti(count){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act="acc"]');if(b)e.preventDefault()});
+// Hilfen erst nach Antippen (Jens 6.12.). Aufklappen steht im Nutzungsprotokoll.
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('hilfe')&&d.open&&R&&R.cur)logEv('hilfe',{k:R.cur.id})},true);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],[data-band],[data-set],[data-toggle]'); if(!t) return;
   if(t.dataset.tab) logEv('view',{a:t.dataset.tab}); else if(t.dataset.act&&!['acc','chip','unchip','closesheet','nutzung'].includes(t.dataset.act)) logEv('tap',{a:t.dataset.act}); else if(t.dataset.act==='acc') logEv('tap',{a:'akzent'}); else if(t.dataset.set||t.dataset.toggle) logEv('tap',{a:'einst:'+(t.dataset.set||t.dataset.toggle)});

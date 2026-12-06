@@ -271,6 +271,11 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .selfcmp figure{margin:0}.selfcmp img{width:100%;border-radius:10px;cursor:zoom-in}.selfcmp figcaption{font-size:.8rem;font-weight:700;color:var(--muted);margin-top:4px}
 @media (max-width:560px){.selfcmp{grid-template-columns:1fr}}
 .selfbtns{display:flex;flex-direction:column;gap:10px}
+.hilfe{margin:10px 0 0;font-size:15px;font-weight:700;text-align:center;line-height:1.4}
+.hilfe>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:6px 14px;min-height:40px;border-radius:999px;background:var(--sun-soft);border:2px dashed var(--sun);color:inherit}
+.hilfe>summary::-webkit-details-marker{display:none}
+.hilfe[open]>summary{border-style:solid}
+.hilfe>div{margin-top:8px;background:var(--sun-soft);border-radius:12px;padding:8px 12px}
 .warmmerk{background:#fff4d6;color:#6b4a0c;font-weight:800;border-radius:10px;padding:8px 12px;margin:4px 0 10px;font-size:.95rem}
 .warmend{display:flex;flex-direction:column;gap:10px;text-align:left;margin:12px 0}
 .heftq{display:inline-block;font-size:.85rem;font-weight:800;color:#8a5a12;background:#fff4d6;border-radius:8px;padding:3px 10px;margin-bottom:8px}
@@ -308,6 +313,8 @@ const DAY=86400000;
 const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
 /* ---------- Brüche als HTML ---------- */
+// Hilfen erst nach Antippen (Jens 6.12.: sonst zu einfach)
+const HILFE=(h,lbl='💡 Tipp')=>`<details class="hilfe"><summary>${lbl} anzeigen</summary><div>${h}</div></details>`;
 const F=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
 const M=(w,n,d)=>(w?`<span class="mx">${w}</span>`:'')+(n?F(n,d):(w?'':'0'));
 function V(f){const [n,d]=red(f);if(d===1)return String(n);const w=Math.floor(n/d);return M(w,n%d,d)}
@@ -1115,7 +1122,7 @@ G.um={rechnen(s){const f=termFrac(s),x=decInfo(f),N=x.zd,Z=x.zn,ds=decStr(f),kf=
     return {t:'mc',kind:'Bruch → Dezimalbruch',q:`Welcher Dezimalbruch gehört zu ${F(...f)}?`,opts:[ds].concat(shuffle(wr).slice(0,2)),a:0,why:[zw,stw]}}
   const dir=s===1?0:ri(0,2);
   if(dir===0)return {t:'steps',kind:'Bruch → Zehnerbruch → Dezimalbruch',q:UT(F(...f),QM,QM),steps:[
-    {lbl:`Zehnerbruch: ${F(...f)} = ${F('?',N)}${s===1&&kf>1?` <span class="hint">(mit ${kf} erweitern)</span>`:''}`,t:'int',a:Z,why:zw},
+    {lbl:`Zehnerbruch: ${F(...f)} = ${F('?',N)}${s===1&&kf>1?HILFE(`mit ${kf} erweitern`):''}`,t:'int',a:Z,why:zw},
     {lbl:`Dezimalbruch: ${F(Z,N)} =`,t:'dec',a:f,why:stw}],why:[zw,stw]};
   const gw=`${F(Z,N)}${kf>1?` = ${F(Z+' : '+kf,N+' : '+kf)}`:''} = ${F(...f)}${f[0]>f[1]?` = ${V(f)}`:''}`;
   if(dir===1)return {t:'steps',kind:'Dezimalbruch → Zehnerbruch → Bruch',q:UT(QM,QM,ds),steps:[
@@ -1135,7 +1142,7 @@ G.pd={
   if(s===1){
     if(r<.3){const f=pick(PD1),t1=termFrac(1),t2=termFrac(2);return {t:'mc',kind:'Periodisch oder nicht?',q:'Welcher Bruch ergibt einen periodischen Dezimalbruch?',opts:[F(...f),F(...t1),F(...t2)],a:0,
       why:[`Keine Zehnerpotenz (10, 100, 1000 …) ist durch ${f[1]} teilbar. Darum geht ${f[0]} : ${f[1]} nie auf: ${F(...f)} = ${PER(perInfo(f))}`,`${F(...t1)} = ${decStr(t1)} und ${F(...t2)} = ${decStr(t2)} brechen ab.`]}}
-    if(r<.55){const f=pick(PD1),p=perInfo(f);const ok=Math.random()<.5;const w=p.pre?{int:p.int,pre:'',per:p.pre+p.per}:{int:p.int,pre:p.per,per:p.per};
+    if(r<.55){const f=pick(PD1),p=perInfo(f);const ok=Math.random()<.5;const w=p.pre?{int:p.int,pre:'',per:p.pre+p.per}:p.per.length>1?{int:p.int,pre:p.per.slice(0,-1),per:p.per.slice(-1)}:{int:p.int,pre:p.per,per:''};
       return {t:'tf',kind:'Periodenstrich',q:`${F(...f)} = ${PER(ok?p:w)}`,a:ok,why:explPer(f)}}
     return perTask(pick(PD1))}
   const L=s===2?PD2:PD3;
@@ -1147,7 +1154,7 @@ G.pd={
   x.rows.forEach(w=>{st.push({lbl:`${w.cur} : ${d} =`,t:'int',a:w.dg,why:`${d} passt ${w.dg}-mal in ${w.cur}`});
     st.push({lbl:`Rest: ${w.cur} − ${w.sub} =`,t:'int',a:w.rest,why:`${w.cur} − ${w.sub} = ${w.rest}`})});
   st.push({lbl:`Rest ${x.rep} kam schon einmal vor. Ab hier wiederholt sich alles. Schreib das Ergebnis mit Periodenstrich:`,t:'per',a:f,why:`${F(n,d)} = ${PER(perInfo(f))}`});
-  return {t:'steps',kind:'Schriftlich dividieren',q:`${F(n,d)} = ${n} : ${d} = ?<br><span class="hint">${n} : ${d} = ${x.ip}, Rest ${x.r0}. Häng eine 0 an und rechne weiter, wie in Nr. 101.</span>`,steps:st,why:explPer(f)}}
+  return {t:'steps',kind:'Schriftlich dividieren',q:`${F(n,d)} = ${n} : ${d} = ?${HILFE(`${n} : ${d} = ${x.ip}, Rest ${x.r0}. Häng eine 0 an und rechne weiter, wie in Nr. 101.`)}`,steps:st,why:explPer(f)}}
 };
 
 
@@ -1171,8 +1178,8 @@ G.mu.kuerzen=function(){const r=Math.random();
   const [a,b]=kzPair();
   if(r<.45){const c=cutPairs(a,b);const st=c.L.map(p=>({lbl:`Kürze ${p.x} und ${p.y}: durch`,t:'int',a:p.g,why:`${p.x} und ${p.y} sind beide durch ${p.g} teilbar.`}));
     st.push({lbl:`Jetzt multiplizieren: ${F(c.z.join(' · '),c.n.join(' · '))} =`,t:'frac',form:'red',a:mul(a,b),why:explMul(a,b).slice(-2).join(' · ')});
-    return {t:'steps',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)}<br><span class="hint">Kürze zuerst, jeweils mit der größten Zahl. Dann multiplizieren.</span>`,steps:st,why:explMul(a,b)}}
-  return {t:'frac',form:'red',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)} =<br><span class="hint">Kürze zuerst, dann bleiben die Zahlen klein.</span>`,a:mul(a,b),why:explMul(a,b)}};
+    return {t:'steps',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)}${HILFE('Kürze zuerst, jeweils mit der größten Zahl. Dann multiplizieren.')}`,steps:st,why:explMul(a,b)}}
+  return {t:'frac',form:'red',kind:'Erst kürzen, dann rechnen',q:`${F(...a)} · ${F(...b)} =${HILFE('Kürze zuerst, dann bleiben die Zahlen klein.')}`,a:mul(a,b),why:explMul(a,b)}};
 STN.kuerzen={t:'Erst kürzen, dann rechnen',ic:'✂️',m:'Große Zahlen wie in Nr. 46, 47'};
 
 // Typische Fallen beim Multiplizieren (Nr. 45 Quadrat, Nr. 48 b)
@@ -1200,11 +1207,11 @@ function dgLohnt(){for(;;){const d1=pick([2,3,4,5,6]),d2=pick([2,3,4,5,6,8]);if(
   const a=L*ri(1,Math.max(1,Math.floor(24/L)));let b=[ri(1,2*d1),d1],c=[ri(1,2*d2),d2];b=red(b);c=red(c);if(b[1]===1||c[1]===1)continue;
   const plus=Math.random()<.5;if(!plus&&!less(c,b))continue;const P=a*b[0]/b[1],Q=a*c[0]/c[1];const v=plus?P+Q:P-Q;if(v<=0)continue;
   const sg=plus?'+':'−';
-  return {t:'int',kind:'Hier lohnt sich das Distributivgesetz',q:`${a} · (${F(...b)} ${sg} ${F(...c)}) =<br><span class="hint">Tipp: Ausmultiplizieren, dann brauchst du keinen Hauptnenner (wie Nr. 65 h).</span>`,a:v,
+  return {t:'int',kind:'Hier lohnt sich das Distributivgesetz',q:`${a} · (${F(...b)} ${sg} ${F(...c)}) =${HILFE(`Ausmultiplizieren, dann brauchst du keinen Hauptnenner (wie Nr. 65 h).`)}`,a:v,
    why:[`${a} · (${F(...b)} ${sg} ${F(...c)})`,`= ${a} · ${F(...b)} ${sg} ${a} · ${F(...c)}`,`= ${P} ${sg} ${Q}`,`= ${v}`,`<span class="muted">${a} ist durch ${b[1]} und durch ${c[1]} teilbar. Darum wird alles ganzzahlig.</span>`]}}}
 function dgAusklammern(){for(;;){const p=properRed(9),d=ri(5,12);const plus=Math.random()<.5;const r0=ri(1,d-1);const q0=plus?d-r0:d+r0;
   const q=[q0,d],r=[r0,d];if(gcd(q0,d)>1||gcd(r0,d)>1)continue;const sg=plus?'+':'−';
-  return {t:'frac',form:'red',kind:'Geschickt ausklammern (Nr. 66)',q:`${F(...p)} · ${F(...q)} ${sg} ${F(...p)} · ${F(...r)} =<br><span class="hint">Tipp: ${F(...p)} kommt zweimal vor. Klammere aus.</span>`,a:p,
+  return {t:'frac',form:'red',kind:'Geschickt ausklammern (Nr. 66)',q:`${F(...p)} · ${F(...q)} ${sg} ${F(...p)} · ${F(...r)} =${HILFE(`${F(...p)} kommt zweimal vor. Klammere aus.`)}`,a:p,
    why:[`= ${F(...p)} · (${F(...q)} ${sg} ${F(...r)})`,`= ${F(...p)} · ${F(d,d)}`,`= ${F(...p)} · 1`,`= ${F(...p)}`]}}}
 {const dgR=G.dg.rechnen;G.dg.rechnen=function(s){const r=Math.random();
   if(s>=2&&r<.2)return dgLohnt();if(s>=2&&r<.32)return dgAusklammern();return dgR(s)}}
@@ -1438,13 +1445,13 @@ function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const today=dayKey(),D=PLAN[ui.day],dl=daysLeft(),before=today<PLAN[0].tag,isToday=!before&&ui.day===defaultDay();
   const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)):[];
-  const steps=daySteps(ui.day),all=open.concat(steps),n=all.filter(isDone).length,nxt=all.find(id=>!isDone(id)),ab=S.tests.ab;
+  const after=today>GLN_DATE,steps=daySteps(ui.day),all=D.tag===GLN_DATE&&isToday?steps.concat(open):open.concat(steps),n=all.filter(isDone).length,nxt=all.find(id=>!isDone(id)),ab=S.tests.ab;
   return `
   <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
   <div class="hello"><div><div class="eyebrow">Mathe · Klasse 6</div><h1>Bruchrechnung</h1></div>
     <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
   ${dl>=0?`<div class="glnban"><div><b>${dl===0?'Heute ist Mathe-GLN!':'Mathe-GLN am Freitag, 11.12.'}</b><span>Multiplizieren, Dividieren, Distributivgesetz, Fachbegriffe, Umwandeln, periodische Dezimalbrüche</span></div>${dl>0?`<div class="cd num">${dl}<small>${dl===1?'Tag':'Tage'}</small></div>`:''}</div>`:''}
-  <div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':before?'Ab Samstag geht es los':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
+  ${after?`<div class="goal"><div style="font-size:48px">🎉</div><div><h2>Der Mathe-GLN ist geschafft!</h2><p>Der Lernplan ist vorbei. Du kannst unten frei weiterüben.</p></div></div>`:`<div class="goal">${ring(n,all.length)}<div><h2>${n>=all.length?'Tagesplan geschafft!':before?'Ab Samstag geht es los':'Dein Plan für '+(D.tag===today?'heute':dLabel(D.tag))}</h2>
     <p>${n>=all.length?'Super! Du kannst noch frei üben oder Pause machen.':before?'Du kannst schon vorarbeiten. Was du fertig übst, ist abgehakt.':`Noch ${all.length-n} Schritt${all.length-n>1?'e':''}. Ein Schritt dauert etwa 5 Minuten.`}</p>
     ${nxt?`<button class="btn sun" data-act="step" data-id="${nxt}">${n?'Weiter machen':'Los geht’s'}</button>`:''}</div></div>
   <section class="plan">
@@ -1456,7 +1463,7 @@ function viewHome(){
     ${open.length?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
     <div class="steps2">${steps.map(id=>stepBtn(id)).join('')}</div>
     ${D.fix&&!fixSteps().length?`<p class="muted small" style="text-align:center">Was in der Probe nicht klappt, erscheint hier als „Nochmal“.</p>`:''}
-  </section>
+  </section>`}
   <h2 style="font-size:22px">Themen für den GLN</h2>
   <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt</p>
   <div class="mods">${GLN_MODS.map(modBtn).join('')}</div>
@@ -1530,7 +1537,7 @@ function startStep(id){
 // Übersicht „Heute zu tun“ auf der Startseite (index.html liest lernapp-heute-mathe, erledigt steht in S.done)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:GLN_TXT,naechster:k<PLAN[0].tag?'Ab Sa 5.12. geht es los':''};
-  if(i>=0){const prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)),all=prev.concat(daySteps(i));
+  if(i>=0){const prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)),all=k===GLN_DATE?daySteps(i).concat(prev):prev.concat(daySteps(i));
     Object.assign(o,{datum:k,titel:PLAN[i].titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),
       steps:all.map(id=>({k:stepKey(id),t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-mathe',JSON.stringify(o))}catch(e){}}
@@ -1573,6 +1580,7 @@ function startProbe(){const t=[];const add=(m,gen)=>{const x=gen();x._m=m;x.key=
 // Morgen des GLN-Tags (Jens 4.12.): kurz, etwa 10 Minuten. Je Thema 1 Merksatz + 1 Aufgabe, Wackeliges 2 Aufgaben, höchstens 15.
 // Falsch = kurze Erklärung, aber keine Ersatzaufgabe und keine Schleife. Abgehakt, wenn durchgemacht.
 const WARM_MAX=15;
+const PFLICHT=70; // Jens 6.12.: Planschritt abgehakt erst ab 70 % im ersten Versuch
 const WARM_MERK={mu:'Erst kürzen, dann Zähler mal Zähler und Nenner mal Nenner.',dv:'Durch einen Bruch teilen heißt: mit seinem Kehrwert malnehmen. Nur den zweiten Bruch umdrehen.',
   dg:'p · (q ± r) = p · q ± p · r: Jede Zahl in der Klammer wird mit p malgenommen.',fb:'Gleichnamig heißt: gleicher Nenner. Ein Zehnerbruch hat 10, 100, 1000 … im Nenner.',
   nz:'Jede natürliche Zahl ist ein Bruch mit dem Nenner 1: 3 = 3/1.',um:'Erweitern auf 10, 100, 1000 …, dann so viele Stellen nach dem Komma, wie der Nenner Nullen hat.',
@@ -1619,7 +1627,7 @@ function inputHTML(t){
       <div class="wpool">${t._pool.filter(i=>!t._sel.includes(i)).map(i=>`<button class="ch" data-act="wsel" data-i="${i}">${t.parts[i]}</button>`).join('')}</div>`}
   if(t.t==='color'){const on=t._on||[];return `<div class="colorbar">${XBAR(Array.from({length:t.d},(_,i)=>on.includes(i)?(t.col||C1):null),{h:70,act:'seg'})}<div class="cnt num">${on.length} von ${t.d} Stücken gefärbt</div></div>`}
   if(t.t==='int')return `<div class="ans">${t.label?`<span class="unit">${esc(t.label)}:</span>`:''}<input class="int" inputmode="numeric" pattern="[0-9]*" aria-label="Antwort" autocomplete="off">${t.unit?`<span class="unit">${esc(t.unit)}</span>`:''}</div>`;
-  if(t.t==='word')return `<div class="ans"><input class="word" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Wort für die Lücke"></div><p class="hint" style="text-align:center">Hilfe: (${esc(t.hint)})</p>`;
+  if(t.t==='word')return `<div class="ans"><input class="word" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Wort für die Lücke"></div>${HILFE(esc(t.hint),'💡 Hilfe')}`;
   if(t.t==='tf'){const L=t.labels||['Richtig','Falsch'];return `<div class="opts two">${L.map((l,i)=>`<button class="opt" data-act="opt" data-i="${i}">${l}</button>`).join('')}</div>`}
   if(t.t==='mc'){t._ord=t._ord||shuffle(t.opts.map((_,i)=>i));return `<div class="opts${t.opts.every(o=>o.length<40)?' two':''}">${t._ord.map(i=>`<button class="opt" data-act="opt" data-i="${i}">${fx(t.opts[i])}</button>`).join('')}</div>`}
   if(t.t==='order'){t._pool=t._pool||shuffle(t.parts.map((_,i)=>i));t._sel=t._sel||[];
@@ -1861,10 +1869,10 @@ function showResult(){
       const weak=GLN_MODS.filter(m=>by[m]&&by[m].some(x=>x<1));weak.forEach(markWeak);S.probe={at:Date.now(),pct,weak};
       gl=`<div class="probe">${GLN_MODS.filter(m=>by[m]).map(m=>{const ok=!weak.includes(m);return `<div><span>${esc(MOD[m].titel)}</span><span>${ok?'✓ sitzt':'💡 kommt nochmal dran'}</span></div>`}).join('')}</div>
         ${weak.length?`<p class="muted">Die Themen mit 💡 stehen jetzt im Tagesplan als „Nochmal“: erst kurz erklärt, dann geübt.</p>`:'<p class="donemsg">Alles sitzt. Super vorbereitet!</p>'}`}
-    else{const ok=R.pending<=0&&(!R.fix||fp>=80);
+    else{const ok=R.pending<=0&&(R.s==='warm'||fp>=PFLICHT);
       if(ok){S.done[key]=S.done[key]||dayKey();if(R.fix)S.fix[R.fix]=Object.assign({},S.fix[R.fix],{clr:Date.now()})}
       if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&fp<80)markWeak(R.m);
-      gl=ok?'<p class="donemsg">✓ Im Tagesplan abgehakt</p>':R.pending>0?`<p class="todo">Noch nicht abgehakt: ${R.pending} Aufgabe${R.pending>1?'n sitzen':' sitzt'} noch nicht. Tippe auf „Nochmal“.</p>`:`<p class="todo">Noch nicht abgehakt: Beim ersten Versuch waren erst ${fp} % richtig. Probier es nochmal, ab 80 % ist es geschafft.</p>`;
+      gl=ok?'<p class="donemsg">✓ Im Tagesplan abgehakt</p>':R.pending>0?`<p class="todo">Noch nicht abgehakt: ${R.pending} Aufgabe${R.pending>1?'n sitzen':' sitzt'} noch nicht. Tippe auf „Nochmal“.</p>`:`<p class="todo">Noch nicht abgehakt: Beim ersten Versuch waren erst ${fp} % richtig. Probier es nochmal, ab ${PFLICHT} % ist es geschafft.</p>`;
       if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&fp<80)gl+=`<p class="muted small">${esc(MOD[R.m].titel)} wackelt noch. Es kommt ${dayKey()<'2026-12-10'?'am Do 10.12.':'im Tagesplan'} als „Nochmal“ mit Erklärung dran.</p>`}}
   if(R.mode==='station'&&R.keys.length)afterRound(R.keys,pct);
   LernLog.ev('round',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
@@ -1896,6 +1904,8 @@ function again(){const r=R;
   startMix()}
 
 /* ---------- Ereignisse ---------- */
+// Wer eine Hilfe aufklappt, steht im Nutzungsprotokoll (für Jens)
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('hilfe')&&d.open&&R){const t=R.tasks[R.i];LernLog.ev('hilfe',{k:t&&(t.key||t.kind)})}},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='fotozoom'){b.classList.toggle('zoom')}
