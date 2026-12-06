@@ -557,14 +557,17 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .hww.mark{box-shadow:0 0 0 3px var(--brand) inset}
 .hwtag{background:var(--brand);color:var(--brand-ink);border-radius:8px;padding:2px 8px;font-size:12px}
 .hwlh{margin-top:10px}
-.fach .hwi{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.fach .hwi.unter{top:48px}
-.fach .hwq{position:relative;width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
-.fach .hwq.a-rot{background:var(--a-rot);box-shadow:none} .fach .hwq.a-orange{background:var(--a-orange);box-shadow:none} .fach .hwq.a-gruen{background:var(--a-gruen);box-shadow:none}
-.fach .hwb{position:absolute;right:-7px;top:-7px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.fach .hwi{position:absolute;right:16px;top:32px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fach .hwi.unter{top:56px}
+@media (min-width:700px){.fach .hwi{right:20px;top:39px}.fach .hwi .hwq{width:57px;height:57px;border-radius:16px}.fach .hwi.unter{top:62px}}
+.fach .hwq{position:relative;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb547,#f07b2c);box-shadow:inset 0 0 0 2px rgba(0,0,0,.06)}
+.fach .hwq svg{width:40px;height:40px}
+.fach .hwb{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.fach .hwb.a-rot{background:var(--a-rot);color:var(--a-ink)} .fach .hwb.a-orange{background:var(--a-orange);color:var(--a-ink)} .fach .hwb.a-gruen{background:var(--a-gruen);color:var(--a-ink)}
 .fach .hwb svg{width:14px;height:14px}
 .fach .hwlbl{font-size:12px;font-weight:800;color:var(--muted)}
 @media (min-width:740px){.v-home>.hwpanel{grid-column:1/-1}}
+.ver{margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted);font-weight:700}
 </style>
 </head>
 <body>
@@ -1049,6 +1052,15 @@ function heuteBox(){
     return x.href?`<a class="hb-row${ok?' ok':''}${amp}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}${amp}" ${x.act}>${inner}</button>`};
   return `<section class="heutebox" aria-label="Heute zu tun"><h2 class="hb-h">📋 Heute zu tun</h2><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
 }
+/* Versionsnummer (Jens 6.12.): Start 1.0 bei sw v59, jeder Livegang (sw-Zähler +1) zählt automatisch 0.1 hoch */
+const VER_BASIS=59;
+const verTxt=n=>{const k=Math.max(0,n-VER_BASIS);return (1+Math.floor(k/10))+'.'+(k%10)};
+let VER_N=+lsGet('lernapp-sw-nr')||0;
+function verHTML(){return VER_N?`<p class="ver">Version ${verTxt(VER_N)}</p>`:''}
+async function verLaden(){let n=0;
+  try{const r=await fetch('sw.js',{cache:'no-store'});const m=/lernapp-v(\d+)/.exec(await r.text());if(m)n=+m[1]}catch(e){}
+  if(!n)try{(await caches.keys()).forEach(k=>{const m=/^lernapp-v(\d+)$/.exec(k);if(m)n=Math.max(n,+m[1])})}catch(e){}
+  if(n&&n!==VER_N){VER_N=n;lsSet('lernapp-sw-nr',String(n));if(ui.tab==='faecher'&&play.hidden)render()}}
 function viewFaecher(){
   const hour=new Date().getHours(), greet=hour<11?'Guten Morgen':hour<18?'Hallo':'Guten Abend';
   const dl=GLN&&ORDER.length?daysLeft():null, n=todayCount(), goal=S.settings.goal;
@@ -1078,7 +1090,8 @@ function viewFaecher(){
     <div class="tb-icon" aria-hidden="true">🧪</div>
     <div class="tb-text"><b>JENNY</b> hier kannst Du testen, ohne dass es Emmas Ergebnisse beeinflusst.</div>
     <button class="btn${ui.confirmTest?' armed':''}" data-act="testmode">${ui.confirmTest?'Sicher? Nochmal tippen zum Starten':'Testmodus starten'}</button>
-  </section>`}`;
+  </section>`}
+  ${verHTML()}`;
 }
 function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;
   const g=new Date(2026,11,8),t=new Date(),d=Math.round((g-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
@@ -1447,12 +1460,13 @@ function hwStatus(){ // fürs Icon auf der Startseite
   const offen=P.filter(o=>!o.h.fertig), woerter=offen.reduce((a,o)=>a+Math.max(0,o.h.quota-o.h.geschafft)+o.h.s.due,0);
   return {n:L.length,plan:P.length,offen:offen.length,woerter,angefangen:offen.some(o=>o.h.angefangen)};
 }
+const KARTEI_SVG='<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="5" width="26" height="19" rx="3" fill="#fff" opacity=".55" transform="rotate(8 22 14)"/><rect x="5" y="13" width="28" height="21" rx="3" fill="#fff"/><path d="M10 20h18M10 25h13" stroke="#d9822b" stroke-width="2.4" stroke-linecap="round"/><path d="M5 17h28" stroke="#e0362c" stroke-width="1.4"/></svg>';
 function hwIcon(unter){ // Jens 6.12.: quadratisch, 25 % kleiner als das Fachicon, darunter „Vokabeltraining“
   const h=hwStatus(); if(!h) return ''; const u=unter?' unter':'';
   const ok=h.plan&&!h.offen, cls=!h.plan?'':ok?' a-gruen':h.angefangen?' a-orange':' a-rot';
-  const badge=!h.plan?'':`<b class="hwb">${ok?ICON.check:h.woerter}</b>`;
+  const badge=!h.plan?'':`<b class="hwb${cls}">${ok?ICON.check:h.woerter}</b>`;
   const tt=!h.plan?'Vokabeltraining':ok?'Vokabeltraining: für heute geschafft':'Vokabeltraining: heute noch '+h.woerter+' Wörter';
-  return `<span class="hwi${u}" title="${tt}" aria-label="${tt}"><span class="hwq${cls}">📒${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
+  return `<span class="hwi${u}" title="${tt}" aria-label="${tt}"><span class="hwq">${KARTEI_SVG}${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
 }
 function wdhDue(){const now=Date.now(),seen=new Set();let n=0;sets().forEach(x=>setWords(x).forEach(w=>{const k=w.lid+'#'+w.cid;if(seen.has(k))return;seen.add(k);if(wDue(w,now))n++}));return n}
 function hwPanel(){
@@ -2539,6 +2553,7 @@ async function start(){
   logEv('open',{v:ui.tab}); syncNow(); loadSubRemote(); setTimeout(glnFrageZeigen,2500);
 }
 async function boot(){
+  verLaden();
   const q=new URLSearchParams(location.search).get('k');
   if(q) lsSet(LS_CODE,q.trim());
   cloud.code=lsGet(LS_CODE);
