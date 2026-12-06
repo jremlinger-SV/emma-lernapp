@@ -671,15 +671,15 @@ await step('Hausaufgaben', async () => {
   const h1 = await ev(page, `setHeute(sets()[0])`);
   check(h1.geschafft === 0 && !h1.fertig && h1.s.neu === n - 2, 'Öffnen, Kennenlernen und Abbrechen zählt NICHT als gesehen');
   await ev(page, `(()=>{ui.tab='faecher';render()})()`);
-  check(await ev(page, `(()=>{const i=document.querySelector('.fach.aktiv .hwi');return !!i&&i.className.includes('a-rot')})()`), 'Startseite: Icon in der Französisch-Kachel zeigt offen (rot)');
+  check(await ev(page, `(()=>{const i=document.querySelector('.fach.aktiv .hwi');return !!i&&i.querySelector('.hwq').className.includes('a-rot')})()`), 'Startseite: Icon in der Französisch-Kachel zeigt offen (rot)');
   // einige Wörter wirklich beantworten
   await ev(page, `(()=>{const W=setWords(sets()[0]).slice(0,3);R={xp:0};W.forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true)));R=null})()`);
   const h2 = await ev(page, `setHeute(sets()[0])`);
   check(h2.geschafft === 3 && !h2.fertig && h2.angefangen, '3 Wörter beantwortet = angefangen, aber noch nicht geschafft');
-  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwi').className.includes('a-orange')})()`), 'Startseite: angefangen = Icon orange');
+  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwq').className.includes('a-orange')})()`), 'Startseite: angefangen = Icon orange');
   await ev(page, `(()=>{const q=setHeute(sets()[0]).quota;const W=setWords(sets()[0]).slice(0,q);R={xp:0};W.forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true)));R=null})()`);
   check(await ev(page, `setHeute(sets()[0]).fertig`), 'Tagesportion beantwortet = für heute geschafft');
-  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwi').className.includes('a-gruen')})()`), 'Startseite: geschafft = Icon grün');
+  check(await ev(page, `(()=>{render();return document.querySelector('.fach.aktiv .hwq').className.includes('a-gruen')})()`), 'Startseite: geschafft = Icon grün');
   // nächster Tag: Ungesehenes bleibt und wird neu verteilt
   const morgen = await ev(page, `(()=>{const x=sets()[0],t=Date.now()+DAY;return setHeute(x,t)})()`);
   check(morgen.u0 === h0.u0 - h0.quota && morgen.quota === Math.ceil(morgen.u0 / 3) && !morgen.fertig, `nächster Tag: ${morgen.u0} ungesehene Wörter werden auf die restlichen Tage verteilt`);
@@ -695,7 +695,7 @@ await step('Hausaufgaben', async () => {
   check(await ev(page, `(()=>{const a=mergeDefaults({lernsets:[{id:'x',name:'A',von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:1}],updatedAt:1});const b=mergeDefaults({lernsets:[{id:'x',name:'A',weg:true,von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:2},{id:'y',name:'B',von:{lid:'b1-u5-v1'},bis:{lid:'b1-u5-v1'},geaendert:1}],updatedAt:2});const m=mergeStates(a,b);return m.lernsets.length===2&&m.lernsets.find(s=>s.id==='x').weg&&!!m.lernsets.find(s=>s.id==='y')})()`), 'Abgleich: Hausaufgaben beider Geräte bleiben, Löschen gewinnt');
   // ohne Datum: kein Tagesplan, Icon neutral
   await ev(page, `(()=>{S.lernsets.push({id:'o',name:'Ohne',ziel:null,von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},geaendert:1});ui.tab='faecher';render()})()`);
-  check(await ev(page, `!setHeute(setById('o')).plan&&!/a-(rot|orange|gruen)/.test(document.querySelector('.fach.aktiv .hwi').className)`), 'Ohne Datum: kein Tagesplan, Icon ohne Ampelfarbe');
+  check(await ev(page, `!setHeute(setById('o')).plan&&!/a-(rot|orange|gruen)/.test(document.querySelector('.fach.aktiv .hwq').className)`), 'Ohne Datum: kein Tagesplan, Icon ohne Ampelfarbe');
   await ctx.close();
 });
 
