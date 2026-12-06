@@ -1439,7 +1439,9 @@ async function syncNow(){
   cloud.busy=false;updateSyncUI();if(cloud.again){cloud.again=false;syncNow()}}
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+document.addEventListener('visibilitychange',()=>syncNow());
+// Jens 6.12.: beim Schließen/Wechseln sofort abgleichen, damit das andere Gerät den Stand gleich hat
+window.addEventListener('pagehide',()=>syncNow());
 
 /* ---------- Ansichten ---------- */
 const ui={view:'home',mod:null,day:null};
@@ -1457,8 +1459,8 @@ function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const today=dayKey(),D=PLAN[ui.day],dl=daysLeft(),before=today<PLAN[0].tag,isToday=!before&&ui.day===defaultDay();
-  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)):[];
-  const after=today>GLN_DATE,steps=daySteps(ui.day),all=D.tag===GLN_DATE&&isToday?steps.concat(open):open.concat(steps),n=all.filter(isDone).length,nxt=all.find(id=>!isDone(id)),ab=S.tests.ab;
+  const glnDay=D.tag===GLN_DATE,open=before?[]:glnDay?(isToday?carryPool().filter(id=>!isDone(id)):[]):(D.tag>=today?carryFor(D.tag):[]);
+  const after=today>GLN_DATE,steps=daySteps(ui.day),all=glnDay?steps:open.concat(steps),n=all.filter(isDone).length,nxt=all.find(id=>!isDone(id)),ab=S.tests.ab;
   return `
   <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
   <div class="hello"><div><div class="eyebrow">Mathe · Klasse 6</div><h1>Bruchrechnung</h1></div>
@@ -1473,8 +1475,9 @@ function viewHome(){
       <button class="arr" data-act="day" data-d="1" ${ui.day>=PLAN.length-1?'disabled':''} aria-label="Tag danach">›</button></div>
     <div class="dtheme">${esc(D.titel)}</div>
     ${D.hint?`<p class="muted small" style="text-align:center">${esc(D.hint)}</p>`:''}
-    ${open.length?`<div class="sub">Noch offen von vorher</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
+    ${open.length&&!glnDay?`<div class="sub">${D.tag===today?'Noch offen von vorher':'Von vorher, hier eingeplant'}</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div><div class="sub">${D.tag===today?'Heute':'Dieser Tag'}</div>`:''}
     <div class="steps2">${steps.map(id=>stepBtn(id)).join('')}</div>
+    ${open.length&&glnDay?`<div class="sub">Noch offen von vorher · nur wenn danach noch Zeit ist</div><div class="steps2">${open.map(id=>stepBtn(id,'open')).join('')}</div>`:''}
     ${D.fix&&!fixSteps().length?`<p class="muted small" style="text-align:center">Was in der Probe nicht klappt, erscheint hier als „Nochmal“.</p>`:''}
   </section>`}
   <h2 style="font-size:22px">Themen für den GLN</h2>
@@ -1535,6 +1538,20 @@ function fixSteps(){return GLN_MODS.filter(m=>S.fix[m]).map(m=>'fix.'+m)}
 function stepKey(id){return id.startsWith('fix.')?fixKey(id.slice(4)):id}
 const isDone=id=>!!S.done[stepKey(id)];
 function daySteps(i){const D=PLAN[i];return D.fix?D.steps.concat(fixSteps()):D.steps.slice()}
+// Offenes von vorher (Jens 6.12.: nichts darf verloren gehen, aber kein Tag soll überlaufen): Was an früheren Tagen nicht geschafft wurde,
+// wird der Reihe nach auf heute und die folgenden Tage bis zum Tag vor dem GLN verteilt, höchstens CARRY_CAP Schritte pro Tag
+// (eigene Schritte mitgezählt). Passt es nicht, kommt es auf den Tag mit den wenigsten Schritten. Heute erledigte Schritte von vorher
+// bleiben heute stehen (abgehakt), damit sich der Tag beim Abhaken nicht verschiebt. Es wird nur gerechnet, nichts gespeichert.
+// Am GLN-Tag zählt nur das Aufwärmen, Offenes steht darunter als „wenn noch Zeit ist“.
+const CARRY_CAP=6;
+function carryPool(){const k=dayKey(),ti=PLAN.findIndex(p=>p.tag===k);if(ti<0)return [];
+  return PLAN.slice(0,ti).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&(!isDone(id)||S.done[stepKey(id)]===k))}
+function carryPlan(){const k=dayKey(),ti=PLAN.findIndex(p=>p.tag===k),out={};if(ti<0)return out;
+  const slots=PLAN.map((p,i)=>({t:p.tag,i})).filter(x=>x.i>=ti&&x.t<GLN_DATE);slots.forEach(x=>out[x.t]=[]);if(!slots.length)return out;
+  const load=x=>daySteps(x.i).length+out[x.t].length;
+  carryPool().forEach(id=>{let x=slots.find(y=>load(y)<CARRY_CAP);if(!x)x=slots.reduce((a,y)=>load(y)<load(a)?y:a,slots[0]);out[x.t].push(id)});
+  return out}
+function carryFor(tag){return carryPlan()[tag]||[]}
 function stepInfo(id){
   if(SPECIAL[id])return SPECIAL[id];
   if(id.startsWith('wdh.'))return {t:'Kurz wiederholen',m:'4 Aufgaben aus den Vortagen, damit nichts vergessen wird',ic:'🔁'};
@@ -1550,7 +1567,7 @@ function startStep(id){
 // Übersicht „Heute zu tun“ auf der Startseite (index.html liest lernapp-heute-mathe, erledigt steht in S.done)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:GLN_TXT,naechster:k<PLAN[0].tag?'Ab Sa 5.12. geht es los':''};
-  if(i>=0){const prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&!isDone(id)),all=k===GLN_DATE?daySteps(i).concat(prev):prev.concat(daySteps(i));
+  if(i>=0){const all=k===GLN_DATE?daySteps(i):carryFor(k).concat(daySteps(i));
     Object.assign(o,{datum:k,titel:PLAN[i].titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),
       steps:all.map(id=>({k:stepKey(id),t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-mathe',JSON.stringify(o))}catch(e){}}

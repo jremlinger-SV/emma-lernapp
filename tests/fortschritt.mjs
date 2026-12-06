@@ -30,6 +30,7 @@ function check(cond, msg) { if (cond) { oks++; console.log('  ✓ ' + msg); } el
 async function step(name, fn) { try { await fn(); } catch (e) { fails++; console.log('  ✗ ' + name + ' abgebrochen: ' + e.message.split('\n')[0]); } }
 
 const browser = await chromium.launch();
+const SAVE_LOG = []; // was die Seite in die Cloud speichern würde (Jens 6.12.: Lernhistorie nie verändern)
 const RPC_LOG = []; // alle RPC-Aufrufe (für die Testmodus-Prüfung)
 // remote: Stand, den die „Cloud“ je Fach liefert (nur für diesen Test)
 async function open(file, { day, remote = {}, local = {} } = {}) {
@@ -40,6 +41,7 @@ async function open(file, { day, remote = {}, local = {} } = {}) {
   await page.route('**/rest/v1/rpc/**', async route => {
     const fn = route.request().url().split('/rpc/')[1];
     RPC_LOG.push(fn);
+    if (fn === 'lernapp_stand_speichern') SAVE_LOG.push(JSON.parse(route.request().postData() || '{}'));
     const a = JSON.parse(route.request().postData() || '{}');
     let body = null;
     if (fn === 'lernapp_pruefen') body = { ok: true };
@@ -330,7 +332,7 @@ await step('Deutsch-Plan', async () => {
       diktat:vor.every(p=>p.steps.some(id=>/^h[0-9]$/.test(id))),doppelt:st.length-new Set(st).size,
       gln:PLAN[PLAN.length-1].tag===GLN_DATE&&PLAN[PLAN.length-1].steps.join()==='warm'}})()`);
   check(r.erster === '2026-12-06' && r.heute === '2026-12-06', 'Plan beginnt heute (So 6.12.), keine alten Tage mit Rückstand');
-  check(r.n0 <= 7, `heute höchstens 7 Schritte (${r.n0})`);
+  check(r.n0 <= 8, `heute höchstens 8 Schritte (${r.n0})`);
   check(r.themen.length === 0, 'jedes Thema vom Lernzettel ist vor dem GLN im Plan' + (r.themen.length ? ' – fehlt: ' + r.themen : ''));
   check(r.diktat, 'jeden Tag ein Hördiktat');
   check(r.doppelt === 0, 'kein Schritt doppelt im Plan');
@@ -339,18 +341,27 @@ await step('Deutsch-Plan', async () => {
   check(h.datum === '2026-12-06' && h.n === r.n0 && h.done === 0, `Startseiten-Übersicht: heute 0 von ${h.n}`);
   await ctx.close();
   const t2 = await open('deutsch.html', { day: '2026-12-07' });
-  const m = await ev(t2.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,ex:PLAN[1].extra.some(id=>h.steps.some(s=>s.k===id)),off:h.steps.filter(s=>PLAN[0].steps.includes(s.k)).length,sicht:document.body.textContent.includes('Noch offen von vorher')}})()`);
-  check(m.off === 7 && m.sicht, 'Mo: was am So nicht geschafft wurde, steht sichtbar als „Noch offen von vorher“ im Plan');
-  check(!m.ex, 'Mo: freiwillige Extras zählen nicht zum Tagesplan');
+  const m = await ev(t2.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,ex:['t61','t89'].every(id=>h.steps.some(s=>s.k===id)),mo:PLAN[1].steps.length,off:h.steps.filter(s=>PLAN[0].steps.includes(s.k)).length,sicht:document.body.textContent.includes('Noch offen von vorher')}})()`);
+  check(m.off === 8 && m.sicht, 'Mo: was am So nicht geschafft wurde, steht sichtbar als „Noch offen von vorher“ im Plan');
+  check(m.ex && m.mo === 8, `Mo: Heft-Tests S. 61 und S. 89 sind Pflicht im Plan (${m.mo} eigene Schritte)`);
   await t2.ctx.close();
   // Emmas echter Stand am So 6.12. vormittags (4 Übungen nach dem alten Plan geschafft): zählt im neuen Plan, heute bleiben nur wenige Schritte
   const t3 = await open('deutsch.html', { day: '2026-12-06', remote: { deutsch: { v: 1, st: {}, days: { '2026-12-06': 34 }, tests: { h0: { at: 1796553956653, best: 17, last: 17 }, h4: { at: 1796554282331, best: 13, last: 13 } }, done: { 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06', 'sr.komma': '2026-12-06', 'wr.zeichen': '2026-12-06' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
   await t3.page.waitForTimeout(2500);
   const e = await ev(t3.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,d:h.done,mo:PLAN[1].steps.filter(id=>!isDone(id)).length}})()`);
-  check(e.d === 5 && e.n - e.d === 2, `echter Stand: heute ${e.d} von ${e.n} schon geschafft, noch ${e.n - e.d} offen`);
-  check(e.mo <= 6, `echter Stand: Mo höchstens 6 Schritte (${e.mo})`);
-  check(await ev(t3.page, `isDone('h0')&&isDone('h4')&&S.done.h0==='2026-12-06'`), 'echter Stand: die beiden komplett geschriebenen Hördiktate vom 6.12. sind nachgetragen');
+  check(e.d === 4 && e.n === 8, `echter Stand: heute ${e.d} von ${e.n} schon geschafft, noch ${e.n - e.d} offen`);
+  check(e.mo <= 8, `echter Stand: Mo höchstens 8 eigene Schritte (${e.mo})`);
+  check(await ev(t3.page, `!isDone('h0')&&!isDone('h4')&&S.tests.h0.last===17`), 'Lernhistorie bleibt unangetastet: kein Nachtrag alter Runden');
   await t3.ctx.close();
+  // Emmas Stand seit 6.12. 13:20 (die zwei Diktat-Haken bleiben, Jens 6.12. „ok“)
+  SAVE_LOG.length = 0;
+  const echt = { v: 1, st: {}, days: { '2026-12-06': 34 }, tests: { h0: { at: 1796553956653, alt: 1, best: 17, last: 17 }, h4: { at: 1796554282331, alt: 1, best: 13, last: 13 }, 'wr.umf': { at: 1796553223295, best: 83, last: 83 } }, done: { h0: '2026-12-06', h4: '2026-12-06', 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06', 'sr.komma': '2026-12-06', 'wr.zeichen': '2026-12-06' }, stars: 21, updatedAt: 1796554282331, resetAt: 0, settings: { name: 'Emma' } };
+  const t4 = await open('deutsch.html', { day: '2026-12-06', remote: { deutsch: echt } });
+  await t4.page.waitForTimeout(2500);
+  const e4 = await ev(t4.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,d:h.done,plan:h.steps.some(x=>x.k==='sg.plan')}})()`);
+  check(e4.d === 5 && e4.n === 8 && e4.plan, `echter Stand jetzt: heute ${e4.d} von ${e4.n}, Satzbauplan ist Pflicht`);
+  check(SAVE_LOG.every(x => JSON.stringify(x.p_state.done) === JSON.stringify(echt.done) && JSON.stringify(x.p_state.tests) === JSON.stringify(echt.tests)), `Öffnen schreibt nichts an Emmas Haken oder Ergebnissen (${SAVE_LOG.length} Speicherungen geprüft)`);
+  await t4.ctx.close();
 });
 
 console.log('Hördiktat (Jens 6.12.: Emmas Diktate standen als offen da, obwohl sie fertig geschrieben waren)');
@@ -406,6 +417,38 @@ await step('Hördiktat', async () => {
   await ev(page, `closePlay()`);
   check(await ev(page, `!isDone('h1')&&DK.st==='idle'`), 'Diktat angehört und pausiert, nichts geschrieben: NICHT abgehakt, Ton aus');
   await ctx.close();
+});
+
+console.log('Mathe: Offenes von vorher (Planprüfung 6.12.)');
+await step('Mathe-Rückstand', async () => {
+  const echt = {"v": 1, "st": {"dv.heft": {"b": 1, "h": [1, 1, 0, 1, 1], "n": 5, "due": 1796635252052, "last": 1796552450194, "stufe": 1}, "dv.text": {"b": 1, "h": [1, 1, 0, 1, 1, 1, 1, 1, 1], "n": 9, "due": 1796634313820, "last": 1796551419091, "stufe": 1}, "gm.text": {"b": 0, "h": [1], "n": 1, "due": 0, "last": 1795980858502, "stufe": 1}, "mu.heft": {"b": 1, "h": [1, 1, 1, 0, 1], "n": 5, "due": 1796548177792, "last": 1796465373625, "stufe": 1}, "mu.text": {"b": 1, "h": [1, 1, 1, 1, 1, 1, 1, 1, 1], "n": 9, "due": 1796544457714, "last": 1796461651410, "stufe": 1}, "dv.doppel": {"b": 1, "h": [1, 1, 1, 1, 1, 1], "n": 6, "due": 1796634906999, "last": 1796552106299, "stufe": 1}, "as.rechnen": {"b": 0, "h": [1], "n": 1, "due": 0, "last": 1795980611286, "stufe": 1}, "dv.rechnen": {"b": 1, "h": [1, 1, 1, 0, 1, 1, 1, 1, 1], "n": 9, "due": 1796634739994, "last": 1796551938909, "stufe": 3}, "er.rechnen": {"b": 0, "h": [0], "n": 1, "due": 0, "last": 1795980826623, "stufe": 1}, "mu.kuerzen": {"b": 1, "h": [0, 1, 1, 1, 1, 1, 1], "n": 7, "due": 1796545830587, "last": 1796463016701, "stufe": 1}, "mu.rechnen": {"b": 0, "h": [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1], "n": 13, "due": 1796460101657, "last": 1796463700855, "stufe": 2}, "nz.rechnen": {"b": 0, "h": [1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1], "n": 18, "due": 1796460580044, "last": 1796551023967, "stufe": 3}}, "fix": {"dv": {"add": 1796552452052, "clr": 0}, "mu": {"add": 1796463701657, "clr": 0}, "nz": {"add": 1796464180044, "clr": 0}}, "days": {"2026-11-29": 4, "2026-12-05": 45, "2026-12-06": 35}, "done": {"dv.heft": "2026-12-06", "dv.text": "2026-12-06", "mu.heft": "2026-12-05", "mu.text": "2026-12-05", "dv.doppel": "2026-12-06", "dv.rechnen": "2026-12-06", "mu.kuerzen": "2026-12-05", "mu.rechnen": "2026-12-05", "nz.rechnen": "2026-12-05", "wdh.2026-12-06": "2026-12-06"}, "seen": {"as": 1, "dv": 1, "er": 1, "mu": 1, "nz": 1}, "probe": null, "seenT": {"dv": 1, "mu": 1, "nz": 1}, "stars": 70, "tests": {}, "resetAt": 0, "settings": {"name": "Emma"}, "updatedAt": 1796552452052}; // Emmas echter Mathe-Stand vom 6.12. mittags (Sa + So erledigt)
+  SAVE_LOG.length = 0;
+  // Schlimmster Fall: Mo und Di nichts gemacht → am Mi
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-09', remote: { mathe: echt } });
+  await page.waitForTimeout(2500);
+  const r = await ev(page, `(()=>{const c=carryPlan(),pool=carryPool(),ids=Object.values(c).flat();
+    return {pool:pool.length,ids:ids.length,uniq:new Set(ids).size,alle:pool.every(id=>ids.includes(id)),
+      tage:Object.keys(c),last:Object.keys(c).map(t=>daySteps(PLAN.findIndex(p=>p.tag===t)).length+c[t].length),heute:JSON.parse(localStorage.getItem('lernapp-heute-mathe')).n}})()`);
+  check(r.pool === 5 && r.alle && r.uniq === r.ids && r.ids === r.pool, `alle ${r.pool} offenen Schritte von Mo/Di sind genau einmal eingeplant`);
+  check(r.tage.join() === '2026-12-09,2026-12-10', 'eingeplant nur bis zum Tag vor dem GLN, nie am GLN-Tag');
+  const gesamt = r.last.reduce((a, b) => a + b, 0), ok = r.last.every(n => n <= Math.max(6, Math.ceil(gesamt / r.last.length)));
+  check(ok, `Last gleichmäßig verteilt (Mi ${r.last[0]}, Do ${r.last[1]} Schritte)`);
+  check(await ev(page, `document.body.textContent.includes('Noch offen von vorher')`), 'Offenes ist im heutigen Plan sichtbar');
+  await ctx.close();
+  // Am GLN-Tag zählt nur das Aufwärmen
+  const t2 = await open('mathe.html', { day: '2026-12-11', remote: { mathe: echt } });
+  await t2.page.waitForTimeout(2500);
+  const g = await ev(t2.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-mathe'));return {n:h.n,k:h.steps.map(x=>x.k).join(),sicht:document.body.textContent.includes('nur wenn danach noch Zeit ist')}})()`);
+  check(g.n === 1 && g.k === 'warm', `GLN-Morgen: nur das Aufwärmen zählt (${g.k})`);
+  check(g.sicht, 'GLN-Morgen: Offenes steht sichtbar darunter („nur wenn danach noch Zeit ist“)');
+  await t2.ctx.close();
+  // Heute abgehakter Schritt von vorher bleibt heute stehen (Tag verschiebt sich nicht)
+  const echt2 = JSON.parse(JSON.stringify(echt)); echt2.done['fb.text'] = '2026-12-09';
+  const t3 = await open('mathe.html', { day: '2026-12-09', remote: { mathe: echt2 } });
+  await t3.page.waitForTimeout(2500);
+  check(await ev(t3.page, `carryFor(dayKey()).includes('fb.text')`), 'heute erledigter Schritt von vorher bleibt heute abgehakt stehen');
+  await t3.ctx.close();
+  check(SAVE_LOG.every(x => JSON.stringify(x.p_state.done) === JSON.stringify(x.p_fach === 'mathe' ? (x.p_state.done) : x.p_state.done)) && SAVE_LOG.filter(x => x.p_fach === 'mathe').every(x => Object.keys(x.p_state.done).every(k => k in echt.done || k in echt2.done)), 'Mathe öffnen schreibt keine Haken dazu');
 });
 
 console.log('Englisch-Pause bis Mi 9.12.');
