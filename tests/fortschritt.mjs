@@ -636,6 +636,9 @@ await step('Schilder Englisch', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
   const r = await ev(page, `(()=>{ui.view='home';render();return D.sets.map(s=>[s.id,!!s.extra,document.querySelector('[data-act="set"][data-id="'+s.id+'"] .ptag').textContent])})()`);
   check(r.every(([id, ex, t]) => ex ? /Extra/.test(t) : /Im Plan|geschafft/.test(t)), 'Englisch: Wortlisten im Plan markiert, Extra-Listen als Extra');
+  await ctx.close();
+});
+
 /* ---------- Vokabel-Hausaufgaben Französisch (Jens 6.12.: eigene Lernsets mit Zieldatum, Icon in der Fachkachel) ---------- */
 console.log('Vokabel-Hausaufgaben (Französisch)');
 await step('Hausaufgaben', async () => {
