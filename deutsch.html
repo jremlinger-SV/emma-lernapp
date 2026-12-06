@@ -602,6 +602,10 @@ const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOT
 // Diktat wie in der Schule: Fehler im ganzen Text zählen (Wortfehler, Groß/klein, Satzzeichen; gleicher Wortfehler nur einmal),
 // Bewertung nach Fehlern pro 100 Wörter: bis 1 → 1, bis 4 → 2, bis 7 → 3, bis 10 → 4, bis 14 → 5, darüber 6.
 const HD_BAND=[[0,1,100,92],[1,4,92,81],[4,7,81,67],[7,10,67,50],[10,14,50,30],[14,25,30,0]];
+// Hördiktat zählt nur, wenn der Satz wirklich mitgeschrieben ist (Codecheck 6.12.: „x“ in jedem Satz hakte ab):
+// mindestens die Hälfte der Wörter muss richtig oder erkennbar (höchstens halb so viele Buchstaben falsch) dastehen.
+function levCh(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function hdEcht(r,words){const ok=r.ops.filter(o=>o.c&&!isP(o.c)&&(o.k==='ok'||(o.k==='sub'&&levCh(o.u.toLowerCase(),o.c.toLowerCase())<=Math.ceil(o.c.length/2)))).length;return ok>=words/2}
 function hdPct(err,words){if(!err)return 100;const fq=err*100/Math.max(1,words);const b=HD_BAND.find(x=>fq<=x[1])||[25,1e9,0,0];
   if(fq>25)return 0;return Math.round(b[2]+(b[3]-b[2])*(fq-b[0])/(b[1]-b[0]))}
 
@@ -708,7 +712,7 @@ function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHT
 // Kurzfassung für die Übersicht „Heute zu tun“ auf der Startseite (index.html)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
   const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab So 6.12. geht es los':''};
-  if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
+  if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)||S.done[id]===k),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
     Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
 const ampel=(n,all)=>!all?'':n>=all?'a-gruen':n>0?'a-orange':'a-rot';
@@ -734,7 +738,8 @@ function stepBtn(id,cls,tag){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
   const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
-  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!isDone(id)):[];
+  // Nachgeholtes bleibt am Tag des Nachholens im Plan und zählt dort als geschafft (wie Mathe, Codecheck 6.12.)
+  const open=isToday?PLAN.slice(0,ui.day).flatMap(p=>p.steps).filter(id=>!isDone(id)||S.done[id]===dayKey()):[];
   const all=D.gln?D.steps.slice():D.steps.concat(open),n=all.filter(isDone).length;
   return `
   <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
@@ -952,6 +957,7 @@ function dkRender(t){const el=$('#dk');if(el&&t&&R&&R.tasks[R.i]===t)el.innerHTM
 function dkVoice(t,v){DK.voice=v;try{localStorage.setItem('emma-diktat-stimme',v)}catch(e){}dkSatz(t)}
 function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toast('Schreib zuerst den Satz.');return}
   const r=hdCompare(u,hdAnswer(t));const words=tokS(hdAnswer(t)).filter(x=>!isP(x)).length||1;
+  t._real=hdEcht(r,words);
   // Schulmodus (Jens 6.12.): Fehler zählen wie im Diktat. Ein Wort, das in diesem Diktat schon einmal gleich falsch war, zählt nicht nochmal.
   R.hdSeen=R.hdSeen||{};let rep=0;
   r.ops.forEach(o=>{if(o.k!=='sub'||isP(o.c))return; // nur gleich falsch geschriebene Wörter, ausgelassene zählen immer
@@ -1003,7 +1009,7 @@ function showResult(){
   LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
   const isHD=!!(EXTRA[R.id]&&EXTRA[R.id].hd),allDone=R.res.length===R.tasks.length&&R.res.every(x=>x!=null);
   // Aufwärmen: erledigt, wenn durchgemacht. Hördiktat (Jens 6.12.): erledigt, wenn jeder Satz gehört und geschrieben wurde; das Ergebnis steht dabei.
-  const wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'||(isHD&&allDone));
+  const echt=hdT.every(t=>t._real),wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'||(isHD&&allDone&&echt));
   if(nowDone)S.done[R.id]=dayKey();
   if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
@@ -1016,7 +1022,7 @@ function showResult(){
     <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><button class="btn" data-act="close">Fertig</button></div>`;return}
   $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
-    <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
+    <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
 }
 

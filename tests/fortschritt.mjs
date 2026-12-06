@@ -409,8 +409,14 @@ await step('Hördiktat', async () => {
   check(await ev(page, `!isDone('h0')`), 'Diktat öffnen und schließen hakt nicht ab');
   await ev(page, `(()=>{startStep('h0');R.res=[0.9];R.i=1;closePlay()})()`);
   check(await ev(page, `!isDone('h0')`), 'nur einen Satz geschrieben und abgebrochen: NICHT abgehakt');
-  await ev(page, `(()=>{startStep('h0');R.res=R.tasks.map(()=>0.2);R.i=R.tasks.length;showResult()})()`);
-  check(await ev(page, `isDone('h0')&&S.tests.h0.last===20`), 'alle Sätze geschrieben (auch mit Fehlern): abgehakt, Ergebnis 20 % bleibt sichtbar');
+  // Codecheck 6.12.: „x“ in jedem Satz ist nicht geschrieben
+  const schreib = txt => `(()=>{startStep('h0');for(let i=0;i<R.tasks.length;i++){R.i=i;showTask();const t=R.tasks[i];document.querySelector('#hdin').value=${txt};checkHD(t)}R.i=R.tasks.length;showResult()})()`;
+  await ev(page, schreib(`'x'`));
+  check(await ev(page, `!isDone('h0')`), 'Hördiktat mit „x“ in jedem Satz: NICHT abgehakt');
+  check(await ev(page, `/wirklich mitschreibst/.test(document.querySelector('#pi').textContent)`), 'Ergebnis sagt, warum nicht abgehakt');
+  await ev(page, `closePlay()`);
+  await ev(page, schreib(`hdAnswer(t).split(' ').map((w,j)=>j%3===0?w.toLowerCase().replace(/[.,!?]/g,'')+'e':w).join(' ').replace(/,/g,'')`));
+  check(await ev(page, `isDone('h0')`), 'alle Sätze wirklich geschrieben (mit Fehlern): abgehakt, Ergebnis bleibt sichtbar ('+await ev(page, `S.tests.h0.last`)+' %)');
   // Schulmodus Kl. 6 (Jens 6.12.): Fehler zählen wie im Diktat, Note nach Fehlern pro 100 Wörter
   const hd = (id, fn) => `(()=>{startStep('${id}');let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}
     const out=[];R.tasks.forEach((t,i)=>{R.i=i;R.done=false;el.disabled=false;const a=hdAnswer(t);el.value=(${fn})(a,i);checkHD(t);out.push({v:R.res[i],e:t._e,w:t._w})});
@@ -774,6 +780,21 @@ await step('Vokabeltraining Feinschliff', async () => {
   await page.click('#play [data-act="quit"]'); await page.waitForTimeout(100);
   check(await ev(page, `JSON.stringify(S.cards)`) === vorher, 'Bereich öffnen und Runde abbrechen ändert den Lernstand nicht');
   await ctx.close();
+});
+
+console.log('Deutsch: Nachgeholtes zählt (Codecheck 6.12.)');
+await step('Deutsch nachholen', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-07' });
+  const r = await ev(page, `(()=>{const old=PLAN[0].steps.find(id=>!isDone(id));const before=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));
+    S.done[old]=dayKey();ui.view='home';ui.day=defaultDay();render();writeHeute&&writeHeute();const after=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));
+    const b=document.querySelector('.plan .ps[data-id="'+old+'"]');return {bn:before.n,bd:before.done,an:after.n,ad:after.done,shown:!!b,green:b&&b.className.includes('a-gruen'),goal:document.querySelector('.goal').className}})()`);
+  check(r.shown && r.green, 'nachgeholter Schritt von gestern bleibt heute im Plan und ist grün');
+  check(r.an === r.bn && r.ad === r.bd + 1, `Zähler: vorher ${r.bd} von ${r.bn}, danach ${r.ad} von ${r.an}`);
+  check(r.goal.includes('a-orange'), 'Plan-Kasten wird orange statt rot');
+  await ctx.close();
+  const t2 = await open('deutsch.html', { day: '2026-12-07', local: {} });
+  check(await ev(t2.page, `(()=>{const old=PLAN[0].steps[0];S.done[old]='2026-12-06';ui.view='home';ui.day=defaultDay();render();return !document.querySelector('.plan .ps[data-id="'+old+'"]')})()`), 'gestern schon Geschafftes steht heute nicht nochmal im Plan');
+  await t2.ctx.close();
 });
 
 await browser.close(); server.close();
