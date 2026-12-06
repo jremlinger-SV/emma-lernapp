@@ -182,6 +182,7 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 .linkbtn{font-weight:800;color:var(--blue);align-self:flex-start;padding:4px 0}
 .result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:12px}
 .result h2{font-size:30px}
+.schulnote{margin:0;font-weight:800;font-size:18px;padding:6px 14px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 2px var(--line,#d8dcef) inset}.schulnote b{font-size:22px}.schulnote span{font-weight:600;opacity:.75}
 .figur{width:150px;height:150px}
 .pop{animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
@@ -558,6 +559,17 @@ function joinTok(items){let out='',open=false,glue=true;
   items.forEach(([raw,html])=>{if(raw==='"'){if(!open){out+=(glue?'':' ')+html.replace(/"|&quot;/,'„');glue=true}else{out+=html.replace(/"|&quot;/,'“');glue=false}open=!open;return}
     if(/^[.,:;!?…]$/.test(raw)){out+=html;glue=false;return}out+=(glue?'':' ')+html;glue=false});return out}
 
+/* ---------- Schulmodus Kl. 6 (Jens 6.12.) ---------- */
+// Notenschlüssel wie bei Klassenarbeiten: ab 92 % = 1, 81 % = 2, 67 % = 3, 50 % = 4, 30 % = 5, darunter 6
+const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
+const NOTE_TXT=['','sehr gut','gut','befriedigend','ausreichend','mangelhaft','ungenügend'];
+const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">Schulnote: <b>${n}</b> <span>(${NOTE_TXT[n]})</span></p>`};
+// Diktat wie in der Schule: Fehler im ganzen Text zählen (Wortfehler, Groß/klein, Satzzeichen; gleicher Wortfehler nur einmal),
+// Bewertung nach Fehlern pro 100 Wörter: bis 1 → 1, bis 4 → 2, bis 7 → 3, bis 10 → 4, bis 14 → 5, darüber 6.
+const HD_BAND=[[0,1,100,92],[1,4,92,81],[4,7,81,67],[7,10,67,50],[10,14,50,30],[14,25,30,0]];
+function hdPct(err,words){if(!err)return 100;const fq=err*100/Math.max(1,words);const b=HD_BAND.find(x=>fq<=x[1])||[25,1e9,0,0];
+  if(fq>25)return 0;return Math.round(b[2]+(b[3]-b[2])*(fq-b[0])/(b[1]-b[0]))}
+
 /* ---------- Tagesplan bis zum GLN ---------- */
 // Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
 const PLAN=[
@@ -756,6 +768,7 @@ function gapWhy(ans){if(ans==='dass')return '<b>dass</b>: „welches“ passt hi
 /* ---------- Runden ---------- */
 let R=null;
 const PRAISE=['Super!','Klasse!','Stark!','Genau!','Prima!','Richtig gut!','Perfekt!'];
+const fmtP=x=>String(Math.round(x*2)/2).replace('.',','); // Punkte wie in der Schule auf halbe gerundet
 const clone=t=>{const c=Object.assign({},t);delete c._p;return c};
 function prepTask(t,key){const c=clone(t);c.key=key;
   if(c.t==='mc'){const idx=c.o.map((_,i)=>i);const order=c.keep?idx:shuffle(idx.slice());c._o=order;}
@@ -816,20 +829,26 @@ function showTask(){
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
 function checkHD(t){const u=($('#hdin')||{}).value||'';t._u=u;if(!u.trim()){toast('Schreib zuerst den Satz.');return}
-  const r=hdCompare(u,hdAnswer(t));const nTok=tokS(hdAnswer(t)).length||1;
-  // Jens 6.12.: Ein Satz mit 2 fehlenden Kommas zählte vorher 0 Punkte. Jetzt zählt der Anteil richtiger Wörter und Zeichen (auf Zehntel).
-  const credit=r.err===0?1:Math.max(0,Math.round((1-r.err/nTok)*10)/10);
+  const r=hdCompare(u,hdAnswer(t));const words=tokS(hdAnswer(t)).filter(x=>!isP(x)).length||1;
+  // Schulmodus (Jens 6.12.): Fehler zählen wie im Diktat. Ein Wort, das in diesem Diktat schon einmal gleich falsch war, zählt nicht nochmal.
+  R.hdSeen=R.hdSeen||{};let rep=0;
+  r.ops.forEach(o=>{if(o.k==='ok'||o.k==='extra'||isP(o.c))return;const key=o.c.toLowerCase()+'|'+(o.u||'');if(R.hdSeen[key])rep++;else R.hdSeen[key]=1});
+  const err=r.err-rep;t._e=err;t._w=words;
+  const credit=err===0?1:Math.min(.95,hdPct(err,words)/100);
   const inp=$('#hdin');if(inp)inp.disabled=true;const b=document.querySelector('[data-act="check"]');if(b)b.remove();
   const mine=r.ops.filter(o=>o.k!=='miss').map(o=>[o.u,o.k==='ok'?esc(o.u):o.k==='extra'?`<del class="hx">${esc(o.u)}</del>`:`<span class="hw">${esc(o.u)}</span>`]);
   const right=r.ops.filter(o=>o.k!=='extra').map(o=>[o.c,o.k==='ok'?esc(o.c):`<span class="hr">${esc(o.c)}</span>`]);
   const codes=[...new Set(parseZS(t).slots.map(s=>s.code).filter(Boolean))];
   const why=[`<div class="corr"><div class="small muted" style="font-weight:800">Dein Satz</div>${joinTok(mine)}</div>`,`<div class="corr"><div class="small muted" style="font-weight:800">So ist es richtig</div>${joinTok(right)}</div>`];
   if(r.pErr)codes.forEach(c=>why.push(`<div class="ruleline">${RULE[c]}</div>`));
-  finish(credit,t,{codes:'w'+r.wErr+'z'+r.pErr,why,sum:r.err?`${r.wErr?r.wErr+' Wort'+(r.wErr>1?'fehler':'fehler')+'':''}${r.wErr&&r.pErr?' · ':''}${r.pErr?r.pErr+' Zeichenfehler':''}`:'Alles richtig geschrieben!'})}
+  finish(credit,t,{codes:'w'+r.wErr+'z'+r.pErr,why,sum:r.err?`${r.wErr?r.wErr+' Wortfehler':''}${r.wErr&&r.pErr?' · ':''}${r.pErr?r.pErr+' Zeichenfehler':''}${rep?` · ${rep} davon schon einmal gleich falsch, zählt nicht nochmal`:''}`:'Alles richtig geschrieben!'})}
+function zsCredit(r,long){if(r.err===0)return 1;const share=r.req?Math.max(0,(r.req-r.err)/r.req):0;
+  return long?Math.min(.95,Math.round(share*20)/20):Math.floor(share*2)/2}
 function rerenderZS(){const t=R.tasks[R.i];$('#inp').innerHTML=zsHTML(t);const pk=$('#picker');if(pk)pk.hidden=t._cur==null}
 function check(){const t=R.tasks[R.i];if(R.done)return;if(t.t==='hd'){checkHD(t);return}if(t.t!=='zs')return;
   const r=judgeZS(t);t._res=r;let credit;
-  if(t.long)credit=r.err===0?1:r.err<=Math.max(1,Math.round(r.req*0.15))?0.5:0;else credit=r.err===0?1:(r.err===1&&r.req>=3)?0.5:0;
+  // Schulmodus (Jens 6.12.): jedes richtig gesetzte Zeichen zählt. Lange Texte nach Anteil (auf 5 %), kurze Sätze in halben Punkten.
+  credit=zsCredit(r,t.long);
   rerenderZS();const b=document.querySelector('[data-act="check"]');if(b)b.remove();const pk=$('#picker');if(pk)pk.hidden=true;
   const why=r.codes.map(c=>`<div class="ruleline">${c==='X'&&t.mode==='komma'?RULE.X.replace('kein Zeichen','kein Komma'):RULE[c]}</div>`).concat([...new Set(r.gapErr)].map(a=>`<div class="ruleline">${gapWhy(a)}</div>`));
   finish(credit,t,{codes:r.codes.join('')+(r.gapErr.length?'L':''),why,sum:t.long?`${r.req-Math.min(r.err,r.req)} von ${r.req} Zeichen richtig${r.err?' · '+r.err+' Fehler':''}`:''})}
@@ -859,7 +878,11 @@ const FIG_BAD=[
  [`<svg class="figur" viewBox="0 0 120 120" aria-label="Häufchen mit Schleife und Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><path d="M66 40 l10 -6 v12z M66 40 l-8 -7 v13z" fill="#ff7a9a"/><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="70" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><circle cx="71" cy="77" r="3" fill="#1b2550"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 68 l1 -5 M70 69 l3 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 87 q8 5 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Dranbleiben, {n}! Übung macht den Komma-Profi.'],
  [`<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Wimpern"><g fill="#B07A4F" stroke="#7A4F2E" stroke-width="3"><ellipse cx="60" cy="96" rx="44" ry="14"/><ellipse cx="60" cy="76" rx="34" ry="13"/><ellipse cx="60" cy="58" rx="24" ry="11"/><path d="M50 48 q10 -26 18 -8 q-6 6 -18 8z"/></g><circle cx="50" cy="76" r="6" fill="#fff"/><circle cx="51" cy="77" r="3" fill="#1b2550"/><path d="M64 77 q6 -5 12 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 69 l-3 -4 M48 68 l-1 -5 M66 71 l0 -5 M72 71 l2 -4" stroke="#1b2550" stroke-width="2" stroke-linecap="round"/><path d="M52 88 q8 6 16 0" stroke="#1b2550" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,'Kopf hoch, {n}! Lies den Merkkasten nochmal.']];
 function showResult(){
-  const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0),pct=n?Math.round(sum/n*100):0;
+  const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0);
+  // Diktat: Fehler über den ganzen Text zusammenzählen (Schulmodus), sonst Punkte
+  const hdT=R.tasks.filter((t,i)=>t.t==='hd'&&R.res[i]!=null),hdErr=hdT.reduce((a,t)=>a+(t._e||0),0),hdW=hdT.reduce((a,t)=>a+(t._w||0),0);
+  const asHD=hdT.length&&hdT.length===n&&hdT.every(t=>t._w);
+  const pct=asHD?hdPct(hdErr,hdW):n?Math.round(sum/n*100):0;
   if(R.key)afterRound(R.key,pct);
   LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
   const isHD=!!(EXTRA[R.id]&&EXTRA[R.id].hd),allDone=R.res.length===R.tasks.length&&R.res.every(x=>x!=null);
@@ -872,11 +895,11 @@ function showResult(){
   const nextStep=(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
   const okNow=wasDone||nowDone;
   if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
-    $('#pi').innerHTML=`<div class="result pop">${FIG_GOOD[0][0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
+    $('#pi').innerHTML=`<div class="result pop">${FIG_GOOD[0][0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
     <div class="merk" style="text-align:left;max-width:560px"><small>Das nimmst du mit in den GLN</small><ul>${mm.map(x=>`<li><b>${esc(MOD[x].titel)}:</b> ${esc(MOD[x].merk[0])}</li>`).join('')}</ul></div>
     <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><button class="btn" data-act="close">Fertig</button></div>`;return}
   $('#pi').innerHTML=`<div class="result pop">${f[0]}<h2>${f[1].replace('{n}',esc(S.settings.name))}</h2>
-    <p class="big num">${sum%1?String(sum).replace('.',','):sum} von ${n} richtig</p>
+    <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
     <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
 }

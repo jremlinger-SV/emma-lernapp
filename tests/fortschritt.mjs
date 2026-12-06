@@ -295,10 +295,23 @@ await step('Hördiktat', async () => {
   check(await ev(page, `!isDone('h0')`), 'nur einen Satz geschrieben und abgebrochen: NICHT abgehakt');
   await ev(page, `(()=>{startStep('h0');R.res=R.tasks.map(()=>0.2);R.i=R.tasks.length;showResult()})()`);
   check(await ev(page, `isDone('h0')&&S.tests.h0.last===20`), 'alle Sätze geschrieben (auch mit Fehlern): abgehakt, Ergebnis 20 % bleibt sichtbar');
-  // Bewertung pro Satz: 2 fehlende Kommas in einem langen Satz sind nicht mehr 0 Punkte
-  const c = await ev(page, `(()=>{startStep('h3');const t=R.tasks[0];const a=hdAnswer(t),u=a.replace(/,/g,'');const r=hdCompare(u,a);
-    let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}el.value=u;checkHD(t);const v=R.res[R.i];if(own)el.remove();closePlay();return {v,err:r.err}})()`);
-  check(c.v > 0.5 && c.v < 1, `Satz mit ${c.err} fehlenden Kommas bekommt Teilpunkte (${c.v}) statt 0`);
+  // Schulmodus Kl. 6 (Jens 6.12.): Fehler zählen wie im Diktat, Note nach Fehlern pro 100 Wörter
+  const hd = (id, fn) => `(()=>{startStep('${id}');let el=document.querySelector('#hdin');const own=!el;if(own){el=document.createElement('textarea');el.id='hdin';document.body.appendChild(el)}
+    const out=[];R.tasks.forEach((t,i)=>{R.i=i;R.done=false;el.disabled=false;const a=hdAnswer(t);el.value=(${fn})(a,i);checkHD(t);out.push({v:R.res[i],e:t._e,w:t._w})});
+    R.i=R.tasks.length;showResult();const txt=document.querySelector('#pi').textContent;if(own)el.remove();const r={out,last:S.tests['${id}'].last,txt,done:isDone('${id}')};closePlay();return r})()`;
+  let r = await ev(page, hd('h3', `(a,i)=>i===0?a.replace(/,/g,''):a`));
+  check(r.out[0].e === 2 && r.out[0].v > 0.2 && r.out[0].v < 0.6, `Satz mit 2 fehlenden Kommas bei ${r.out[0].w} Wörtern: ${r.out[0].v} Punkte (nicht 0, aber auch nicht fast voll)`);
+  check(r.out.slice(1).every(x => x.v === 1), 'fehlerfreie Sätze: volle Punkte');
+  const w = r.out.reduce((a, x) => a + x.w, 0);
+  check(r.txt.includes(`2 Fehler bei ${w} Wörtern`) && r.txt.includes('Schulnote: 2'), `ganzes Diktat: 2 Fehler bei ${w} Wörtern = Note 2 (${r.last} %)`);
+  r = await ev(page, hd('h3', `(a)=>a`));
+  check(r.last === 100 && r.txt.includes('Schulnote: 1'), 'fehlerfreies Diktat: 100 %, Note 1');
+  r = await ev(page, hd('h5', `(a)=>a.replace(/Wollknäuel/g,'Wolknäul')`));
+  check(r.out.filter(x => x.e > 0).length === 1, 'gleiches Wort zweimal gleich falsch geschrieben: zählt nur einmal (Wiederholungsfehler)');
+  check(await ev(page, `zsCredit({err:3,req:10},1)===0.7&&zsCredit({err:1,req:10},1)===0.9&&zsCredit({err:6,req:10},1)===0.4`), 'Kommatext: 7 von 10 Zeichen richtig = 0,7 Punkte (vorher 0), 9 von 10 = 0,9 (vorher 0,5)');
+  check(await ev(page, `zsCredit({err:1,req:2},0)===0.5&&zsCredit({err:1,req:1},0)===0&&zsCredit({err:2,req:3},0)===0&&zsCredit({err:0,req:2},0)===1`), 'Kommasatz: halbe Punkte nach Anteil (1 von 2 Kommas = ½)');
+  r = await ev(page, hd('h0', `(a)=>a.toLowerCase().replace(/[,.]/g,'')`));
+  check(r.done && r.txt.includes('Schulnote: 6'), 'viele Fehler (alles klein, keine Satzzeichen): Note 6, aber trotzdem abgehakt, weil fertig geschrieben');
   await ctx.close();
 });
 
