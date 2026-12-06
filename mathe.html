@@ -1631,7 +1631,7 @@ const perInput=()=>`<div class="perin"><label>Ganze<input class="pg" inputmode="
 function stepVal(s){return s.t==='frac'?(s.form==='exakt'||s.form==='unecht'?F(s.a[0],s.a[1]):V(s.a)):s.t==='dec'?decStr(s.a):s.t==='per'?PER(perInfo(s.a)):s.a}
 function stepsHTML(t){
   return `<div class="steps">${t.steps.map((s,i)=>{
-    if(i<R.step){return `<div class="step ${s._ok?'done':'fail'}"><span>${s.lbl}</span><span class="sv">${s._ff?esc(String(Array.isArray(s._v)?s._v.join('/'):s._v)):stepVal(s)}</span>${s._ff?`<span class="hint" style="width:100%">✓ Mit deinem Wert von oben richtig weitergerechnet. Das zählt (Folgefehler). Richtig wäre ${stepVal(s)}.</span>`:s._ok?'':`<span class="hint" style="width:100%">${s.why}</span>`}</div>`}
+    if(i<R.step){return `<div class="step ${s._ok?'done':'fail'}"><span>${s.lbl}</span><span class="sv">${s._ff?(Array.isArray(s._v)?V(s._v):esc(String(s._v))):stepVal(s)}</span>${s._ff?`<span class="hint" style="width:100%">✓ Mit deinem Wert von oben richtig weitergerechnet. Das zählt (Folgefehler). Richtig wäre ${stepVal(s)}.</span>`:s._ok?'':`<span class="hint" style="width:100%">${s.why}</span>`}</div>`}
     if(i===R.step)return `<div class="step cur"><span>${s.lbl}</span>${s.t==='per'?perInput():s.t==='dec'?decInput():`<div class="ans">${s.t==='frac'?fracInput(s.form):`<input class="int" inputmode="numeric" pattern="[0-9]*" aria-label="Antwort" autocomplete="off">`}</div>`}</div>`;
     return '';}).join('')}</div>`;
 }
