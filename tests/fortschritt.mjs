@@ -241,6 +241,24 @@ await step('Mathe GLN-Tag', async () => {
   check(await ev(page, `isDone('warm')`) && /Du bist bereit/.test(r.txt), 'GLN-Morgen: durchgemacht = abgehakt, Ende „Du bist bereit!“');
   await ctx.close();
 });
+await step('Mathe 70 % Pflicht', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-05' });
+  const play = (id, firstOk) => ev(page, `(()=>{startStep('${id}');const n=R.tasks.length,k=Math.round(n*${firstOk});R.first=R.tasks.map((t,i)=>i<k?1:0);R.tasks.forEach((t,i)=>R.res[i]=1);R.pending=0;R.i=n;showResult();const d=isDone('${id}');closePlay();return {d,p:Math.round(k/n*100)}})()`);
+  const a = await play('mu.rechnen', 0.6);
+  check(!a.d, `Mathe: Fehler nachgearbeitet, aber 1. Versuch nur ${a.p} %: NICHT abgehakt`);
+  const b = await play('mu.rechnen', 0.75);
+  check(b.d, `Mathe: 1. Versuch ${b.p} % (ab 70 %): abgehakt`);
+  await ctx.close();
+});
+await step('Mathe GLN-Tag Reihenfolge und danach', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-11' });
+  check(await ev(page, `document.querySelector('.goal [data-act="step"]').dataset.id==='warm'`), 'Mathe am GLN-Tag: großer Knopf startet das Aufwärmen, Rückstände danach');
+  check(await ev(page, `JSON.parse(localStorage.getItem('lernapp-heute-mathe')).steps[0].k==='warm'`), 'Mathe am GLN-Tag: Startseiten-Übersicht beginnt mit dem Aufwärmen');
+  await ctx.close();
+  const o2 = await open('mathe.html', { day: '2026-12-12' });
+  check(await ev(o2.page, `!document.querySelector('.plan')&&/GLN ist geschafft/.test(document.body.textContent)`), 'Mathe nach dem GLN: kein alter Tagesplan mehr');
+  await o2.ctx.close();
+});
 await step('Mathe Startseite', async () => {
   const heute = { datum: '2026-12-05', titel: 'x', n: 2, done: 0, offen: ['A', 'B'], steps: [{ k: 'mu.text', t: 'A' }, { k: 'mu.rechnen', t: 'B' }], gln: '2026-12-11', glnTxt: 'Fr 11.12.' };
   const { page, ctx } = await open('index.html', { day: '2026-12-05', local: { 'lernapp-heute-mathe': heute }, remote: { mathe: { done: { 'mu.text': '2026-12-05' }, resetAt: 0 } } });
