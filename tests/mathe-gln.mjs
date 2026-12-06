@@ -219,8 +219,11 @@ async function playStep(page, id, wrongAt = []) {
 { // Nachholen: Offenes von Sa erscheint am Mo, Probe am Do markiert Schwaches
   const { ctx, page } = await open('2026-12-07');
   const h = await page.evaluate(() => JSON.parse(localStorage.getItem('lernapp-heute-mathe')));
-  check(h.n === 12 && h.done === 0, `Mo: Offenes von Sa+So wird mitgezählt, Wiederholung vom So nicht (${h.n} Schritte)`);
-  check(await page.evaluate(() => document.querySelectorAll('.ps.open').length) === 9, 'Mo: 9 Schritte „Noch offen von vorher“ sichtbar');
+  // Planprüfung 6.12.: Offenes wird auf Mo bis Do verteilt (höchstens 6 pro Tag), nichts geht verloren
+  const c = await page.evaluate(() => ({ pool: carryPool().length, all: Object.values(carryPlan()).flat().length, mo: carryFor(dayKey()).length }));
+  check(c.pool === 9 && c.all === 9, `Mo: alle 9 offenen Schritte von Sa+So (ohne Wiederholung) sind auf Mo bis Do eingeplant`);
+  check(h.n === 6 && h.done === 0 && c.mo === 3, `Mo: 3 eigene + 3 von vorher = ${h.n} Schritte, der Rest kommt an den nächsten Tagen`);
+  check(await page.evaluate(() => document.querySelectorAll('.ps.open').length) === 3, 'Mo: 3 Schritte „Noch offen von vorher“ sichtbar');
   await ctx.close();
 }
 { // Kurz wiederholen am So: Aufgaben aus den Themen vom Sa

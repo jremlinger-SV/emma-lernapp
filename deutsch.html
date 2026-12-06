@@ -594,8 +594,8 @@ const PLAN=[
  // Neu geplant am So 6.12. (Jens: zwei Fächer, Plan passend zum Start heute, sanft rein). Emma hatte am Vormittag schon 4 Übungen geschafft
  // (sr.komma, dd.verk, wr.umf, wr.zeichen), die stehen im heutigen Plan und zählen. Bis zum GLN ist jedes Thema vom Lernzettel mindestens einmal dran.
  // extra = freiwillig, zählt nicht zum Tagesplan.
- {tag:'2026-12-06',titel:'Sanfter Start: von jedem Thema etwas',hint:'Heute geht es sanft los. Vor jeder Übung kommt erst der Merkkasten, jeder Schritt dauert etwa 5 Minuten.',steps:['sr.verk','sr.komma','sg.verk','dd.verk','wr.umf','wr.zeichen','h0']},
- {tag:'2026-12-07',titel:'Satzgefüge, Relativsätze und das/dass',hint:'Morgen ist der GLN. Heute kommen die letzten Übungen, danach hast du alles einmal geübt.',steps:['sg.komma','rs.luecke','rs.verb','dd.luecke','wr.begl','h3'],extra:['t61','t89']},
+ {tag:'2026-12-06',titel:'Sanfter Start: von jedem Thema etwas',hint:'Heute geht es sanft los. Vor jeder Übung kommt erst der Merkkasten, jeder Schritt dauert etwa 5 Minuten.',steps:['sr.verk','sr.komma','sg.verk','sg.plan','dd.verk','wr.umf','wr.zeichen','h0']},
+ {tag:'2026-12-07',titel:'Satzgefüge, Relativsätze und das/dass',hint:'Morgen ist der GLN. Heute kommen die letzten Übungen und die beiden Tests aus dem Heft, danach hast du alles geübt.',steps:['sg.komma','rs.luecke','rs.verb','dd.luecke','wr.begl','t61','t89','h3']},
  // GLN-Tag (Jens 4.12.): nur kurz aufwärmen, max. 15 Aufgaben, alle Themen, keine Schleifen, nichts von vorher nachholen
  {tag:'2026-12-08',titel:'GLN-Tag: kurz aufwärmen',hint:'Etwa 10 Minuten: zu jedem Thema kurz der Merkkasten und eine Aufgabe. Viel Erfolg!',steps:['warm'],gln:1}
 ];
@@ -618,9 +618,6 @@ function mergeDefaults(s){const f=fresh();return Object.assign(f,s||{},{settings
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
 let S=loadLocal()||fresh();
 if(TEST)S=mergeDefaults(JSON.parse(JSON.stringify(S)));
-// Nachtrag 6.12.: Diktate, die schon komplett geschrieben wurden (S.tests entsteht nur am Rundenende), gelten als erledigt.
-function hdNachtrag(st){let ch=false;Object.keys(EXTRA).forEach(id=>{const x=st.tests&&st.tests[id];if(EXTRA[id].hd&&x&&x.at&&!st.done[id]){st.done[id]=dayKey(x.at);x.alt=1;ch=true}});return ch}
-if(hdNachtrag(S)&&!TEST)setTimeout(()=>save(),0);
 function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}writeHeute();scheduleSync()}
 const stOf=k=>S.st[k]||{h:[],b:0,due:0,last:0,n:0};
 function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;const l=h.slice(-10);return Math.round(l.reduce((a,x)=>a+x,0)/Math.max(l.length,Math.min(h.length,10))*100)}
@@ -663,13 +660,13 @@ function updateSyncUI(){const el=$('#syncline');if(el)el.textContent=syncLabel()
 // Testmodus (Jens 6.12.): Emmas Stand aus der Cloud einmal nur lesen, damit Plan und Haken wie bei Emma aussehen. Gespeichert wird nichts.
 async function testLaden(){if(!cloud.code||cloud.testGeladen)return;cloud.testGeladen=true;
   try{const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});const rs=remote&&remote.state?mergeDefaults(remote.state):null;
-    if(rs){S=mergeStates(mergeDefaults(JSON.parse(JSON.stringify(S))),rs);if(hdNachtrag(S));if($('#play').hidden)render()}}catch(e){}}
+    if(rs){S=mergeStates(mergeDefaults(JSON.parse(JSON.stringify(S))),rs);if($('#play').hidden)render()}}catch(e){}}
 async function syncNow(){
   if(TEST)return testLaden();if(!cloud.code)return;if(cloud.busy){cloud.again=true;return}
   cloud.busy=true;if(cloud.status!=='ok'){cloud.status='busy';updateSyncUI()}
   try{for(let i=0;i<4;i++){
       const remote=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:FACH});
-      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;if(hdNachtrag(merged))merged.updatedAt=Date.now();
+      const rs=remote&&remote.state?mergeDefaults(remote.state):null;const merged=rs?mergeStates(S,rs):S;
       if(!same(merged,S)){S=merged;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if($('#play').hidden)render()}
       cloud.rev=remote?remote.rev:0;
       if(rs&&same(merged,rs))break;if(!merged.updatedAt&&!rs)break;
@@ -680,7 +677,9 @@ async function syncNow(){
   cloud.busy=false;updateSyncUI();if(cloud.again){cloud.again=false;syncNow()}}
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+document.addEventListener('visibilitychange',()=>syncNow());
+// Jens 6.12.: beim Schließen/Wechseln sofort abgleichen, damit das andere Gerät den Stand gleich hat
+window.addEventListener('pagehide',()=>syncNow());
 
 /* ---------- Ansichten ---------- */
 const ui={view:'home',mod:null,day:null};

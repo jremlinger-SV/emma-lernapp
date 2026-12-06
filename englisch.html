@@ -364,7 +364,9 @@ async function syncNow(){
   cloud.busy=false;updateSyncUI();logFlush();if(cloud.again){cloud.again=false;syncNow()}}
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)}
 window.addEventListener('online',()=>syncNow());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+document.addEventListener('visibilitychange',()=>syncNow());
+// Jens 6.12.: beim Schließen/Wechseln sofort abgleichen, damit das andere Gerät den Stand gleich hat
+window.addEventListener('pagehide',()=>syncNow());
 
 /* ---------- Nutzungsprotokoll (wie Französisch: keine Eingaben, nie im Testmodus) ---------- */
 const LS_LOG='lernapp-log-'+FACH;
