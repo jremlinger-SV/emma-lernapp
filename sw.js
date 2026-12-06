@@ -1,5 +1,5 @@
 // Offline-Speicher für Emmas LernApp. Die App selbst kommt aus dem Netz, wenn möglich, sonst aus dem Speicher.
-const CACHE='lernapp-v49';
+const CACHE='lernapp-v51';
 const SHELL=['./','index.html','mathe.html','deutsch.html','englisch.html','nutzung.js','figuren.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','favicon-48.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='lernapp-seiten').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -10,7 +10,8 @@ self.addEventListener('fetch',e=>{
   if(req.mode==='navigate'||url.origin===location.origin){
     // Seiten unter ihrem eigenen Namen speichern (index.html, mathe.html, deutsch.html), ohne ?k=… usw.
     const key=req.mode==='navigate'?(/\/$/.test(url.pathname)?'index.html':url.pathname):req;
-    e.respondWith(fetch(req).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(key,c))}return r})
+    // Seitenaufrufe am HTTP-Cache vorbei prüfen (Jens 6.12.), damit neue Versionen sofort ankommen und nicht 10 Minuten im GitHub-Cache hängen
+    e.respondWith(fetch(req,req.mode==='navigate'?{cache:'no-cache'}:undefined).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(key,c))}return r})
       .catch(()=>caches.match(key,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))));
     return;
   }
