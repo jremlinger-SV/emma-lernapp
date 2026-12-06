@@ -605,7 +605,6 @@ await step('Ampel Startseite', async () => {
   await ctx.close();
 });
 
-<<<<<<< HEAD
 /* ---------- Schilder „im Plan / Extra“ (Jens 6.12.) ---------- */
 console.log('Schilder „im Plan / Extra“');
 await step('Schilder Deutsch', async () => {
@@ -637,7 +636,6 @@ await step('Schilder Englisch', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
   const r = await ev(page, `(()=>{ui.view='home';render();return D.sets.map(s=>[s.id,!!s.extra,document.querySelector('[data-act="set"][data-id="'+s.id+'"] .ptag').textContent])})()`);
   check(r.every(([id, ex, t]) => ex ? /Extra/.test(t) : /Im Plan|geschafft/.test(t)), 'Englisch: Wortlisten im Plan markiert, Extra-Listen als Extra');
-=======
 /* ---------- Vokabel-Hausaufgaben Französisch (Jens 6.12.: eigene Lernsets mit Zieldatum, Icon in der Fachkachel) ---------- */
 console.log('Vokabel-Hausaufgaben (Französisch)');
 await step('Hausaufgaben', async () => {
@@ -695,7 +693,6 @@ await step('Hausaufgaben', async () => {
   // ohne Datum: kein Tagesplan, Icon neutral
   await ev(page, `(()=>{S.lernsets.push({id:'o',name:'Ohne',ziel:null,von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},geaendert:1});ui.tab='faecher';render()})()`);
   check(await ev(page, `!setHeute(setById('o')).plan&&!/a-(rot|orange|gruen)/.test(document.querySelector('.fach.aktiv .hwi').className)`), 'Ohne Datum: kein Tagesplan, Icon ohne Ampelfarbe');
->>>>>>> d3f75f9 (Hausaufgaben: Tagesportion mit Platz für neue Wörter, klarere Namen, Tests)
   await ctx.close();
 });
 
