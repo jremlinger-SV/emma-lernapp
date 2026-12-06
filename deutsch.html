@@ -829,7 +829,7 @@ function instr(t){if(t.t==='mc')return esc(t.q);
   return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
 function showTask(){
   if(R.i>=R.tasks.length){showResult();return}
-  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();dkStop();DK.n=0;
+  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();dkStop();DK.n=0;if(t.t==='hd')dkCtx(); // Ton im Fingertipp freischalten (iPad)
   const kind=(t.title?t.title+' · ':'')+(t.src||'');
   let body='';
   if(t.t==='hd'){body=`<div id="dk" class="dk">${dkHTML(t)}</div>
@@ -858,7 +858,8 @@ function dkLoad(){if(DK.idx)return Promise.resolve(DK.idx);if(DK._p)return DK._p
 function dkKey(t){return DK.byText[dkNorm(hdAnswer(t))]||null}
 function dkCtx(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
   if(!DK.ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}DK.ctx=new C()}
-  if(DK.ctx.state!=='running'&&!DK.paused)DK.ctx.resume().catch(()=>{});return DK.ctx}
+  if(DK.ctx.state!=='running'&&!DK.paused)DK.ctx.resume().catch(()=>{});
+  if(!DK.unlocked){DK.unlocked=1;try{const s=DK.ctx.createBufferSource();s.buffer=DK.ctx.createBuffer(1,1,22050);s.connect(DK.ctx.destination);s.start(0)}catch(e){}}return DK.ctx}
 function dkBuf(url){if(DK.buf[url])return DK.buf[url];
   DK.buf[url]=fetch(url).then(r=>{if(!r.ok)throw new Error('fehlt');return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>dkCtx().decodeAudioData(ab,res,rej)));
   DK.buf[url].catch(()=>delete DK.buf[url]);return DK.buf[url]}
@@ -987,7 +988,7 @@ document.addEventListener('click',e=>{
   else if(a==='nextstep'){const id=b.dataset.id;R=null;startStep(id)}
   else if(a==='go'){showTask()}
   else if(a==='close')closePlay();
-  else if(a==='check')check();
+  else if(a==='check'){if(R&&R.tasks[R.i]&&R.tasks[R.i].t==='hd'&&($('#hdin')||{}).value){dkStop();dkRender(R.tasks[R.i])}check()}
   else if(a==='next')next();
   else if(a==='again'){const id=R.id;startStep(id)}
   else if(a==='say'){const m=MOD[b.dataset.mod];say(m.merk.join(' ')+' '+m.bsp.join(' '))}

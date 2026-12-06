@@ -24,6 +24,10 @@ def texte():
     return out
 
 def lies(p):
+    if not os.path.exists(p) and os.path.exists(p[:-4] + '.m4a'): p = p[:-4] + '.m4a'
+    if p.endswith('.m4a'):
+        raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-f', 's16le', '-ac', '1', '-ar', '22050', '-'], capture_output=True, check=True).stdout
+        return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768, 22050
     with wave.open(p) as w:
         sr = w.getframerate(); n = w.getnframes(); ch = w.getnchannels(); bw = w.getsampwidth()
         a = np.frombuffer(w.readframes(n), dtype={2: np.int16, 4: np.int32}[bw]).astype(np.float32)
