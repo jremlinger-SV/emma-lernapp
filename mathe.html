@@ -289,6 +289,11 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 .plan .ps.a-orange{background:var(--a-orange-soft);box-shadow:inset 6px 0 0 var(--a-orange)}
 .plan .ps.a-gruen{background:var(--a-gruen-soft);box-shadow:inset 6px 0 0 var(--a-gruen)}
 .plan .ps.a-gruen .ck{background:var(--a-gruen);color:var(--a-ink);box-shadow:none}
+.ptw{display:block;margin-top:6px}
+.ptag{display:inline-block;font-size:12.5px;font-weight:800;line-height:1.2;padding:3px 9px;border-radius:99px}
+.ptag.plan{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.ptag.ok{background:var(--a-gruen-soft);color:var(--a-gruen)}
+.ptag.ex{background:var(--soft);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1448,13 +1453,30 @@ const ui={view:'home',mod:null,day:null};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
 function ring(n,goal){const p=Math.min(1,n/goal),C=2*Math.PI*42;return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="10"/><circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="lbl"><b class="num">${n}</b><span>von ${goal}</span></div></div>`}
 function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute();fillFotos()}
+/* Schilder „im Plan / Extra“ (Jens 6.12.: überall sehen, was in Emmas Tagesplan abgedeckt ist) */
+const ptDay=id=>{const d=PLAN.find(p=>!p.gln&&p.steps.includes(id));return d?d.tag:null};
+const ptExtra=id=>{const d=PLAN.find(p=>!p.gln&&(p.extra||[]).includes(id));return d?d.tag:null};
+const ptLbl=t=>t===dayKey()?'heute':dLabel(t);
+const ptAus=()=>dayKey()>PLAN[PLAN.length-1].tag; // nach dem GLN keine Plan-Schilder mehr
+function ptag(id){if(ptAus())return '';const t=ptDay(id);
+  if(!t){const e=ptExtra(id);return `<span class="ptw"><span class="ptag ex">${e?'Freiwillig am '+ptLbl(e)+', nicht im Plan':'Extra, nicht im Plan'}</span></span>`}
+  if(isDone(id))return '<span class="ptw"><span class="ptag ok">✓ im Plan, geschafft</span></span>';
+  return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${t<dayKey()?'nachholen (von '+dLabel(t)+')':ptLbl(t)}</span></span>`}
+function ptagGroup(ids){if(ptAus())return '';const inP=ids.filter(ptDay);
+  if(!inP.length)return '<span class="ptw"><span class="ptag ex">Extra, nicht im Plan</span></span>';
+  if(inP.every(isDone))return `<span class="ptw"><span class="ptag ok">✓ im Plan, geschafft${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`;
+  const ts=[...new Set(inP.filter(id=>!isDone(id)).map(ptDay))].sort().map(t=>t<dayKey()?'nachholen':ptLbl(t));
+  return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${[...new Set(ts)].join(', ')}${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`}
+const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'Alles davon ist in deinem Plan.':n?n+' von '+ids.length+' sind in deinem Plan, der Rest ist Extra.':'Nichts davon ist in deinem Plan, alles ist Extra.'};
+
+const modIds=id=>[...new Set(MOD[id].st.map(s=>id+'.'+s).concat(PLAN.flatMap(p=>p.steps).filter(x=>x.startsWith(id+'.'))))];
 function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
   return `<button class="mod" data-act="mod" data-mod="${id}">
     <span class="nr" style="background:${m.farbe}">${g?GLN_MODS.indexOf(id)+1:m.nr}</span>
     <span><span class="t">${esc(m.titel)} ${t&&t.best>=90?'<span class="trophy" title="Modultest bestanden">🏆</span>':''}</span>
     <span class="m" style="display:block">${esc(m.kurz)}</span>
     <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
-    ${g&&!seenT(id)?'<span class="due">noch nicht geübt</span>':g&&fixOpen(id)?'<span class="due">wackelt noch, kommt nochmal dran</span>':d?`<span class="due">${d} wieder dran</span>`:''}</span>
+    ${g&&!seenT(id)?'<span class="due">noch nicht geübt</span>':g&&fixOpen(id)?'<span class="due">wackelt noch, kommt nochmal dran</span>':d?`<span class="due">${d} wieder dran</span>`:''}${ptagGroup(modIds(id))}</span>
   </button>`}
 function viewHome(){
   if(ui.day==null)ui.day=defaultDay();
@@ -1481,16 +1503,16 @@ function viewHome(){
     ${D.fix&&!fixSteps().length?`<p class="muted small" style="text-align:center">Was in der Probe nicht klappt, erscheint hier als „Nochmal“.</p>`:''}
   </section>`}
   <h2 style="font-size:22px">Themen für den GLN</h2>
-  <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt</p>
+  <p class="erk">Alle Inhalte des GLN, in der Reihenfolge vom Themenblatt. ${ptCount(GLN_MODS.flatMap(modIds))}</p>
   <div class="mods">${GLN_MODS.map(modBtn).join('')}</div>
   <h2 style="font-size:22px">Grundlagen</h2>
-  <p class="erk">Erweitern, Kürzen, Plus und Minus, gemischte Zahlen. Das brauchst du bei jedem Thema</p>
+  <p class="erk">Erweitern, Kürzen, Plus und Minus, gemischte Zahlen. Das brauchst du bei jedem Thema. ${ptCount(BASIS_MODS.flatMap(modIds))}</p>
   <div class="mods">${BASIS_MODS.map(modBtn).join('')}</div>
   <h2 style="font-size:22px">Alles zusammen</h2>
-  <p class="erk">Gemischt üben, wenn dein Tagesplan geschafft ist</p>
-  <button class="st" data-act="mix"><span class="ic">🔀</span><span><span class="t">Gemischte Runde</span><span class="m" style="display:block">Was schon geübt ist. Was du gut kannst, kommt seltener.</span></span><span class="go">›</span></button>
-  <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span></span><span class="go">›</span></button>
-  <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span></span><span class="go">›</span></button>
+  <p class="erk">Gemischt üben, wenn dein Tagesplan geschafft ist. ${ptCount(['mix','merkquiz','ab'])}</p>
+  <button class="st" data-act="mix"><span class="ic">🔀</span><span><span class="t">Gemischte Runde</span><span class="m" style="display:block">Was schon geübt ist. Was du gut kannst, kommt seltener.</span>${ptag('mix')}</span><span class="go">›</span></button>
+  <button class="st" data-act="merkquiz"><span class="ic">💬</span><span><span class="t">Alle Merksätze üben</span><span class="m" style="display:block">10 Fragen quer durch alle Merksätze</span>${ptag('merkquiz')}</span><span class="go">›</span></button>
+  <button class="st test" data-act="ab"><span class="ic">📝</span><span><span class="t">Arbeitsblatt Bruchrechnung</span><span class="m" style="display:block">Die 15 Aufgaben vom Blatt, mit Lösungsweg${ab?` · bestes Ergebnis ${ab.best} %`:''}</span>${ptag('ab')}</span><span class="go">›</span></button>
   <div id="fotos"></div>
   <p class="sync" id="syncline"></p>`;
 }
@@ -1503,11 +1525,11 @@ function viewMod(){
   ${(EXN[m.id]||EXI[m.id])?`<section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><p class="erk" style="margin:-10px 0 0">Zum Ausprobieren und Verstehen</p><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>`:''}
   <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
   <h2 style="font-size:22px">Üben</h2>
-  <p class="erk">Hier übst du das Thema, eine Übung nach der anderen</p>
+  <p class="erk">Hier übst du das Thema, eine Übung nach der anderen. ${ptCount(m.st.map(s=>m.id+'.'+s))}</p>
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>
-      <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · wieder dran':''}</span>
+      <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · wieder dran':''}</span>${ptag(m.id+'.'+s)}
       <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span></span>
       <span class="go num">${p} %</span></button>`}).join('')}
   <button class="st test" data-act="modtest"><span class="ic">🏆</span><span><span class="t">Modultest</span><span class="m" style="display:block">8 gemischte Aufgaben, bestanden ab 90 %${t?` · bestes Ergebnis ${t.best} %`:''}</span></span><span class="go">›</span></button>

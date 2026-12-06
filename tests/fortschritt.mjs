@@ -567,6 +567,40 @@ await step('Ampel Startseite', async () => {
   await ctx.close();
 });
 
+/* ---------- Schilder „im Plan / Extra“ (Jens 6.12.) ---------- */
+console.log('Schilder „im Plan / Extra“');
+await step('Schilder Deutsch', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
+  const r = await ev(page, `(()=>{ui.view='home';render();const all=MODS.flatMap(m=>m.st.map(s=>m.id+'.'+s));
+    const inPlan=all.filter(k=>PLAN.some(p=>!p.gln&&p.steps.includes(k))), extra=all.filter(k=>!inPlan.includes(k));
+    ui.view='mod';const bad=[];for(const m of MODS){ui.mod=m.id;render();for(const s of m.st){const k=m.id+'.'+s,b=document.querySelector('.st[data-id="'+k+'"]');const t=b?b.querySelector('.ptag').textContent:'';
+      const want=inPlan.includes(k)?(isDone(k)?/geschafft/:/Im Plan/):/Extra/;if(!want.test(t))bad.push(k+': '+t)}}
+    return {bad,n:inPlan.length,e:extra.length}})()`);
+  check(r.bad.length === 0, `Deutsch: jede Themenübung hat das richtige Schild (${r.n} im Plan, ${r.e} Extra)${r.bad.length ? ' – falsch: ' + r.bad.join('; ') : ''}`);
+  const id = await ev(page, `PLAN[defaultDay()].steps[0]`);
+  await ev(page, `S.done['${id}']=dayKey()`);
+  check(await ev(page, `(()=>{const [m]='${id}'.split('.');ui.view='mod';ui.mod=m;render();return /geschafft/.test(document.querySelector('.st[data-id="${id}"] .ptag').textContent)})()`), 'Deutsch: geschaffte Planübung zeigt „im Plan, geschafft“');
+  await ctx.close();
+  const t2 = await open('deutsch.html', { day: '2026-12-09' });
+  check(await ev(t2.page, `(()=>{ui.view='home';render();return !document.querySelector('.ptag')})()`), 'Deutsch nach dem GLN: keine Plan-Schilder mehr');
+  await t2.ctx.close();
+});
+await step('Schilder Mathe', async () => {
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-06' });
+  const r = await ev(page, `(()=>{ui.view='home';render();const tags=[...document.querySelectorAll('.mod .ptag')].map(e=>e.textContent);
+    const mix=document.querySelector('[data-act="mix"] .ptag').textContent;return {tags,mix,n:document.querySelectorAll('.mod').length}})()`);
+  check(r.tags.length === r.n, 'Mathe: jede Themenkarte hat ein Schild');
+  check(/Extra/.test(r.mix), 'Mathe: Gemischte Runde ist als Extra markiert');
+  check(await ev(page, `(()=>{ui.view='mod';ui.mod='dv';render();return /Im Plan/.test(document.querySelector('.st[data-st="rechnen"] .ptag').textContent)&&/Extra/.test(document.querySelector('.st[data-st="schritt"] .ptag').textContent)})()`), 'Mathe: dv.rechnen „Im Plan“, dv.schritt „Extra“');
+  await ctx.close();
+});
+await step('Schilder Englisch', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
+  const r = await ev(page, `(()=>{ui.view='home';render();return D.sets.map(s=>[s.id,!!s.extra,document.querySelector('[data-act="set"][data-id="'+s.id+'"] .ptag').textContent])})()`);
+  check(r.every(([id, ex, t]) => ex ? /Extra/.test(t) : /Im Plan|geschafft/.test(t)), 'Englisch: Wortlisten im Plan markiert, Extra-Listen als Extra');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);
