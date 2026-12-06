@@ -1487,7 +1487,7 @@ function viewMod(){
   ${(EXN[m.id]||EXI[m.id])?`<section class="explore" id="explore"><div class="eh"><h2>👆 Probier aus</h2></div><p class="erk" style="margin:-10px 0 0">Zum Ausprobieren und Verstehen</p><div class="exin" style="display:flex;flex-direction:column;gap:14px">${exHTML(m.id)}</div></section>`:''}
   <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
   <h2 style="font-size:22px">Üben</h2>
-  <p class="erk">Hier übst du das Thema. Ab 80 % wird eine Übung grün</p>
+  <p class="erk">Hier übst du das Thema, eine Übung nach der anderen</p>
   ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>
