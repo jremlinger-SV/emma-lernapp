@@ -561,10 +561,11 @@ function joinTok(items){let out='',open=false,glue=true;
 /* ---------- Tagesplan bis zum GLN ---------- */
 // Schritt: 'modul.station', 'd1'… (Diktat), 't61'/'t89' (Teste dich), 'mix'
 const PLAN=[
- // Neu geplant am So 6.12. (Jens): Emma hatte noch nichts gemacht. Sanfter Start heute, morgen die restlichen Themen, Di nur Aufwärmen.
- // Bis zum GLN hat Emma damit jedes Thema vom Lernzettel mindestens einmal geübt. extra = freiwillig, zählt nicht zum Tagesplan.
- {tag:'2026-12-06',titel:'Sanfter Start: Satzreihe und Satzgefüge',hint:'Heute geht es ganz sanft los. Vor jeder Übung kommt erst der Merkkasten, jeder Schritt dauert etwa 5 Minuten.',steps:['sr.verk','sr.komma','sg.verk','sg.komma','h0']},
- {tag:'2026-12-07',titel:'Relativsätze, das/dass und wörtliche Rede',hint:'Morgen ist der GLN. Heute kommen die drei letzten Themen, danach hast du alles einmal geübt.',steps:['rs.luecke','rs.verb','dd.luecke','dd.verk','wr.umf','wr.zeichen','wr.begl','h4'],extra:['t61','t89']},
+ // Neu geplant am So 6.12. (Jens: zwei Fächer, Plan passend zum Start heute, sanft rein). Emma hatte am Vormittag schon 4 Übungen geschafft
+ // (sr.komma, dd.verk, wr.umf, wr.zeichen), die stehen im heutigen Plan und zählen. Bis zum GLN ist jedes Thema vom Lernzettel mindestens einmal dran.
+ // extra = freiwillig, zählt nicht zum Tagesplan.
+ {tag:'2026-12-06',titel:'Sanfter Start: von jedem Thema etwas',hint:'Heute geht es sanft los. Vor jeder Übung kommt erst der Merkkasten, jeder Schritt dauert etwa 5 Minuten.',steps:['sr.verk','sr.komma','sg.verk','dd.verk','wr.umf','wr.zeichen','h0']},
+ {tag:'2026-12-07',titel:'Satzgefüge, Relativsätze und das/dass',hint:'Morgen ist der GLN. Heute kommen die letzten Übungen, danach hast du alles einmal geübt.',steps:['sg.komma','rs.luecke','rs.verb','dd.luecke','wr.begl','h3'],extra:['t61','t89']},
  // GLN-Tag (Jens 4.12.): nur kurz aufwärmen, max. 15 Aufgaben, alle Themen, keine Schleifen, nichts von vorher nachholen
  {tag:'2026-12-08',titel:'GLN-Tag: kurz aufwärmen',hint:'Etwa 10 Minuten: zu jedem Thema kurz der Merkkasten und eine Aufgabe. Viel Erfolg!',steps:['warm'],gln:1}
 ];

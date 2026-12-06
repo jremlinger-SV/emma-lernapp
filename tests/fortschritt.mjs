@@ -258,7 +258,7 @@ await step('Deutsch-Plan', async () => {
       diktat:vor.every(p=>p.steps.some(id=>/^h[0-9]$/.test(id))),doppelt:st.length-new Set(st).size,
       gln:PLAN[PLAN.length-1].tag===GLN_DATE&&PLAN[PLAN.length-1].steps.join()==='warm'}})()`);
   check(r.erster === '2026-12-06' && r.heute === '2026-12-06', 'Plan beginnt heute (So 6.12.), keine alten Tage mit Rückstand');
-  check(r.n0 <= 5, `sanfter Start: heute höchstens 5 Schritte (${r.n0})`);
+  check(r.n0 <= 7, `heute höchstens 7 Schritte (${r.n0})`);
   check(r.themen.length === 0, 'jedes Thema vom Lernzettel ist vor dem GLN im Plan' + (r.themen.length ? ' – fehlt: ' + r.themen : ''));
   check(r.diktat, 'jeden Tag ein Hördiktat');
   check(r.doppelt === 0, 'kein Schritt doppelt im Plan');
@@ -268,9 +268,16 @@ await step('Deutsch-Plan', async () => {
   await ctx.close();
   const t2 = await open('deutsch.html', { day: '2026-12-07' });
   const m = await ev(t2.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,ex:PLAN[1].extra.some(id=>h.steps.some(s=>s.k===id)),off:h.steps.filter(s=>PLAN[0].steps.includes(s.k)).length,sicht:document.body.textContent.includes('Noch offen von vorher')}})()`);
-  check(m.off === 5 && m.sicht, 'Mo: was am So nicht geschafft wurde, steht sichtbar als „Noch offen von vorher“ im Plan');
+  check(m.off === 7 && m.sicht, 'Mo: was am So nicht geschafft wurde, steht sichtbar als „Noch offen von vorher“ im Plan');
   check(!m.ex, 'Mo: freiwillige Extras zählen nicht zum Tagesplan');
   await t2.ctx.close();
+  // Emmas echter Stand am So 6.12. vormittags (4 Übungen nach dem alten Plan geschafft): zählt im neuen Plan, heute bleiben nur wenige Schritte
+  const t3 = await open('deutsch.html', { day: '2026-12-06', remote: { deutsch: { v: 1, st: {}, days: { '2026-12-06': 34 }, tests: {}, done: { 'wr.umf': '2026-12-06', 'dd.verk': '2026-12-06', 'sr.komma': '2026-12-06', 'wr.zeichen': '2026-12-06' }, stars: 0, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
+  await t3.page.waitForTimeout(2500);
+  const e = await ev(t3.page, `(()=>{const h=JSON.parse(localStorage.getItem('lernapp-heute-deutsch'));return {n:h.n,d:h.done,mo:PLAN[1].steps.filter(id=>!isDone(id)).length}})()`);
+  check(e.d === 4 && e.n - e.d <= 3, `echter Stand: heute ${e.d} von ${e.n} schon geschafft, noch ${e.n - e.d} offen`);
+  check(e.mo <= 6, `echter Stand: Mo höchstens 6 Schritte (${e.mo})`);
+  await t3.ctx.close();
 });
 
 console.log('Englisch-Pause bis Mi 9.12.');
@@ -291,6 +298,11 @@ await step('Englisch-Pause', async () => {
   check(r.max <= 5 && r.fr11 <= 2, `höchstens 5 Schritte pro Tag (${r.max}), am Mathe-GLN-Tag Fr 11.12. höchstens 2 (${r.fr11})`);
   check(/probe,schwer$/.test(r.p17) && r.m18 === 'morgen', 'Do 17.12. Generalprobe, Fr 18.12. Aufwärmen bleiben');
   await ctx.close();
+  // Emmas echter Englisch-Stand vom 6.12.: alter Plan hatte sich „v:s1:1“ als heutigen Nachhol-Schritt gemerkt → darf trotz Pause nicht auftauchen
+  const t6 = await open('englisch.html', { day: '2026-12-06', remote: { englisch: { v: 1, w: {}, a: {}, done: {}, res: {}, days: {}, stars: 0, texte: {}, heute: { tag: '2026-12-06', extra: ['v:s1:1'] }, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
+  await t6.page.waitForTimeout(2500);
+  check(await ev(t6.page, `itemsFor(dayKey()).length===0&&S.heute&&S.heute.extra.includes('v:s1:1')`), 'echter Stand mit gemerktem Schritt vom alten Plan: heute trotzdem kein Englisch');
+  await t6.ctx.close();
   const h = { datum: '2026-12-05', titel: 'x', n: 3, done: 0, offen: ['A'], steps: [{ k: 'v:s1:1', t: 'A' }], gln: '2026-12-18', glnTxt: 'Fr 18.12.' };
   for (const day of ['2026-12-06', '2026-12-08']) {
     const t = await open('index.html', { day, local: { 'lernapp-heute-en': h } });

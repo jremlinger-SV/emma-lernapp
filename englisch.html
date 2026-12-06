@@ -387,7 +387,7 @@ function schedule(){const tk=dayKey();if(SCH&&SCH.tk===tk&&SCH.rev===S.updatedAt
   slots.forEach(t=>add[t]=[]);
   let open=[];D.plan.forEach(p=>{if(p.tag<tk)p.items.forEach(it=>{if(!isDone(it)&&it.t!=='morgen')open.push(Object.assign({von:p.tag},it))})});
   if(slots.includes(tk)){
-    if(S.heute&&S.heute.tag===tk){const keys=S.heute.extra||[];add[tk]=keys.map(k=>{let f=null;D.plan.forEach(p=>p.items.forEach(it=>{if(itemKey(it)===k&&!f)f=Object.assign({von:p.tag},it)}));return f}).filter(Boolean);
+    if(S.heute&&S.heute.tag===tk){const keys=S.heute.extra||[];add[tk]=keys.map(k=>{let f=null;D.plan.forEach(p=>{if(p.tag<tk)p.items.forEach(it=>{if(itemKey(it)===k&&!f)f=Object.assign({von:p.tag},it)})});return f}).filter(Boolean); // nur echt Liegengebliebenes (nach Umplanung kann ein gemerkter Schritt jetzt in der Zukunft liegen)
       open=open.filter(it=>!keys.includes(itemKey(it)))}
     else{const cnt=t=>planDay(t).items.length+add[t].length;
       open.forEach(it=>{const best=slots.reduce((a,t)=>cnt(t)<cnt(a)?t:a,slots[0]);add[best].push(it)});open=[];
