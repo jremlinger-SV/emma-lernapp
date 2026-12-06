@@ -243,6 +243,7 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 <main class="app" id="app"></main>
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="figuren.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -461,16 +462,8 @@ function viewRule(){const b=B[ui.block];
   <button class="btn wide" data-act="practice-block">8 Aufgaben üben</button>`}
 function viewTexte(){return `<button class="back" data-act="home">‹ Zurück</button><h1>Meine Texte</h1>`+Object.entries(S.texte).map(([k,t])=>`<div class="mytext"><h3>${esc(t.titel)}</h3>${t.saetze.map(esc).join(' ')}</div><button class="btn ghost sm" data-act="say" data-t="${esc(t.saetze.join(' '))}">🔊 Vorlesen</button>`).join('')}
 
-/* ---------- Figuren (wie Französisch, Sprüche auf Englisch) ---------- */
-const FIG_GOOD=['<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Smiley"><circle cx="60" cy="60" r="50" fill="#FFC93C" stroke="#E9A800" stroke-width="3"/><ellipse cx="43" cy="50" rx="6.5" ry="8.5" fill="#1b2550"/><circle cx="45.5" cy="46.5" r="2.3" fill="#fff"/><ellipse cx="77" cy="50" rx="6.5" ry="8.5" fill="#1b2550"/><circle cx="79.5" cy="46.5" r="2.3" fill="#fff"/><ellipse cx="32" cy="68" rx="8" ry="5" fill="#FF8FA3" opacity=".75"/><ellipse cx="88" cy="68" rx="8" ry="5" fill="#FF8FA3" opacity=".75"/><path d="M38 70 Q60 98 82 70 Q60 80 38 70 Z" fill="#1b2550"/><path d="M50 83 Q60 92 70 83 Q60 86 50 83 Z" fill="#FF6F7D"/></svg>',
- '<svg class="figur" viewBox="0 0 120 120" aria-label="Lachender Stern"><polygon points="60.0,10.0 75.9,42.2 111.4,47.3 85.7,72.3 91.7,107.7 60.0,91.0 28.3,107.7 34.3,72.3 8.6,47.3 44.1,42.2" fill="#FFC93C" stroke="#E9A800" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="4.5" ry="6" fill="#1b2550"/><circle cx="51.7" cy="55.5" r="1.6" fill="#fff"/><ellipse cx="70" cy="58" rx="4.5" ry="6" fill="#1b2550"/><circle cx="71.7" cy="55.5" r="1.6" fill="#fff"/><ellipse cx="42" cy="69" rx="5" ry="3.2" fill="#FF8FA3" opacity=".8"/><ellipse cx="78" cy="69" rx="5" ry="3.2" fill="#FF8FA3" opacity=".8"/><path d="M51 68 Q60 80 69 68" fill="none" stroke="#1b2550" stroke-width="3.2" stroke-linecap="round"/></svg>',
- '<svg class="figur" viewBox="0 0 120 120" aria-label="Cooler Smiley mit Sonnenbrille"><circle cx="60" cy="60" r="50" fill="#FFC93C" stroke="#E9A800" stroke-width="3"/><path d="M22 46 H98" stroke="#1b2550" stroke-width="4" stroke-linecap="round"/><path d="M26 46 h28 v6 a12 12 0 0 1 -12 12 h-4 a12 12 0 0 1 -12 -12 z" fill="#1b2550"/><path d="M66 46 h28 v6 a12 12 0 0 1 -12 12 h-4 a12 12 0 0 1 -12 -12 z" fill="#1b2550"/><path d="M40 78 Q62 96 82 74" fill="none" stroke="#1b2550" stroke-width="4" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="7" ry="4.5" fill="#FF8FA3" opacity=".7"/><ellipse cx="90" cy="72" rx="7" ry="4.5" fill="#FF8FA3" opacity=".7"/></svg>'];
-const POO='<g fill="#B07A4F" stroke="#7A4E2D" stroke-width="3" stroke-linejoin="round"><ellipse cx="60" cy="96" rx="46" ry="17"/><ellipse cx="60" cy="74" rx="36" ry="15"/><ellipse cx="60" cy="55" rx="25" ry="12"/><path d="M50 47 Q54 24 72 30 Q63 36 68 46 Z"/></g><g stroke="#1b2550" stroke-width="2.4" stroke-linecap="round"><path d="M41 66 l-5 -5"/><path d="M45 64 l-2 -6"/><path d="M79 66 l5 -5"/><path d="M75 64 l2 -6"/></g><ellipse cx="34" cy="90" rx="6" ry="3.5" fill="#FF8FA3" opacity=".85"/><ellipse cx="86" cy="90" rx="6" ry="3.5" fill="#FF8FA3" opacity=".85"/>';
-const FIG_BAD=['<svg class="figur" viewBox="0 0 120 120" aria-label="Freundliches Häufchen mit Wimpern">'+POO+'<ellipse cx="46" cy="73" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="47" cy="74" rx="4.2" ry="5" fill="#1b2550"/><ellipse cx="74" cy="73" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="73" cy="74" rx="4.2" ry="5" fill="#1b2550"/><path d="M52 91 Q60 98 68 91" fill="none" stroke="#1b2550" stroke-width="3" stroke-linecap="round"/></svg>',
- '<svg class="figur" viewBox="0 0 120 120" aria-label="Verlegenes Häufchen mit Schleife">'+POO+'<g fill="#FF6F9F" stroke="#C93D6E" stroke-width="2"><path d="M66 31 L54 23 L55 37 Z"/><path d="M66 31 L78 23 L77 37 Z"/><circle cx="66" cy="31" r="3.5"/></g><path d="M40 74 Q46 68 52 74" fill="none" stroke="#1b2550" stroke-width="3" stroke-linecap="round"/><path d="M68 74 Q74 68 80 74" fill="none" stroke="#1b2550" stroke-width="3" stroke-linecap="round"/><path d="M54 92 Q57 89 60 92 Q63 95 66 92" fill="none" stroke="#1b2550" stroke-width="2.6" stroke-linecap="round"/></svg>',
- '<svg class="figur" viewBox="0 0 120 120" aria-label="Zwinkerndes Häufchen mit Herz">'+POO+'<path d="M40 74 Q46 79 52 74" fill="none" stroke="#1b2550" stroke-width="3" stroke-linecap="round"/><ellipse cx="74" cy="73" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="73" cy="74" rx="4.2" ry="5" fill="#1b2550"/><path d="M50 90 Q60 100 70 90 Z" fill="#1b2550"/><path d="M100 30 c-4 -6 -12 -2 -8 5 l8 8 8 -8 c4 -7 -4 -11 -8 -5z" fill="#FF6F9F"/></svg>'];
-const SAY_GOOD=['Great, {n}!','Well done!','Awesome!','Fantastic!'],SAY_BAD=['Never mind!','Keep going!','Oops – next time!','Good try!'];
-function figurSVG(good){return pick(good?FIG_GOOD:FIG_BAD)}
+/* ---------- Figuren: figuren.js (vier Stufen, Jens 6.12.) ---------- */
+function figurSVG(good){return Figur.svg(good?'top':'schwach')}
 
 /* ---------- Antworten prüfen ---------- */
 const norm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/…|\.\.\./g,' ').replace(/[.!?,;:]/g,' ').replace(/\s+/g,' ').trim();
@@ -634,14 +627,14 @@ function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.p
    <p class="small muted">Tipp: Schreib den Text auch einmal mit der Hand ab. So übst du für den GLN.</p></div><button class="btn wide" data-act="next">Fertig</button>`;speak(R.bau.saetze.join(' '))}
 
 /* ---------- Ende der Runde ---------- */
-function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100,good=pct>=75;
+function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100;
   const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&(pct>=DONE_MIN||R.it.t==='morgen')); // Aufwärmen: erledigt, wenn durchgemacht
   if(R.key){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   if(nowDone)S.done[R.key]=Date.now();save();
   logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
-  const stars=R.right;const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:pick(good?SAY_GOOD:SAY_BAD).replace('{n}',S.settings.name);
-  $('#pi').innerHTML=`<div class="result pop">${figurSVG(good)}<h2>${esc(say)}</h2>
+  const stars=R.right,FG=Figur.fuer(pct,'en',S.settings.name);const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
+  $('#pi').innerHTML=`<div class="result pop">${R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
    <p class="muted" style="font-weight:800">${R.graded?`${R.right} von ${R.graded} beim ersten Mal richtig`:'Geschafft!'} · ⭐ +${stars}</p>
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}

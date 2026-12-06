@@ -356,6 +356,29 @@ await step('Englisch-Pause', async () => {
   await t9.ctx.close();
 });
 
+console.log('Rückmeldung nach der Runde (vier Stufen, Jens 6.12.)');
+await step('Feedback-Figuren', async () => {
+  // Häufchen nur bei richtig schlechtem Ergebnis (unter 50 %), mittlere Ergebnisse bekommen eine Schleife
+  const erwart = [[100, 'top'], [90, 'top'], [89, 'gut'], [75, 'gut'], [74, 'mittel'], [70, 'mittel'], [50, 'mittel'], [49, 'schwach'], [0, 'schwach']];
+  for (const [file, spr] of [['index.html', 'fr'], ['deutsch.html', 'de'], ['mathe.html', 'de'], ['englisch.html', 'en']]) {
+    const { page, ctx } = await open(file, { day: '2026-12-06' });
+    const r = await ev(page, `(()=>{const out={};for(const [p] of ${JSON.stringify(erwart)}){const f=[...Array(20)].map(()=>Figur.fuer(p,'${spr}','Emma'));out[p]={st:f[0].stufe,poo:f.some(x=>x.svg.includes('Häufchen')),allPoo:f.every(x=>x.svg.includes('Häufchen')),bow:f.every(x=>x.svg.includes('Schleife')),say:f.every(x=>x.say&&!x.say.includes('{n}'))}}return out})()`);
+    check(erwart.every(([p, st]) => r[p].st === st), `${file}: Stufen stimmen (ab 90 / 75 / 50 / darunter)`);
+    check(erwart.filter(([p]) => p >= 50).every(([p]) => !r[p].poo), `${file}: ab 50 % nie ein Häufchen`);
+    check(r[70].bow && r[50].bow, `${file}: 3,5 von 5 (70 %) zeigt eine Schleife`);
+    check(r[49].allPoo && r[0].allPoo, `${file}: unter 50 % das Häufchen`);
+    check(erwart.every(([p]) => r[p].say), `${file}: jede Stufe hat einen Spruch mit Namen`);
+    await ctx.close();
+  }
+  // echter Ergebnis-Bildschirm Deutsch: 3,5 von 5 → Schleife, 2 von 5 → Häufchen
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-06' });
+  const bild = res => ev(page, `(()=>{R={res:${JSON.stringify(res)},tasks:${JSON.stringify(res.map(() => ({})))},id:'',mode:'test',title:'Test',start:Date.now()};$('#play').hidden=false;showResult();return $('#pi').querySelector('svg.figur').getAttribute('aria-label')})()`);
+  check((await bild([1, 1, 1, 0.5, 0])).includes('Schleife'), 'Deutsch-Ergebnis 3,5 von 5: Schleife statt Häufchen');
+  check((await bild([1, 1, 0, 0, 0])).includes('Häufchen'), 'Deutsch-Ergebnis 2 von 5: Häufchen');
+  check(!(await bild([1, 1, 1, 1, 0])).includes('Häufchen'), 'Deutsch-Ergebnis 4 von 5: kein Häufchen');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);
