@@ -722,7 +722,8 @@ function mergeStates(a,b){
   Object.entries(o.wdh||{}).forEach(([g,w])=>{m.wdh=m.wdh||{};const x=m.wdh[g]||(m.wdh[g]={tasks:{},blocks:{}});x.tasks=x.tasks||{};x.blocks=x.blocks||{};
     Object.entries(w.tasks||{}).forEach(([k,v])=>{x.tasks[k]=Math.max(x.tasks[k]||0,v||0)});
     Object.entries(w.blocks||{}).forEach(([k,v])=>{const y=x.blocks[k];if(!y||(v&&v.runs||0)>(y.runs||0))x.blocks[k]=v})});
-  m.tests=m.tests||{}; Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x||(v.best||0)>(x.best||0))m.tests[k]=Object.assign({},x||{},{best:v.best});if(x&&(v.at||0)>(x.at||0))Object.assign(m.tests[k],{last:v.last,at:v.at})});
+  m.tests=m.tests||{}; Object.entries(o.tests||{}).forEach(([k,v])=>{const x=m.tests[k];if(!x){m.tests[k]=Object.assign({},v);return} // nur im älteren Stand: ganz übernehmen (mit at/last, sonst gilt ein Abschlusstest als nicht gemacht, Codecheck W4)
+    if((v.best||0)>(x.best||0))m.tests[k]=Object.assign({},x||{},{best:v.best});if(x&&(v.at||0)>(x.at||0))Object.assign(m.tests[k],{last:v.last,at:v.at})});
   mergeLernsets(m,o); // Vokabel-Hausaufgaben (S.lernsets)
   m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0); m.resetAt=ra;
   return m;
@@ -1026,15 +1027,18 @@ async function loadSubRemote(){if(!cloud.code||TEST)return;let changed=false;
   await Promise.all(Object.entries(SUB_LS).map(async([id,[,fach]])=>{try{const r=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:fach},8000);
     const st=r&&r.state;if(st){SUB_REMOTE[id]={done:st.done||{},resetAt:st.resetAt||0};changed=true}}catch(e){}}));
   if(changed&&ui.tab==='faecher'&&play.hidden)render()}
-const SUB_PAUSE={en:'2026-12-09'}; // Englisch erst nach dem Deutsch-GLN (Di 8.12.) wieder
+const SUB_PAUSE={en:'2026-12-09'}; const SUB_START={en:{gln:'2026-12-18',glnTxt:'Fr 18.12.'}}; // Englisch erst nach dem Deutsch-GLN (Di 8.12.) wieder
 function heuteSub(f){ // Unterseiten (deutsch.html, englisch.html …) legen ihre Tagesübersicht unter lernapp-heute-<id> ab
   let h=null;try{h=JSON.parse(localStorage.getItem('lernapp-heute-'+f.id)||'null')}catch(e){}
   if(SUB_PAUSE[f.id]&&dayKey()<SUB_PAUSE[f.id]) return null; // Fach pausiert (Jens 6.12.: höchstens zwei Fächer gleichzeitig), taucht in „Heute zu tun“ nicht auf
+  if(!h&&SUB_START[f.id]) h={datum:'',gln:SUB_START[f.id].gln,glnTxt:SUB_START[f.id].glnTxt}; // nach der Pause auch dann anzeigen, wenn das Fach auf diesem Gerät noch nie geöffnet wurde
   if(!h) return null;
   const today=dayKey(), gd=h.gln?Math.round((new Date(h.gln+'T00:00:00')-new Date(today+'T00:00:00'))/864e5):null;
   if(gd!=null&&gd<0) return null; // GLN des Fachs vorbei: Plan beendet, nicht mehr als offen zählen
   // Plan für heute noch unbekannt (Fach heute auf diesem Gerät noch nicht geöffnet): zählt als offen, nie als geschafft
-  if(h.datum!==today) return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:null,n:0,done:0,offen:[],hinweis:h.naechster||'Öffne das Fach, um den Plan für heute zu sehen.',unbekannt:!h.naechster,href:f.link};
+  if(h.datum!==today){ // „Pause bis …“/„Ab … geht es los“ gilt nur bis zu dem Tag, an dem es losgeht (sonst stünde am 9.12. bei Englisch noch „Pause“)
+    const nx=h.naechster&&h.ab&&today<h.ab?h.naechster:'';
+    return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:null,n:0,done:0,offen:[],hinweis:nx||'Öffne das Fach, um den Plan für heute zu sehen.',unbekannt:!nx,href:f.link}}
   if(Array.isArray(h.steps)){const D=subDone(f.id),open=h.steps.filter(x=>!D[x.k]);
     return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:h.titel,n:h.steps.length,done:h.steps.length-open.length,offen:open.map(x=>x.t),href:f.link}}
   return {id:f.id,name:f.name,farbe:f.farbe,kurz:f.kurz,gln:gd,glnTxt:h.glnTxt,titel:h.titel,n:h.n||0,done:h.done||0,offen:h.offen||[],href:f.link};

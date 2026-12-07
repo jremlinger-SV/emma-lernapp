@@ -852,6 +852,95 @@ await step('Zurück Hördiktat pausiert', async () => {
   await ctx.close();
 });
 
+
+console.log('Deutsch nach dem GLN (Mi 9.12.: Archiv statt rotem Plan)');
+await step('Deutsch nach GLN', async () => {
+  // Stand wie beim GLN: einiges vor/am GLN-Tag geschafft, eine Übung erst danach
+  const st = { done: { 'sr.komma': '2026-12-06', 'h0': '2026-12-06', 'warm': '2026-12-08', 'dd.verk': '2026-12-07' }, tests: {}, days: {}, stars: 3, updatedAt: 5, resetAt: 0 };
+  const vorher = SAVE_LOG.length;
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-09', remote: { deutsch: st } });
+  await page.waitForTimeout(1500);
+  const r = await ev(page, `(()=>{const t=document.querySelector('#app').textContent;return {t,rot:document.querySelectorAll('.a-rot,.a-orange').length,ptag:document.querySelectorAll('.ptag,.psec').length,plan:!!document.querySelector('.plan,.glnban,.ring'),a:archivStand()}})()`);
+  check(!r.plan && !/Dein Plan für|Plan Di 8\\.12|Heute ist GLN|GLN am Dienstag/.test(r.t), 'kein Tagesplan, kein GLN-Banner mehr');
+  check(r.rot === 0, `keine roten/orangen Ampelfarben mehr (${r.rot})`);
+  check(r.ptag === 0, 'keine Schilder „im Plan / Extra“ mehr');
+  check(/Meine GLNs/.test(r.t) && /Deutsch-GLN/.test(r.t) && /Der Deutsch-GLN ist geschafft/.test(r.t), 'Archiv „Meine GLNs“ mit dem Deutsch-GLN ist da');
+  check(r.a.pd === 4 && r.a.pn === await ev(page, 'PLAN.flatMap(p=>p.steps).length'), `Lernplan beim GLN: ${r.a.pd} von ${r.a.pn}`);
+  check(/Satzreihe|Satzgefüge/.test(r.t) && /Hördiktat/.test(r.t), 'Themen und GLN-Training bleiben zum Wiederholen');
+  // jetzt nach dem GLN etwas üben: Stand beim GLN bleibt gleich
+  const id = await ev(page, `MODS[1].id+'.'+MODS[1].st[0]`);
+  await ev(page, `(()=>{startStep('${id}');R.res=R.tasks.map(()=>1);R.i=R.tasks.length;showResult()})()`);
+  check(await ev(page, `isDone('${id}')&&S.done['${id}']==='2026-12-09'`), 'Wiederholen nach dem GLN wird normal gespeichert');
+  check(await ev(page, `!document.querySelector('#pi [data-act="nextstep"]')&&!/im Plan abgehakt/.test(document.querySelector('#pi').textContent)`), 'Ergebnis: kein „Nächster Schritt“ aus dem alten Plan');
+  await ev(page, `closePlay()`);
+  check(await ev(page, `archivStand().pd===4`), 'Stand beim GLN ändert sich durch Wiederholen nicht');
+  await ctx.close();
+  // nur öffnen schreibt nichts in den Lernstand (vor dem Wiederholen kein Speichern)
+  const t2 = await open('deutsch.html', { day: '2026-12-10', remote: { deutsch: st } });
+  await t2.page.waitForTimeout(1500);
+  const s0 = SAVE_LOG.length;
+  await ev(t2.page, `document.querySelector('details.archfold').open=true`);
+  check(SAVE_LOG.length === s0, 'Archiv öffnen speichert nichts');
+  await t2.page.screenshot({ path: '/tmp/vorschau-deutsch-nach-gln-hoch.png', fullPage: true });
+  await t2.page.setViewportSize({ width: 1180, height: 820 }); await t2.page.waitForTimeout(200);
+  check(await ev(t2.page, `document.documentElement.scrollWidth<=innerWidth`), 'iPad quer: nichts läuft seitlich über');
+  await t2.page.screenshot({ path: '/tmp/vorschau-deutsch-nach-gln-quer.png', fullPage: true });
+  await t2.ctx.close();
+  // GLN-Tag selbst unverändert: Aufwärmen
+  const t3 = await open('deutsch.html', { day: '2026-12-08', remote: { deutsch: st } });
+  check(await ev(t3.page, `!glnVorbei()&&!!document.querySelector('.plan')&&!/Meine GLNs/.test(document.querySelector('#app').textContent)`), 'Di 8.12. (GLN-Tag) zeigt noch den Plan mit Aufwärmen');
+  await t3.ctx.close();
+  // Startseite am 9.12.: Deutsch nicht mehr in „Heute zu tun“, Kachel ohne GLN-Countdown
+  const h = { datum: '2026-12-08', titel: 'GLN', n: 1, done: 0, offen: ['Kurz vor dem GLN'], steps: [{ k: 'warm', t: 'Kurz vor dem GLN' }], gln: '2026-12-08', glnTxt: 'Di 8.12.', naechster: '' };
+  const t4 = await open('index.html', { day: '2026-12-09', local: { 'lernapp-heute-deutsch': h } });
+  const x = await ev(t4.page, `({d:heuteSub(FAECHER.find(f=>f.id==='deutsch')),tile:deutschHeute()})`);
+  check(x.d === null && !/GLN/.test(x.tile), 'Startseite 9.12.: Deutsch nicht mehr offen, Kachel ohne GLN');
+  await t4.ctx.close();
+});
+
+console.log('Englisch-Neustart Mi 9.12. (zusammen mit Mathe, höchstens zwei Fächer)');
+await step('Englisch-Neustart', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
+  const r = await ev(page, `({n:itemsFor(dayKey()).length,tage:D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<='2026-12-16').map(p=>p.items.length).join(),pause:/Pause/.test(document.querySelector('#app').textContent),h:JSON.parse(localStorage.getItem('lernapp-heute-en'))})`);
+  check(r.n === 3 && !r.pause, `Mi 9.12.: Englisch läuft wieder, ${r.n} Schritte, kein „Pause“-Hinweis`);
+  check(r.tage === '3,4,2,5,5,5,5,5', `Plan 9.–16.12.: ${r.tage}`);
+  check(r.h.datum === '2026-12-09' && r.h.n === 3 && !r.h.naechster, 'Startseiten-Übersicht für Englisch ist für heute geschrieben');
+  await ctx.close();
+  // Englisch am 8.12. zuletzt geöffnet (noch „Pause … weiter am Mi 9.12.“), am 9.12. aber noch nicht: Startseite darf nicht weiter „Pause“ sagen
+  const t0 = await open('englisch.html', { day: '2026-12-08' });
+  const alt = await ev(t0.page, `JSON.parse(localStorage.getItem('lernapp-heute-en'))`);
+  await t0.ctx.close();
+  check(/Pause/.test(alt.naechster) && alt.ab === '2026-12-09', 'Di 8.12.: Englisch merkt sich „Pause bis 9.12.“');
+  const mathe = { datum: '2026-12-09', titel: 'M', n: 5, done: 0, offen: ['A'], steps: [{ k: 'dg.beide', t: 'A' }], gln: '2026-12-11', glnTxt: 'Fr 11.12.' };
+  const t1 = await open('index.html', { day: '2026-12-09', local: { 'lernapp-heute-en': alt, 'lernapp-heute-mathe': mathe } });
+  const x = await ev(t1.page, `({en:heuteSub(FAECHER.find(f=>f.id==='en')),box:heuteBox(),tile:englischHeute()})`);
+  check(x.en && x.en.unbekannt && !/Pause/.test(x.en.hinweis), 'Mi 9.12., Englisch noch nicht geöffnet: zählt als offen, kein „Pause“ mehr');
+  check(/Englisch/.test(x.box) && /Mathe/.test(x.box) && !/Deutsch/.test(x.box), '„Heute zu tun“: Mathe und Englisch, kein Deutsch');
+  check(!/Pause/.test(x.tile) && /GLN in 9 Tagen/.test(x.tile), `Englisch-Kachel: „${x.tile.trim()}“`);
+  await t1.ctx.close();
+  const t1b = await open('index.html', { day: '2026-12-09', local: { 'lernapp-heute-mathe': mathe } });
+  const y = await ev(t1b.page, `heuteSub(FAECHER.find(f=>f.id==='en'))`);
+  check(y && y.unbekannt && y.gln === 9, 'Mi 9.12., Englisch auf diesem Gerät noch nie geöffnet: steht trotzdem in „Heute zu tun“');
+  await t1b.ctx.close();
+  const t2 = await open('index.html', { day: '2026-12-08', local: { 'lernapp-heute-en': alt } });
+  check((await ev(t2.page, `heuteSub(FAECHER.find(f=>f.id==='en'))`)) === null, 'Di 8.12.: Englisch noch pausiert');
+  await t2.ctx.close();
+});
+
+console.log('Vokabeltraining: Abschlusstest geht beim Abgleich nicht verloren (Codecheck W4)');
+await step('Abgleich Tests', async () => {
+  const { page, ctx } = await open('index.html', { day: '2026-12-09' });
+  const r = await ev(page, `(()=>{const alt=JSON.parse(JSON.stringify(S));alt.updatedAt=1;alt.tests={'s:x':{best:80,last:80,at:3}};
+    const neu=JSON.parse(JSON.stringify(S));neu.updatedAt=2;neu.tests={'s:y':{best:50,last:50,at:4}};
+    const m1=mergeStates(neu,alt),m2=mergeStates(alt,neu);
+    const beide=mergeStates(Object.assign(JSON.parse(JSON.stringify(neu)),{tests:{'s:x':{best:60,last:60,at:9}}}),alt);
+    return {a:m1.tests['s:x'],b:m2.tests['s:x'],y:m1.tests['s:y'],beide:beide.tests['s:x']}})()`);
+  check(r.a && r.a.at === 3 && r.a.last === 80 && r.a.best === 80, 'Test nur im älteren Stand: bleibt mit Zeitpunkt erhalten');
+  check(r.b && r.b.at === 3 && r.y && r.y.at === 4, 'Reihenfolge egal, beide Tests mit Zeitpunkt da');
+  check(r.beide.best === 80 && r.beide.at === 9 && r.beide.last === 60, 'Test auf beiden Geräten: bestes Ergebnis und neuester Zeitpunkt');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

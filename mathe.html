@@ -1594,7 +1594,7 @@ function startStep(id){
   startStation(m,s,id)}
 // Übersicht „Heute zu tun“ auf der Startseite (index.html liest lernapp-heute-mathe, erledigt steht in S.done)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
-  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:GLN_TXT,naechster:k<PLAN[0].tag?'Ab Sa 5.12. geht es los':''};
+  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:GLN_TXT,naechster:k<PLAN[0].tag?'Ab Sa 5.12. geht es los':'',ab:PLAN[0].tag};
   if(i>=0){const all=k===GLN_DATE?daySteps(i):carryFor(k).concat(daySteps(i));
     Object.assign(o,{datum:k,titel:PLAN[i].titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),
       steps:all.map(id=>({k:stepKey(id),t:stepInfo(id).t}))})}

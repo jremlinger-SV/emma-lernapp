@@ -293,6 +293,19 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 }
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 .erk{color:var(--muted);font-size:14px;line-height:1.35;margin:-8px 0 0}
+/* GLN-Archiv nach dem GLN (wie Französisch „Meine GLNs“) */
+.archcard{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.archhead{display:flex;gap:14px;align-items:center}.archhead .grow{flex:1;min-width:0}.archhead h3{margin:0;font-size:20px}
+.archdate{width:58px;flex:none;border-radius:14px;background:#6d28d9;color:#fff;text-align:center;padding:6px 0;line-height:1.1}
+.archdate span{display:block;font-size:12px;font-weight:700;opacity:.9}.archdate b{font-size:20px}
+.archrate{font-size:14px;font-weight:700;background:var(--bg);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.archstats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.archstats div{background:var(--bg);border-radius:14px;padding:10px 12px}.archstats span{font-size:13px;font-weight:700;color:var(--muted)}.archstats b{display:block;font-size:20px}
+.archnext{border:2px dashed var(--line);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.archnext .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-size:22px;font-weight:800;flex:none}
+.archplan{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.archplan li{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border-radius:12px;padding:8px 12px}
+details.archfold>summary{cursor:pointer;font-weight:800;font-size:15px}
 /* Ampelfarben für den Tagesplan (Jens 6.12.: rot = nichts geschafft, orange = angefangen, grün = alles geschafft) */
 :root{--a-rot:#c8352a;--a-orange:#b84a00;--a-gruen:#0b7a5e;--a-ink:#ffffff;--a-rot-soft:#fde3e0;--a-orange-soft:#ffe6cc;--a-gruen-soft:#dbf5ec}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a-rot:#ff7b6f;--a-orange:#ffa552;--a-gruen:#3dd6a9;--a-ink:#0f1430;--a-rot-soft:#4a2230;--a-orange-soft:#4a3218;--a-gruen-soft:#163f3a}}
@@ -721,7 +734,7 @@ function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.fi
 function render(){const v=ui.view==='mod'?viewMod():viewHome();$('#app').innerHTML='<div class="view">'+v+'</div>';updateSyncUI();writeHeute()}
 // Kurzfassung für die Übersicht „Heute zu tun“ auf der Startseite (index.html)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
-  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab So 6.12. geht es los':''};
+  const o={datum:'',titel:'',n:0,done:0,offen:[],gln:GLN_DATE,glnTxt:'Di 8.12.',naechster:k<PLAN[0].tag?'Ab So 6.12. geht es los':'',ab:PLAN[0].tag};
   if(i>=0){const D=PLAN[i],prev=PLAN.slice(0,i).flatMap(p=>p.steps).filter(id=>!isDone(id)||S.done[id]===k),all=D.gln?D.steps.slice():prev.concat(D.steps); // GLN-Tag: nur das Aufwärmen zählt, Offenes steht darunter als „wenn noch Zeit ist“
     Object.assign(o,{datum:k,titel:D.titel,n:all.length,done:all.filter(isDone).length,offen:all.filter(id=>!isDone(id)).map(id=>stepInfo(id).t),steps:all.map(id=>({k:id,t:stepInfo(id).t}))})}
   localStorage.setItem('lernapp-heute-deutsch',JSON.stringify(o))}catch(e){}}
@@ -743,9 +756,33 @@ function ptagGroup(ids){if(ptAus())return '';const inP=ids.filter(ptDay);
   return `<span class="ptw"><span class="ptag plan">📅 Im Plan: ${[...new Set(ts)].join(', ')}${inP.length<ids.length?' · '+(ids.length-inP.length)+' Extra':''}</span></span>`}
 const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'<span class="psec plan">📅 Im Tagesplan</span>':n?`<span class="psec teil">📅 Teils im Tagesplan · ${n} von ${ids.length}</span>`:'<span class="psec ex">Extra, nicht im Tagesplan</span>'};
 function stepBtn(id,cls,tag){const x=stepInfo(id),done=isDone(id),r=S.tests[id];
-  return `<button class="ps${done?' done':''}${cls?' '+cls:''}${cls==='frei'?'':done?' a-gruen':r?' a-orange':' a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
+  return `<button class="ps${done?' done':''}${cls?' '+cls:''}${cls==='frei'||glnVorbei()?'':done?' a-gruen':r?' a-orange':' a-rot'}" data-act="step" data-id="${id}"><span class="ck">${done?'✓':x.ic}</span>
    <span><span class="t">${esc(x.t)}</span><span class="m">${esc(x.m)}${r?(done?(r.alt&&r.best===r.last?' · fertig geschrieben':' · bestes Ergebnis '+r.best+' %'):' · zuletzt '+r.last+' % · ab '+DONE_MIN+' % abgehakt'):''}</span>${tag?ptag(id):''}</span><span class="go">${done?'nochmal ›':'Los ›'}</span></button>`}
+/* Nach dem GLN (ab Mi 9.12.): kein Tagesplan mehr, der GLN rutscht ins Archiv „Meine GLNs“ (wie Französisch, Jens 6.12.).
+   Der Stand beim GLN wird nur aus S.done gelesen (Datum ≤ GLN-Tag), es wird nichts geschrieben. Was Emma danach übt, ändert diesen Stand nicht. */
+const glnVorbei=()=>dayKey()>GLN_DATE;
+const GLN_WERTE=[['😄','Super'],['🙂','Gut'],['😐','Geht so'],['😟','Schwer'],['😫','Sehr schwer']];
+function glnRate(){try{const fr=JSON.parse(localStorage.getItem('emma-vokabeln-v2')||'null'),r=fr&&fr.glnRueck&&fr.glnRueck.deutsch;return r&&GLN_WERTE[r.wert-1]||null}catch(e){return null}}
+function archivStand(){const bis=id=>!!S.done[id]&&S.done[id]<=GLN_DATE;
+  const plan=PLAN.flatMap(p=>p.steps),ueb=MODS.flatMap(m=>m.st.map(s=>m.id+'.'+s)),hd=['h0','h1','h2','h3','h4','h5'];
+  return {pd:plan.filter(bis).length,pn:plan.length,ud:ueb.filter(bis).length,un:ueb.length,hd:hd.filter(bis).length,hn:hd.length,
+    tage:PLAN.map(p=>({t:p.tag,titel:p.titel,d:p.steps.filter(bis).length,n:p.steps.length}))}}
+function viewArchiv(){const a=archivStand(),[y,m,d]=GLN_DATE.split('-').map(Number),w=glnRate();
+  return `
+  <h2 style="font-size:22px">Meine GLNs</h2>
+  <p class="erk">Alle GLNs bleiben hier. Du kannst alles jederzeit wiederholen.</p>
+  <div class="archnext"><span class="ic">+</span><div><b>Nächster GLN</b><div class="small muted">Noch kein Termin. Sobald er feststeht, kommt hier wieder ein Tagesplan.</div></div></div>
+  <section class="archcard" aria-label="Deutsch-GLN">
+    <div class="archhead"><div class="archdate"><span>${WD[new Date(y,m-1,d).getDay()]}</span><b>${d}.${m}.</b></div>
+      <div class="grow"><h3>Deutsch-GLN</h3><div class="small muted">Kommas, Satzreihe, Satzgefüge, Relativsätze, das/dass, wörtliche Rede</div></div>
+      ${w?`<span class="archrate" title="So fandest du den GLN">${w[0]} ${esc(w[1])}</span>`:''}</div>
+    <div class="archstats"><div><span>Lernplan</span><b class="num">${a.pd} von ${a.pn}</b></div><div><span>Themen-Übungen</span><b class="num">${a.ud} von ${a.un}</b></div></div>
+    <p class="small muted" style="margin:0">So stand es beim GLN. Wenn du jetzt wiederholst, ändert das diesen Stand nicht.</p>
+    <details class="archfold"><summary>So lief dein Lernplan</summary>
+      <ul class="archplan" style="margin-top:10px">${a.tage.map(t=>`<li><span>${dLabel(t.t)} · ${esc(t.titel)}</span><b class="num">${t.d} von ${t.n}</b></li>`).join('')}</ul></details>
+  </section>`}
 function viewHome(){
+  if(glnVorbei())return viewHomeNach();
   if(ui.day==null)ui.day=defaultDay();
   const D=PLAN[ui.day],dl=daysLeft(),today=dayKey(),isToday=D.tag===today||(ui.day===defaultDay());
   // Nachgeholtes bleibt am Tag des Nachholens im Plan und zählt dort als geschafft (wie Mathe, Codecheck 6.12.)
@@ -787,6 +824,28 @@ function viewHome(){
   <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id,'',1)).join('')}</div>
   <p class="sync" id="syncline"></p>`;
 }
+function viewHomeNach(){return `
+  <a class="back" href="index.html${TEST?'?test=1':''}">‹ Alle Fächer</a>
+  <div class="hello"><div><div class="eyebrow">Deutsch · Klasse 6</div><h1>Kommas &amp; Satzzeichen</h1></div>
+    <div style="display:flex;gap:8px"><span class="chip num" title="Tage in Folge">🔥 ${streak()}</span><span class="chip num" title="Sterne">⭐ ${S.stars||0}</span></div></div>
+  <div class="goal a-gruen"><div style="font-size:48px">🎉</div><div><h2>Der Deutsch-GLN ist geschafft!</h2><p>Der Lernplan ist vorbei. Unten kannst du alles frei wiederholen, wenn du magst.</p></div></div>
+  ${viewArchiv()}
+  <h2 style="font-size:22px">Die Themen</h2>
+  <p class="erk">Zum Wiederholen: alle Themen des GLN mit Merkkasten und Heftübungen</p>
+  <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
+    <button class="mod" data-act="mod" data-mod="${m.id}">
+      <span class="nr" style="background:${m.farbe}">${m.nr}</span>
+      <span><span class="t">${esc(m.titel)}</span>
+      <span class="m" style="display:block">${esc(m.kurz)} · ${esc(m.seite)}</span>
+      <span class="bar${p<80?' y':''}" style="display:block"><i style="width:${p}%"></i></span>
+      <span class="small muted" style="font-weight:700">${dn} von ${m.st.length} Übungen gemacht</span></span>
+    </button>`}).join('')}</div>
+  <h2 style="font-size:22px">GLN-Training</h2>
+  <p class="erk">Diktate, Kommas im ganzen Text und Heft-Tests zum Wiederholen</p>
+  <div class="sub">Hördiktate: zuhören und schreiben</div><div class="steps2">${['h0','h1','h2','h3','h4','h5'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Kommas im ganzen Text setzen</div><div class="steps2">${['d1','d2','d3','d4','d5'].map(id=>stepBtn(id)).join('')}</div>
+  <div class="sub">Tests aus dem Heft</div><div class="steps2">${['t61','t89','mix'].map(id=>stepBtn(id)).join('')}</div>
+  <p class="sync" id="syncline"></p>`}
 function merkHTML(m){return `<div class="merk"><small>Merkkasten · ${esc(m.seite)}${'speechSynthesis' in window?` <button class="linkbtn" data-act="say" data-mod="${m.id}" style="font-size:13px;padding:0 0 0 6px">🔊 vorlesen</button>`:''}</small>
   <ul>${m.merk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${m.bsp.length?`<div class="bsp">${m.bsp.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:''}</div>`}
 function viewMod(){
@@ -1024,7 +1083,7 @@ function showResult(){
   if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
   save();
   const f=Figur.fuer(pct,'de',esc(S.settings.name));
-  const nextStep=(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
+  const nextStep=glnVorbei()?null:(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
   const okNow=wasDone||nowDone;
   if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
     $('#pi').innerHTML=`<div class="result pop">${Figur.FIG.top[0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
@@ -1032,7 +1091,7 @@ function showResult(){
     <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${Zurueck.knopfErgebnis(R)}<button class="btn" data-act="close">Fertig</button></div></div>`;return}
   $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
-    <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
+    <p class="muted">${nowDone?glnVorbei()?'✓ Geschafft!':(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
 }
 
