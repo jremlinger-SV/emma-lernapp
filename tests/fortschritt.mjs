@@ -720,10 +720,9 @@ console.log('Versionsnummer');
 await step('Version', async () => {
   const { page, ctx } = await open('index.html', { day: '2026-12-06' });
   await page.waitForTimeout(300);
-  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), n = +/lernapp-v(\d+)/.exec(sw)[1];
-  const soll = `Version ${1 + Math.floor((n - 59) / 10)}.${(n - 59) % 10}`;
-  check(await ev(page, `(()=>{ui.tab='faecher';render();const v=document.querySelector('.ver');return v&&v.textContent})()`) === soll, `Startseite zeigt „${soll}“ (sw v${n})`);
-  check(await ev(page, `verTxt(59)==='1.0'&&verTxt(60)==='1.1'&&verTxt(69)==='2.0'`), 'Zählweise: v59 = 1.0, v60 = 1.1, v69 = 2.0');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), soll = 'Version ' + /const VERSION='([\d.]+)'/.exec(sw)[1];
+  check(await ev(page, `(()=>{ui.tab='faecher';render();const v=document.querySelector('.ver');return v&&v.textContent})()`) === soll, `Startseite zeigt „${soll}“ (aus VERSION in sw.js)`);
+  check(await ev(page, `verAus("const VERSION='1.51';")==='1.51'&&verAus("const VERSION='1.6';")==='1.6'&&verAus("const CACHE='lernapp-v64';")==='1.5'`), 'Zählweise: 1.51, 1.6 von Hand; alte sw.js ohne VERSION: v64 = 1.5');
   await ctx.close();
 });
 

@@ -1060,15 +1060,17 @@ function heuteBox(){
     return x.href?`<a class="hb-row${ok?' ok':''}${amp}" href="${x.href}${TEST?'?test=1':''}">${inner}</a>`:`<button class="hb-row${ok?' ok':''}${amp}" ${x.act}>${inner}</button>`};
   return `<section class="heutebox" aria-label="Heute zu tun"><h2 class="hb-h">📋 Heute zu tun</h2><p class="hb-kopf">${kopf}</p>${items.map(row).join('')}</section>`;
 }
-/* Versionsnummer (Jens 6.12.): Start 1.0 bei sw v59, jeder Livegang (sw-Zähler +1) zählt automatisch 0.1 hoch */
+/* Versionsnummer (Jens 6.12., 7.12.): steht als VERSION in sw.js und wird dort bei jedem Livegang von Hand gesetzt
+   (kleine Korrekturen 1.51, 1.52 …, größere Schritte 1.6 …). Ältere sw.js ohne VERSION: wie früher aus dem sw-Zähler (v59 = 1.0). */
 const VER_BASIS=59;
 const verTxt=n=>{const k=Math.max(0,n-VER_BASIS);return (1+Math.floor(k/10))+'.'+(k%10)};
-let VER_N=+lsGet('lernapp-sw-nr')||0;
-function verHTML(){return VER_N?`<p class="ver">Version ${verTxt(VER_N)}</p>`:''}
-async function verLaden(){let n=0;
-  try{const r=await fetch('sw.js',{cache:'no-store'});const m=/lernapp-v(\d+)/.exec(await r.text());if(m)n=+m[1]}catch(e){}
-  if(!n)try{(await caches.keys()).forEach(k=>{const m=/^lernapp-v(\d+)$/.exec(k);if(m)n=Math.max(n,+m[1])})}catch(e){}
-  if(n&&n!==VER_N){VER_N=n;lsSet('lernapp-sw-nr',String(n));if(ui.tab==='faecher'&&play.hidden)render()}}
+const verAus=t=>{const v=/const VERSION\s*=\s*'([\d.]+)'/.exec(t||'');if(v)return v[1];const m=/lernapp-v(\d+)/.exec(t||'');return m?verTxt(+m[1]):''};
+let VER=lsGet('lernapp-version')||'';
+function verHTML(){return VER?`<p class="ver">Version ${esc(VER)}</p>`:''}
+async function verLaden(){let v='';
+  try{const r=await fetch('sw.js',{cache:'no-store'});v=verAus(await r.text())}catch(e){}
+  if(!v)try{let n=0;(await caches.keys()).forEach(k=>{const m=/^lernapp-v(\d+)$/.exec(k);if(m)n=Math.max(n,+m[1])});if(n)v=verTxt(n)}catch(e){}
+  if(v&&v!==VER){VER=v;lsSet('lernapp-version',v);if(ui.tab==='faecher'&&play.hidden)render()}}
 function viewFaecher(){
   const hour=new Date().getHours(), greet=hour<11?'Guten Morgen':hour<18?'Hallo':'Guten Abend';
   const dl=GLN&&ORDER.length?daysLeft():null, n=todayCount(), goal=S.settings.goal;
