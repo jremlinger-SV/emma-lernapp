@@ -833,6 +833,25 @@ await step('Zurück Ergebnis', async () => {
   await ctx.close();
 });
 
+await step('Zurück Hördiktat pausiert', async () => {
+  // Jens 7.12.: Solange Emma zurückschaut, pausiert das Hördiktat; danach geht es an derselben Stelle weiter.
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-07' });
+  await ev(page, `(()=>{startStep('h0');if(R.intro)showTask();dkStop();document.querySelector('#hdin').value='x';check();next()})()`);
+  await page.waitForFunction(() => DK.st !== 'idle', null, { timeout: 8000 });
+  const st0 = await ev(page, `DK.st`);
+  await page.click('.zrbtn'); await page.waitForTimeout(100);
+  check(await ev(page, `DK.paused===true&&DK.st===${JSON.stringify(st0)}`), 'Hördiktat: beim Öffnen der Rückschau pausiert das Diktat');
+  await page.click('[data-zr="zu"]'); await page.waitForTimeout(100);
+  check(await ev(page, `DK.paused===false&&DK.st!=='idle'`), 'Hördiktat: nach „Weiter zur Aufgabe“ läuft es an derselben Stelle weiter');
+  await ev(page, `dkPause()`); await page.click('.zrbtn'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  check(await ev(page, `DK.paused===true`), 'Hördiktat: selbst gedrückte Pause bleibt nach dem Zurückschauen bestehen');
+  await ev(page, `dkStop();dkRender(R.tasks[R.i])`); await page.click('.zrbtn'); await ev(page, `showTask()`); await page.waitForTimeout(1200);
+  check(await ev(page, `DK.st==='idle'`), 'Hördiktat: startet nicht, solange die Rückschau offen ist');
+  await page.click('[data-zr="zu"]'); await page.waitForTimeout(300);
+  check(await ev(page, `DK.st!=='idle'`), 'Hördiktat: startet nach dem Schließen der Rückschau');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

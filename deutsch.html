@@ -321,7 +321,15 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 <script src="figuren.js"></script>
 <script src="zurueck.js"></script>
 <script>
-Zurueck.init({innen:'wrap'});
+// Jens 7.12.: Solange Emma zurückschaut, pausiert das Hördiktat. Beim Schließen geht es an derselben Stelle weiter.
+// Hat sie vorher selbst Pause gedrückt, bleibt es pausiert. Startet das Diktat erst, während die Rückschau offen ist, wartet es.
+const ZR_DK={pausiert:false,warten:null};
+Zurueck.init({innen:'wrap',
+  beimOeffnen(){if(DK.st!=='idle'&&DK.st!=='fertig'&&!DK.paused){dkPause();ZR_DK.pausiert=true}
+    else{try{if(speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();ZR_DK.pausiert='tts'}}catch(e){}}},
+  beimSchliessen(){const p=ZR_DK.pausiert;ZR_DK.pausiert=false;
+    if(p===true&&DK.paused)dkPause();else if(p==='tts'){try{speechSynthesis.resume()}catch(e){}}
+    const w=ZR_DK.warten;ZR_DK.warten=null;if(w)w()}});
 'use strict';
 /* =========================================================
    Deutsch · Kommas und Satzzeichen (Klasse 6, GLN am 8.12.2026)
@@ -890,7 +898,7 @@ function showTask(){
     ${t.mode==='alle'?`<div class="picker" id="picker" ${t._cur==null?'hidden':''}>${['„','“',',',':'].map(c=>`<button data-act="pk" data-c="${c}">${c}</button>`).join('')}<button class="del" data-act="pk" data-c="">⌫</button></div>`:''}
     <button class="btn wide" data-act="check">Prüfen</button>`}
   $('#pi').innerHTML=`${topHTML()}${t._merk?`<div class="card pop" style="margin-bottom:10px"><div class="kind">Kurz lesen · ${esc(MOD[t._merk].titel)}</div>${merkHTML(MOD[t._merk])}</div>`:''}<div class="card pop"><div class="kind">${esc(kind)}</div><div class="q" style="font-size:18px">${instr(t)}</div>${body}<div id="fb"></div></div>`;
-  if(t.t==='hd'){dkLoad().then(()=>{if(R&&R.tasks[R.i]===t&&!R.done){dkRender(t);dkDiktat(t,null,R.i===0)}})}
+  if(t.t==='hd'){const first=R.i===0;dkLoad().then(()=>{if(R&&R.tasks[R.i]===t&&!R.done){dkRender(t);const go=()=>{if(R&&R.tasks[R.i]===t&&!R.done&&DK.st==='idle')dkDiktat(t,null,first)};if(Zurueck.offen())ZR_DK.warten=go;else go()}})}
 }
 function hdSay(t,rate){t._plays++;say(hdAnswer(t).replace(/[„“]/g,''),rate)}
 /* ---------- Diktat-Player (Jens 6.12.): echte Stimmen als Audiodateien, Diktieren in Abschnitten, große Pausetaste ---------- */

@@ -8,11 +8,12 @@
    - Auf dem Ergebnis-Bildschirm: „◀ Aufgaben nochmal ansehen“.
    Benutzung auf einer Seite:
      Zurueck.init({innen:'wrap'})          Klasse des inneren Rahmens der Übungsansicht (index: 'inner', sonst 'wrap')
+                                           optional beimOeffnen/beimSchliessen: wird beim Öffnen/Schließen der Rückschau aufgerufen
      Zurueck.merk(R, element)              vor dem Weitergehen, nur wenn die Aufgabe beantwortet ist
      Zurueck.knopf(R) / Zurueck.knopfErgebnis(R)   HTML für den Knopf (leer, wenn es nichts zum Ansehen gibt) */
 const Zurueck = (() => {
   const MAX = 40;
-  let runde = null, liste = [], pos = -1, view = null, innen = 'wrap';
+  let runde = null, liste = [], pos = -1, view = null, innen = 'wrap', hooks = {};
   // Knöpfe, die in der Rückschau verschwinden (Weiter, Prüfen, Weiß ich nicht, Diktat-Player, Akzent-Tasten …)
   const WEG = ['[data-act="next"]', '[data-act="check"]', '[data-act="gcheck"]', '[data-act="giveup"]', '[data-act="gshow"]',
     '[data-act="gsolve"]', '[data-act="gself"]', '[data-act="self"]', '[data-act="flip"]', '[data-act="introok"]',
@@ -61,10 +62,12 @@ const Zurueck = (() => {
   }
   function auf() {
     if (!liste.length) return;
+    const neu = !view;
     pos = liste.length - 1; zeig(); log({ n: liste.length });
+    if (neu && hooks.auf) try { hooks.auf() } catch (e) { }
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { }
   }
-  function zu() { if (view) { view.remove(); view = null; } }
+  function zu() { if (view) { view.remove(); view = null; if (hooks.zu) try { hooks.zu() } catch (e) { } } }
   function offen() { return !!view; }
 
   document.addEventListener('click', e => {
@@ -87,6 +90,7 @@ const Zurueck = (() => {
 
   function init(o) {
     innen = (o && o.innen) || 'wrap';
+    hooks = { auf: o && o.beimOeffnen, zu: o && o.beimSchliessen }; // z. B. Hördiktat anhalten, solange Emma zurückschaut (Jens 7.12.)
     const st = document.createElement('style');
     st.textContent = `
 .zrbtn{min-height:44px;padding:0 14px;border-radius:999px;background:var(--surface,#fff);color:inherit;font:inherit;font-weight:800;font-size:16px;border:2px solid var(--line,#ddd);box-shadow:var(--shadow,none);white-space:nowrap;cursor:pointer;flex:none}
