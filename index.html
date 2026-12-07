@@ -582,7 +582,9 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 <div class="toast" id="toast" hidden></div>
 
 <script src="figuren.js"></script>
+<script src="zurueck.js"></script>
 <script>
+Zurueck.init({innen:'inner'});
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
 // Jens 6.12.: keine Schulnote zeigen, sondern in Worten sagen, wie gut es sitzt (Stufen nach dem Notenschlüssel)
@@ -1628,7 +1630,7 @@ function topHTML(){
   const pct=R.total?R.done/R.total*100:0;
   return `<div class="ptop"><button class="x" data-act="quit" aria-label="Runde beenden">${ICON.close}</button>
     <div class="bar" role="progressbar" aria-valuenow="${R.done}" aria-valuemax="${R.total}"><i style="width:${pct}%"></i></div>
-    <span class="combo" title="richtige Antworten hintereinander">${R.combo>=3?ICON.flame+R.combo+' in Folge':''}</span></div>
+    <span class="combo" title="richtige Antworten hintereinander">${R.combo>=3?ICON.flame+R.combo+' in Folge':''}</span>${Zurueck.knopf(R)}</div>
     <div class="lessonname">${esc(R.title)}${R.extra?' · Extra-Runde':''}</div>`;
 }
 function nextItem(){
@@ -1719,7 +1721,7 @@ function startFinal(){
   R.queue=shuffle(list); R.total+=list.length; R.finalN=list.length;
   return true;
 }
-function advance(){R.queue.shift();R.done++;nextItem()}
+function advance(){if(R.answered)Zurueck.merk(R,$('#playInner .stage'));R.queue.shift();R.done++;nextItem()}
 function feedback(ok,extraHTML,near,fast){
   const it=R.cur;
   const fb=$('#fb'); if(!fb) return;
@@ -1802,7 +1804,7 @@ function showResult(){
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
     ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter übst du jetzt nochmal':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
-    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${R.test?'Jetzt üben':nextVokLabel(R.lids,R.opt)}</button></div>
+    ${Zurueck.knopfErgebnis(R)}<div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${R.test?'Jetzt üben':nextVokLabel(R.lids,R.opt)}</button></div>
   </div>`;
   if(newCards.length||newStk.length||R.goalJustMet) confetti(newCards.length?260:120);
 }
@@ -2387,7 +2389,7 @@ function showGlnResult(){
     ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
     ${recapG?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">Das merkst du dir</div>${recapG}</div>`:''}
-    <div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${nextGlnLabel(R.bid)}</button></div>
+    ${Zurueck.knopfErgebnis(R)}<div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Fertig</button><button class="btn" data-act="again">${nextGlnLabel(R.bid)}</button></div>
   </div>`;
   if((green&&!wasGreen)||R.goalJustMet) confetti(140);
 }

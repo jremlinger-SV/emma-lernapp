@@ -797,6 +797,42 @@ await step('Deutsch nachholen', async () => {
   await t2.ctx.close();
 });
 
+console.log('Zurück-Knopf in allen Übungen (Jens 7.12.: Fehler und Erklärung nach „Weiter“ nochmal ansehen)');
+// Ablauf je Fach: Aufgabe falsch beantworten → Weiter → „◀ Zurück“ → alte Aufgabe mit Fehler und Erklärung sichtbar → zurück zur aktuellen Aufgabe.
+// Die Rückschau darf nichts bewerten oder speichern (Lernstand vorher = nachher) und die Runde nicht weiterschalten.
+async function zurueckTest(name, file, start, stand, pos) {
+  await step('Zurück ' + name, async () => {
+    const { page, ctx } = await open(file, { day: '2026-12-07' });
+    check(await ev(page, `(()=>{${start};return !document.querySelector('.zrbtn')})()`), `${name}: vor der ersten Antwort kein Zurück-Knopf`);
+    await page.click('#play [data-act="next"]'); await page.waitForTimeout(150);
+    check(await page.isVisible('.zrbtn'), `${name}: nach „Weiter“ steht oben „◀ Zurück“`);
+    const vorher = await ev(page, `JSON.stringify(${stand})+'|'+${pos}`);
+    await page.click('.zrbtn'); await page.waitForTimeout(150);
+    const v = await ev(page, `(()=>{const z=document.querySelector('.zrview');return {da:!!z,fb:!!(z&&z.querySelector('.fb')),txt:z?z.textContent:'',ids:['fb','ctl','typed','inp','pi','playInner'].every(i=>document.querySelectorAll('#'+i).length<=1),weiter:!!(z&&z.querySelector('.zrbild [data-act="next"],.zrbild [data-act]'))}})()`);
+    check(v.da && v.fb, `${name}: Rückschau zeigt die alte Aufgabe mit Rückmeldung`);
+    check(/Richtig ist|So ist es|Warum|Schau mal|Fast|Nicht ganz/.test(v.txt), `${name}: Lösung/Erklärung ist zu sehen`);
+    check(!v.weiter && v.ids, `${name}: Rückschau hat keine aktiven Knöpfe und keine doppelten Felder`);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    check(!(await page.isVisible('.zrview')), `${name}: Enter schließt die Rückschau`);
+    await page.click('.zrbtn'); await page.click('[data-zr="zu"]'); await page.waitForTimeout(100);
+    check(!(await page.isVisible('.zrview')) && await ev(page, `JSON.stringify(${stand})+'|'+${pos}`) === vorher, `${name}: Lernstand und Runde bleiben beim Zurückschauen unverändert`);
+    await ctx.close();
+  });
+}
+await zurueckTest('Französisch Vokabeln', 'index.html', `startRound([GLN_LIDS[0]],'t');while(R.cur.type==='intro'){document.querySelector('[data-act="introok"]').click()}answered(false);feedback(false)`, 'S.cards', 'R.done');
+await zurueckTest('Französisch GLN', 'index.html', `startGLN('pv');gAnswered(0);gFeedback(false)`, 'S.gln', 'R.done');
+await zurueckTest('Deutsch', 'deutsch.html', `startStep(PLAN[0].steps[0]);if(R.intro)showTask();finish(0,R.tasks[R.i],{})`, 'S', 'R.i');
+await zurueckTest('Englisch', 'englisch.html', `startItem({t:'practice',ids:D.vok.slice(0,3).map(v=>v.id)},true);R.steps.splice(R.i,0,{k:'type',w:D.vok[0].id});showStep();document.querySelector('#inp').value='xyz';check()`, 'S', 'R.i');
+await zurueckTest('Mathe', 'mathe.html', `startStation('er','text');finish(0,R.tasks[R.i])`, 'S', 'R.i');
+await step('Zurück Ergebnis', async () => {
+  const { page, ctx } = await open('deutsch.html', { day: '2026-12-07' });
+  const r = await ev(page, `(()=>{startStep(PLAN[0].steps[0]);if(R.intro)showTask();finish(0,R.tasks[0],{});next();R.res=R.tasks.map(()=>0);R.i=R.tasks.length;showResult();return !!document.querySelector('#pi .zrbtn2')})()`);
+  check(r, 'Ergebnis-Bildschirm: „◀ Aufgaben nochmal ansehen“');
+  const r2 = await ev(page, `(()=>{closePlay();startStep(PLAN[0].steps[0]);if(R.intro)showTask();return !document.querySelector('.zrbtn')})()`);
+  check(r2, 'neue Runde startet ohne alte Aufgaben');
+  await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

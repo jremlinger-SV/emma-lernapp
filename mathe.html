@@ -307,7 +307,9 @@ figure.zoom img{width:auto;height:auto;max-width:100%;max-height:85vh;object-fit
 <div class="toast" id="toast" hidden></div>
 <script src="nutzung.js"></script>
 <script src="figuren.js"></script>
+<script src="zurueck.js"></script>
 <script>
+Zurueck.init({innen:'wrap'});
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
@@ -1671,7 +1673,7 @@ function startMix(){
 function openPlay(){R=Object.assign({first:[],err:{},erklShown:{},pending:0,extra:0,cap:0},R);$('#play').hidden=false;document.body.style.overflow='hidden';R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n:R.tasks.length});R.near=0;R.step=0;R.stepFail=false;R.streakOk=0;R.streakBad=0;showTask()}
 function closePlay(){if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
-  <div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
+  <div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div><span class="zrtop">${Zurueck.knopf(R)}<span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></span></div>`}
 function fracInput(form,cls=''){const w=form==='red'||form==='gek';return `<div class="fin ${cls}">${w?`<label class="wl"><input class="w" inputmode="numeric" pattern="[0-9]*" aria-label="Ganze" autocomplete="off">Ganze</label>`:''}
   <div class="fz"><input class="z" inputmode="numeric" pattern="[0-9]*" aria-label="Zähler" autocomplete="off"><i></i><input class="n" inputmode="numeric" pattern="[0-9]*" aria-label="Nenner" autocomplete="off"></div></div>`}
 function inputHTML(t){
@@ -1912,7 +1914,7 @@ function selfErr(){const t=R.tasks[R.i];if(!t||t._selfErr)return;t._selfErr=1;
   $('#fb').innerHTML=`<div class="fb near pop"><div class="h">Gut, dass du es gemerkt hast!</div><div>Schau dir die Stelle im Musterweg nochmal an und verbessere sie im Heft.${again?' Eine ähnliche Aufgabe kommt am Ende der Runde nochmal.':''}</div>
     <div class="why"><b>Musterweg</b>${whyLines(t)}</div></div>`;
   $('#act').innerHTML=`<button class="btn wide blue" data-act="next">Weiter</button>`}
-function next(){if(R.tasks[R.i]&&R.tasks[R.i].t==='erkl')R.res[R.i]=null;R.i++;R.step=0;R.stepFail=false;R.stepNear=false;showTask()}
+function next(){if(R.done&&R.tasks[R.i])Zurueck.merk(R,$('#pi'));if(R.tasks[R.i]&&R.tasks[R.i].t==='erkl')R.res[R.i]=null;R.i++;R.step=0;R.stepFail=false;R.stepNear=false;showTask()}
 
 /* ---------- Ergebnis mit Figur ---------- */
 // Figuren und Sprüche: figuren.js (vier Stufen, Jens 6.12.)
@@ -1943,14 +1945,14 @@ function showResult(){
       <p class="muted">${sum%1?sum.toFixed(1).replace('.',','):sum} von ${n} richtig. Nimm diese drei Merksätze mit:</p>
       <div class="warmend">${ms.map(m=>`<div class="merksatz"><small>${esc(MOD[m].titel)}</small>${esc(WARM_MERK[m])}</div>`).join('')}</div>
       <p class="donemsg">✓ Im Tagesplan abgehakt. Viel Erfolg beim GLN!</p>
-      <button class="btn wide" data-act="close">Fertig</button></div>`;return}
+      ${Zurueck.knopfErgebnis(R).replace('btn ghost','btn wide ghost')}<button class="btn wide" data-act="close">Fertig</button></div>`;return}
   const f=Figur.fuer(pct,'de',esc(S.settings.name));
   const wrong=R.tasks.map((t,i)=>R.res[i]!=null&&R.res[i]<1?t:null).filter(Boolean);
   $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${fmtP(sum)} von ${n} Punkten</p>${noteHTML(pct)}${extra}${gl}
     ${R.mode==='station'&&R.s==='rechnen'?`<p class="muted">Du bist jetzt auf Stufe ${stOf(R.m+'.rechnen').stufe||1} von 3.</p>`:''}
     ${wrong.length&&R.mode==='test'&&!R.stepId?`<p class="muted small">Noch üben: ${wrong.some(t=>t.nr)?'Aufgabe '+wrong.map(t=>t.nr).join(', '):wrong.map(t=>esc(t.kind||'')).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</p>`:''}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
 }
 function again(){const r=R;
   if(r.stepId){startStep(r.stepId);return}

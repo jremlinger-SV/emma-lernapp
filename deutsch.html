@@ -319,7 +319,9 @@ details.ex .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;f
 <div class="toast" id="toast" hidden></div>
 <script src="nutzung.js"></script>
 <script src="figuren.js"></script>
+<script src="zurueck.js"></script>
 <script>
+Zurueck.init({innen:'wrap'});
 'use strict';
 /* =========================================================
    Deutsch · Kommas und Satzzeichen (Klasse 6, GLN am 8.12.2026)
@@ -865,7 +867,7 @@ function startWarm(){
 function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
 function closePlay(){dkStop();if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
-  <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></div>`}
+  <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="zrtop">${Zurueck.knopf(R)}<span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></span></div>`}
 function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
   <button class="btn wide" data-act="go">Los geht's</button></div>`}
 function instr(t){if(t.t==='mc')return esc(t.q);
@@ -993,7 +995,7 @@ function finish(credit,t,o={}){R.done=true;R.res[R.i]=credit;record(t.key,credit
 let ac=null;
 function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
   o.frequency.value=ok?880:220;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
-function next(){R.i++;showTask();$('#play').scrollTo(0,0)}
+function next(){if(R.done&&R.tasks[R.i])Zurueck.merk(R,$('#pi'));R.i++;showTask();$('#play').scrollTo(0,0)}
 function say(text,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=rate||.85;speechSynthesis.speak(u)}catch(e){toast('Vorlesen klappt auf diesem Gerät nicht.')}}
 function plainText(t){const p=parseZS(t);let s='';p.words.forEach((w,i)=>{s+=(p.slots[i].a.replace(/[„“]/g,''))+' '+(w.gap!=null?w.gap:w.w)});return s+p.slots[p.words.length].a.replace(/[„“]/g,'')}
 
@@ -1019,11 +1021,11 @@ function showResult(){
   if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
     $('#pi').innerHTML=`<div class="result pop">${Figur.FIG.top[0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
     <div class="merk" style="text-align:left;max-width:560px"><small>Das nimmst du mit in den GLN</small><ul>${mm.map(x=>`<li><b>${esc(MOD[x].titel)}:</b> ${esc(MOD[x].merk[0])}</li>`).join('')}</ul></div>
-    <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><button class="btn" data-act="close">Fertig</button></div>`;return}
+    <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${Zurueck.knopfErgebnis(R)}<button class="btn" data-act="close">Fertig</button></div></div>`;return}
   $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
     <p class="muted">${nowDone?(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button></div></div>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
 }
 
 /* ---------- Ereignisse ---------- */

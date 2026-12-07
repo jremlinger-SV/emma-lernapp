@@ -267,7 +267,9 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
 <script src="figuren.js"></script>
+<script src="zurueck.js"></script>
 <script>
+Zurueck.init({innen:'wrap'});
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
@@ -578,7 +580,7 @@ function startItem(it,free){
   R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0};
   logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
-  return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></div>`}
+  return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="zrtop">${Zurueck.knopf(R)}<span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></span></div>`}
 // Hilfen erst nach Antippen (Jens 6.12.: sonst zu einfach). „Mehrzahl“ allein bleibt sichtbar, es sagt nur, welche Form gefragt ist.
 function hilfeWort(w){if(!w.h)return '';if(w.h==='Mehrzahl')return `<div class="hint" style="text-align:center">Mehrzahl</div>`;
   return `<details class="hilfe"><summary>💡 Tipp anzeigen</summary><div>${esc(w.h)}</div></details>`}
@@ -662,7 +664,7 @@ function chooseMC(i){if(R.ans)return;const st=R.steps[R.i],w=W[st.w],ok=R.mc[i]=
   grade(ok,st);setTimeout(next,ok?650:1500)}
 function afterAnswer(){const c=$('#chk');if(c){c.textContent='Weiter';c.dataset.act='next';c.disabled=false}else{$('#pi').insertAdjacentHTML('beforeend','<button class="btn wide pop" data-act="next">Weiter</button>')}
   const b=document.querySelector('[data-act="next"]');if(b)setTimeout(()=>b.scrollIntoView({block:'nearest',behavior:'smooth'}),50)}
-function next(){if(!R)return;R.i++;showStep()}
+function next(){if(!R)return;if(R.ans&&R.steps[R.i])Zurueck.merk(R,$('#pi'));R.i++;showStep()}
 
 /* ---------- Baukasten (eigener Text) ---------- */
 function bauHTML(){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten,n=R.bau.saetze.length,full=n>=bk.anzahl;
@@ -699,6 +701,7 @@ function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100;
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
    ${R.key&&!nowDone&&!wasDone?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}
+   ${Zurueck.knopfErgebnis(R).replace('btn ghost','btn wide ghost')}
    <button class="btn wide${R.key&&!nowDone&&!wasDone?' ghost':''}" data-act="close">${R.key&&!nowDone&&!wasDone?'Später':'Weiter'}</button></div>`;speak(say);syncNow()}
 
 /* ---------- Klicks ---------- */
