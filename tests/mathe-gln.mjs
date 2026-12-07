@@ -266,6 +266,26 @@ async function playStep(page, id, wrongAt = []) {
   check(rf.erkl === 1 && Object.keys(s2.done).some(k => k.startsWith(fx[0] + '.')), '„Nochmal“: erst Erklärung, dann Aufgaben, danach abgehakt');
   await ctx.close();
 }
+{ // Jens 7.12.: zwei „Nochmal“ schon am Di 8.12. (Emmas echter Stand vom 7.12.), echt durchgespielt
+  const echt = fs.readFileSync(path.join(ROOT, 'tests', 'emma-mathe-2026-12-07.json'), 'utf8');
+  const { ctx, page } = await open('2026-12-08');
+  await page.evaluate(j => { S = JSON.parse(j); ui.day = null; render(); }, echt);
+  const ids = await page.evaluate(() => [...document.querySelectorAll('.ps')].map(b => b.dataset.id));
+  const nz = ids.find(x => x.startsWith('fix.nz@')), mu = ids.find(x => x.startsWith('fix.mu@'));
+  check(ids.length === 5 && nz && mu, `Di 8.12.: 5 Schritte, darunter „Nochmal“ Natürliche Zahlen und Multiplizieren (${ids.join(', ')})`);
+  await page.evaluate(id => document.querySelector(`[data-act="step"][data-id="${id}"]`).click(), nz);
+  await page.evaluate(() => document.querySelector('[data-act="close"]').click());
+  check(!(await page.evaluate(id => window.__M.isDone(id), nz)), '„Nochmal“ öffnen und schließen hakt nichts ab');
+  const r = await playStep(page, nz);
+  const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.__M.S)));
+  const key = 'fix.nz.' + JSON.parse(echt).fix.nz.add;
+  check(r.erkl === 1 && s.done[key] === '2026-12-08' && s.fix.nz.clr > s.fix.nz.add, `„Nochmal“ am Di: erst Erklärung, dann Aufgaben, abgehakt unter ${key}`);
+  check(Object.keys(JSON.parse(echt).done).every(k => s.done[k] === JSON.parse(echt).done[k]), 'alles bisher Geschaffte bleibt abgehakt');
+  await page.evaluate(() => { document.querySelector('[data-act="close"]').click(); ui.day = window.__M.PLAN.findIndex(p => p.tag === '2026-12-10'); render(); });
+  const doIds = await page.evaluate(() => [...document.querySelectorAll('.ps')].map(b => b.dataset.id));
+  check(!doIds.some(x => x.startsWith('fix.nz') || x.startsWith('fix.mu')) && doIds.includes('fix.dv') && doIds.includes('fix.fb'), `Do 10.12.: kein zweites „Nochmal“ für Natürliche Zahlen/Multiplizieren (${doIds.join(', ')})`);
+  await ctx.close();
+}
 { // Testmodus schreibt nichts
   const { ctx, page } = await open('2026-12-05', 'mathe.html?test=1');
   await playStep(page, 'mu.text');

@@ -304,14 +304,19 @@ function speak(t,rate){if(!canSpeak||!t)return;try{speechSynthesis.cancel();cons
 /* ---------- Inhalt ---------- */
 let D=null;const W={},B={},TASK={};
 // Jens 6.12.: Englisch pausiert bis nach dem Deutsch-GLN (Di 8.12.), Emma lernt höchstens zwei Fächer gleichzeitig.
-// Alles, was für Sa 5.12. bis Mi 16.12. geplant war, wird in derselben Reihenfolge auf Mi 9.12. bis Mi 16.12. verteilt
-// (Fr 11.12. ist Mathe-GLN, darum dort wenig). Was dann noch übrig ist, kommt am Do 17.12. vor die Generalprobe. Erledigtes bleibt erledigt (gleiche Schlüssel).
-const EN_PAUSE_BIS='2026-12-09',EN_NEU={'2026-12-09':3,'2026-12-10':4,'2026-12-11':2,'2026-12-12':5,'2026-12-13':5,'2026-12-14':5,'2026-12-15':5,'2026-12-16':5};
+// Alles, was für Sa 5.12. bis Mi 16.12. geplant war, wird in derselben Reihenfolge auf Mi 9.12. bis Mi 16.12. verteilt.
+// Jens 7.12.: Mi 9.12. nur 2 Teile, Do 10.12. frei (Mathe-Probe-GLN), höchstens 3 Vokabelteile pro Tag (sonst zu viele neue Wörter auf einmal).
+// Passt ein Vokabelteil nicht mehr in den Tag, rückt der nächste Nicht-Vokabel-Schritt vor. Die Vokabel-Checks bleiben am Do 17.12. vor der Generalprobe,
+// ebenso alles, was sonst noch übrig wäre. Erledigtes bleibt erledigt (gleiche Schlüssel).
+const EN_PAUSE_BIS='2026-12-09',EN_NEU={'2026-12-09':2,'2026-12-10':0,'2026-12-11':3,'2026-12-12':6,'2026-12-13':6,'2026-12-14':6,'2026-12-15':6,'2026-12-16':5},EN_VOK_MAX=3;
+const EN_FREI={'2026-12-10':'Heute hat Englisch frei, weil morgen Mathe-GLN ist. Weiter geht es am Freitag, 11.12.'};
 const EN_PAUSE_NOTE='Englisch macht Pause, bis der Deutsch-GLN geschrieben ist. Weiter geht es am Mittwoch, 9.12.';
 function umplanen(d){if(!d||!Array.isArray(d.plan)||d._umgeplant)return d;
   const fix=['probe','schwer','morgen'],pool=[];d.plan.forEach(p=>{if(p.tag<'2026-12-17')p.items.forEach(it=>{if(!fix.includes(it.t))pool.push(it)})});
-  d.plan.forEach(p=>{if(p.tag>='2026-12-03'&&p.tag<'2026-12-17'){p.items=[];if(p.tag<EN_PAUSE_BIS)p.note=EN_PAUSE_NOTE;else delete p.note}});
-  Object.entries(EN_NEU).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(p)p.items=pool.splice(0,n)});
+  d.plan.forEach(p=>{if(p.tag>='2026-12-03'&&p.tag<'2026-12-17'){p.items=[];if(p.tag<EN_PAUSE_BIS)p.note=EN_PAUSE_NOTE;else if(EN_FREI[p.tag]){p.note=EN_FREI[p.tag];p.frei=1}else delete p.note}});
+  Object.entries(EN_NEU).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(!p)return;let v=0;const take=[];
+    for(let i=0;i<pool.length&&take.length<n;i++){const it=pool[i];if(it.t==='vcheck')break;if(it.t==='vok'){if(v>=EN_VOK_MAX)continue;v++}take.push(it);pool.splice(i--,1)}
+    p.items=take});
   const p17=d.plan.find(x=>x.tag==='2026-12-17');if(p17&&pool.length)p17.items=pool.splice(0).concat(p17.items);
   d._umgeplant=1;return d}
 function applyData(d){d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
@@ -421,7 +426,7 @@ const planDay=k=>D.plan.find(p=>p.tag===k);
 // damit Emma nie in alten Tagen suchen muss und kein Tag überläuft. Der heutige Tag wird einmal festgelegt (S.heute).
 let SCH=null;
 function schedule(){const tk=dayKey();if(SCH&&SCH.tk===tk&&SCH.rev===S.updatedAt)return SCH;
-  const add={};const slots=D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&(p.tag<'2026-12-17'||tk>='2026-12-17')).map(p=>p.tag);
+  const add={};const slots=D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&!p.frei&&(p.tag<'2026-12-17'||tk>='2026-12-17')).map(p=>p.tag);
   slots.forEach(t=>add[t]=[]);
   let open=[];D.plan.forEach(p=>{if(p.tag<tk)p.items.forEach(it=>{if(!isDone(it)&&it.t!=='morgen')open.push(Object.assign({von:p.tag},it))})});
   if(slots.includes(tk)){
@@ -454,7 +459,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 // Für die Übersicht „Heute zu tun“ auf der Fächerseite (index.html liest lernapp-heute-en)
 function writeHeute(){try{const tk=dayKey(),its=itemsFor(tk),offen=its.filter(it=>!isDone(it)).map(it=>itemMeta(it).tt);
   const nx=D.plan.find(p=>p.tag>tk&&p.items.length);
-  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,steps:its.map(it=>({k:itemKey(it),t:itemMeta(it).tt})),gln:D.gln,glnTxt:'Fr 18.12.',naechster:!its.length&&nx?(tk<EN_PAUSE_BIS?'Pause bis nach dem Deutsch-GLN · weiter am '+fmtDay(nx.tag):'Englisch startet '+fmtDay(nx.tag)):'',ab:!its.length&&nx?nx.tag:''}))}catch(e){}}
+  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,steps:its.map(it=>({k:itemKey(it),t:itemMeta(it).tt})),gln:D.gln,glnTxt:'Fr 18.12.',naechster:!its.length&&nx?(EN_FREI[tk]?'Heute frei · weiter am '+fmtDay(nx.tag):tk<EN_PAUSE_BIS?'Pause bis nach dem Deutsch-GLN · weiter am '+fmtDay(nx.tag):'Englisch startet '+fmtDay(nx.tag)):'',ab:!its.length&&nx?nx.tag:''}))}catch(e){}}
 function render(){if(!D)return;if(!TEST)writeHeute();const v={home:viewHome,set:viewSet,rule:viewRule,texte:viewTexte}[ui.view]||viewHome;
   $('#app').innerHTML='<div class="view">'+v()+'</div>';updateSyncUI();
   if(ui.view==='home'){const sel=document.querySelector('.day.sel');if(sel)sel.scrollIntoView({block:'nearest',inline:'center'})}}

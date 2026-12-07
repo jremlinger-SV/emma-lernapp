@@ -1547,7 +1547,7 @@ const PLAN=[
  {tag:'2026-12-05',titel:'Multiplizieren',hint:'Heft IV, S. 246/247',steps:['mu.text','mu.kuerzen','mu.rechnen','nz.rechnen','mu.heft']},
  {tag:'2026-12-06',titel:'Dividieren und Doppelbrüche',hint:'Heft IV, S. 263/264',steps:['wdh.2026-12-06','dv.text','dv.rechnen','dv.doppel','dv.heft']},
  {tag:'2026-12-07',titel:'Nur kurz: Fachbegriffe',hint:'Morgen ist Deutsch-GLN, darum heute wenig Mathe.',steps:['wdh.2026-12-07','fb.text','fb.rechnen']},
- {tag:'2026-12-08',titel:'Leicht: Umwandeln',hint:'Heute ist Deutsch-GLN. Umwandeln kennst du schon aus Klasse 5 (Heft III, S. 220/221).',steps:['um.rechnen','um.heft','dg.text']},
+ {tag:'2026-12-08',titel:'Umwandeln und 2× Nochmal',hint:'Heute ist Deutsch-GLN. Umwandeln kennst du schon aus Klasse 5 (Heft III, S. 220/221). Dazu zweimal „Nochmal“, damit der Donnerstag nicht zu voll wird.',steps:['um.rechnen','um.heft','dg.text'],vorFix:['nz','mu']},
  {tag:'2026-12-09',titel:'Distributivgesetz und Lösungsweg',hint:'Heft IV, S. 253/254',steps:['wdh.2026-12-09','dg.beide','dg.rechnen','dg.weg','dg.heft']},
  {tag:'2026-12-10',titel:'Periodisch, dann Probe-GLN',hint:'Erst periodische Dezimalbrüche (Heft III, S. 224/225), dann die Probe. Was nicht klappt, kommt mit Erklärung nochmal dran.',steps:['pd.schritt','pd.rechnen','probe'],fix:true},
  {tag:'2026-12-11',titel:'GLN-Tag: kurz aufwärmen',hint:'Nur das kurze Training, dann ab in die Schule. Viel Erfolg!',steps:['warm']}
@@ -1562,10 +1562,23 @@ function defaultDay(){const k=dayKey();if(k<PLAN[0].tag)return 0;const i=PLAN.fi
 const fixOpen=m=>{const f=S.fix[m];return !!f&&(f.add||0)>(f.clr||0)};
 const fixKey=m=>'fix.'+m+'.'+((S.fix[m]||{}).add||0);
 function markWeak(m){if(!MOD[m])return;const f=S.fix[m]||{};if(fixOpen(m))return;S.fix[m]={add:Date.now(),clr:f.clr||0}}
-function fixSteps(){return GLN_MODS.filter(m=>S.fix[m]).map(m=>'fix.'+m)}
-function stepKey(id){return id.startsWith('fix.')?fixKey(id.slice(4)):id}
+// Jens 7.12.: Zwei „Nochmal“ (vorFix) kommen schon am Di 8.12., damit der Do nicht überläuft. Ein „Nochmal“ gehört zum Di, wenn das Thema
+// bis Ende Di als wackelig vorgemerkt wurde (Zeitpunkt add). Wird es danach neu wackelig, kommt es wie bisher am Do. So steht jedes „Nochmal“
+// genau einmal im Plan. Die Di-Schritte tragen ihren Zeitpunkt in der Id (fix.nz@<add>), der Erledigt-Schlüssel bleibt fix.nz.<add>.
+const dayEnd=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d+1).getTime()};
+const fixMod=id=>id.slice(4).split('@')[0];
+const vorFixHat=m=>!!S.fix[m]&&PLAN.some(P=>P.vorFix&&P.vorFix.includes(m)&&(S.fix[m].add||0)<dayEnd(P.tag));
+function vorFixId(m,P){const end=dayEnd(P.tag),f=S.fix[m];
+  if(f&&(f.add||0)<end)return 'fix.'+m+'@'+(f.add||0);
+  // am Di schon gemacht, danach neu wackelig: das erledigte „Nochmal“ bleibt am Di stehen, das neue kommt am Do
+  const xs=Object.keys(S.done).filter(k=>k.startsWith('fix.'+m+'.')).map(k=>+k.slice(5+m.length)).filter(x=>x<end);
+  return xs.length?'fix.'+m+'@'+Math.max(...xs):null}
+function fixSteps(){return GLN_MODS.filter(m=>S.fix[m]&&!vorFixHat(m)).map(m=>'fix.'+m)}
+function stepKey(id){if(!id.startsWith('fix.'))return id;const [m,a]=id.slice(4).split('@');return a!=null?'fix.'+m+'.'+a:fixKey(m)}
 const isDone=id=>!!S.done[stepKey(id)];
-function daySteps(i){const D=PLAN[i];return D.fix?D.steps.concat(fixSteps()):D.steps.slice()}
+function daySteps(i){const D=PLAN[i];let s=D.steps.slice();
+  if(D.vorFix)s=s.concat(D.vorFix.map(m=>vorFixId(m,D)).filter(Boolean));
+  return D.fix?s.concat(fixSteps()):s}
 // Offenes von vorher (Jens 6.12.: nichts darf verloren gehen, aber kein Tag soll überlaufen): Was an früheren Tagen nicht geschafft wurde,
 // wird der Reihe nach auf heute und die folgenden Tage bis zum Tag vor dem GLN verteilt, höchstens CARRY_CAP Schritte pro Tag
 // (eigene Schritte mitgezählt). Passt es nicht, kommt es auf den Tag mit den wenigsten Schritten. Heute erledigte Schritte von vorher
@@ -1573,7 +1586,7 @@ function daySteps(i){const D=PLAN[i];return D.fix?D.steps.concat(fixSteps()):D.s
 // Am GLN-Tag zählt nur das Aufwärmen, Offenes steht darunter als „wenn noch Zeit ist“.
 const CARRY_CAP=6;
 function carryPool(){const k=dayKey(),ti=PLAN.findIndex(p=>p.tag===k);if(ti<0)return [];
-  return PLAN.slice(0,ti).flatMap(p=>p.steps).filter(id=>!id.startsWith('wdh.')&&(!isDone(id)||S.done[stepKey(id)]===k))}
+  return PLAN.slice(0,ti).flatMap((p,j)=>p.vorFix||p.fix?daySteps(j):p.steps).filter(id=>!id.startsWith('wdh.')&&(!isDone(id)||S.done[stepKey(id)]===k))}
 function carryPlan(){const k=dayKey(),ti=PLAN.findIndex(p=>p.tag===k),out={};if(ti<0)return out;
   const slots=PLAN.map((p,i)=>({t:p.tag,i})).filter(x=>x.i>=ti&&x.t<GLN_DATE);slots.forEach(x=>out[x.t]=[]);if(!slots.length)return out;
   const load=x=>daySteps(x.i).length+out[x.t].length;
@@ -1584,13 +1597,13 @@ function stepInfo(id){
   if(SPECIAL[id])return SPECIAL[id];
   if(id.startsWith('wdh.'))return {t:'Kurz wiederholen',m:'4 Aufgaben aus den Vortagen, damit nichts vergessen wird',ic:'🔁'};
   const [m,s]=id.split('.');
-  if(m==='fix')return {t:'Nochmal: '+MOD[s].titel,m:'Erst kurz erklärt, dann 6 Aufgaben. Abgehakt, wenn fast alles auf Anhieb klappt.',ic:'💡'};
+  if(m==='fix')return {t:'Nochmal: '+MOD[fixMod(id)].titel,m:'Erst kurz erklärt, dann 6 Aufgaben. Abgehakt, wenn fast alles auf Anhieb klappt.',ic:'💡'};
   const st=stnOf(m,s);return {t:MOD[m].titel+': '+st.t,m:st.m+(MOD[m].ref?' · '+MOD[m].ref:''),ic:st.ic}}
 function startStep(id){
   if(id==='probe')return startProbe();
   if(id==='warm')return startWarm();
   if(id.startsWith('wdh.'))return startWdh(id);
-  const [m,s]=id.split('.');if(m==='fix')return startFix(s);
+  const [m,s]=id.split('.');if(m==='fix')return startFix(fixMod(id));
   startStation(m,s,id)}
 // Übersicht „Heute zu tun“ auf der Startseite (index.html liest lernapp-heute-mathe, erledigt steht in S.done)
 function writeHeute(){if(TEST)return;try{const k=dayKey(),i=PLAN.findIndex(p=>p.tag===k);
@@ -1932,7 +1945,7 @@ function showResult(){
       if(ok){S.done[key]=S.done[key]||dayKey();if(R.fix)S.fix[R.fix]=Object.assign({},S.fix[R.fix],{clr:Date.now()})}
       if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&fp<80)markWeak(R.m);
       gl=ok?'<p class="donemsg">✓ Im Tagesplan abgehakt</p>':R.pending>0?`<p class="todo">Noch nicht abgehakt: ${R.pending} Aufgabe${R.pending>1?'n sitzen':' sitzt'} noch nicht. Tippe auf „Nochmal“.</p>`:`<p class="todo">Noch nicht abgehakt: Beim ersten Versuch waren erst ${fp} % richtig. Probier es nochmal, ab ${PFLICHT} % ist es geschafft.</p>`;
-      if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&fp<80)gl+=`<p class="muted small">${esc(MOD[R.m].titel)} wackelt noch. Es kommt ${dayKey()<'2026-12-10'?'am Do 10.12.':'im Tagesplan'} als „Nochmal“ mit Erklärung dran.</p>`}}
+      if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&fp<80)gl+=`<p class="muted small">${esc(MOD[R.m].titel)} wackelt noch. Es kommt ${vorFixHat(R.m)&&dayKey()<'2026-12-08'?'am Di 8.12.':vorFixHat(R.m)&&dayKey()==='2026-12-08'?'heute noch':dayKey()<'2026-12-10'&&!vorFixHat(R.m)?'am Do 10.12.':'im Tagesplan'} als „Nochmal“ mit Erklärung dran.</p>`}}
   if(R.mode==='station'&&R.keys.length)afterRound(R.keys,pct);
   LernLog.ev('round',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
   if(R.mode==='station'&&!R.keys.length){const ks=[...new Set(R.tasks.map(t=>t.key).filter(Boolean))];ks.forEach(k=>{const own=R.tasks.map((t,i)=>t.key===k?R.res[i]:null).filter(x=>x!=null);if(own.every(x=>x===1))afterRound([k],100)})}

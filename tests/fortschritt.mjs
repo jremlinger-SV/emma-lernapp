@@ -56,6 +56,7 @@ async function open(file, { day, remote = {}, local = {} } = {}) {
   return { page, ctx };
 }
 const ev = (page, js) => page.evaluate(js);
+const dLbl = t => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(t + 'T12:00:00').getDay()] + ' ' + (+t.slice(8)) + '.12.';
 
 /* ---------- Französisch ---------- */
 console.log('Französisch (GLN-Plan, Do 3.12.)');
@@ -473,7 +474,7 @@ await step('Mathe-Rückstand', async () => {
   const r = await ev(page, `(()=>{const c=carryPlan(),pool=carryPool(),ids=Object.values(c).flat();
     return {pool:pool.length,ids:ids.length,uniq:new Set(ids).size,alle:pool.every(id=>ids.includes(id)),
       tage:Object.keys(c),last:Object.keys(c).map(t=>daySteps(PLAN.findIndex(p=>p.tag===t)).length+c[t].length),heute:JSON.parse(localStorage.getItem('lernapp-heute-mathe')).n}})()`);
-  check(r.pool === 5 && r.alle && r.uniq === r.ids && r.ids === r.pool, `alle ${r.pool} offenen Schritte von Mo/Di sind genau einmal eingeplant`);
+  check(r.pool === 7 && r.alle && r.uniq === r.ids && r.ids === r.pool, `alle ${r.pool} offenen Schritte von Mo/Di (5 + 2 „Nochmal“ vom Di, Jens 7.12.) sind genau einmal eingeplant`);
   check(r.tage.join() === '2026-12-09,2026-12-10', 'eingeplant nur bis zum Tag vor dem GLN, nie am GLN-Tag');
   const gesamt = r.last.reduce((a, b) => a + b, 0), ok = r.last.every(n => n <= Math.max(6, Math.ceil(gesamt / r.last.length)));
   check(ok, `Last gleichmäßig verteilt (Mi ${r.last[0]}, Do ${r.last[1]} Schritte)`);
@@ -503,14 +504,14 @@ await step('Englisch-Pause', async () => {
     const neu=D.plan.filter(p=>p.tag<'2026-12-18').flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen'].includes(it.t)).map(key);
     const vor=D.plan.filter(p=>p.tag<'2026-12-09').flatMap(p=>p.items).length;
     const max=Math.max(...D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<'2026-12-17').map(p=>p.items.length));
-    return {gleich:alle.length===neu.length&&alle.every((k,i)=>neu[i]===k),n:alle.length,vor,max,
+    return {gleich:alle.length===neu.length&&JSON.stringify(alle.slice().sort())===JSON.stringify(neu.slice().sort())&&new Set(neu).size===neu.length,n:alle.length,vor,max,do10:D.plan.find(p=>p.tag==='2026-12-10').items.length,
       fr11:D.plan.find(p=>p.tag==='2026-12-11').items.length,
       p17:D.plan.find(p=>p.tag==='2026-12-17').items.map(it=>it.t).join(),m18:D.plan.find(p=>p.tag==='2026-12-18').items.map(it=>it.t).join(),
       heute:itemsFor(dayKey()).length,note:document.body.textContent.includes('Pause')}})()`);
   check(r.vor === 0, 'vor Mi 9.12. steht nichts im Englisch-Plan');
   check(r.heute === 0 && r.note, 'heute: kein Englisch, Hinweis „Pause“ sichtbar');
-  check(r.gleich, `alle ${r.n} Englisch-Schritte sind noch da, genau einmal, in derselben Reihenfolge`);
-  check(r.max <= 5 && r.fr11 <= 2, `höchstens 5 Schritte pro Tag (${r.max}), am Mathe-GLN-Tag Fr 11.12. höchstens 2 (${r.fr11})`);
+  check(r.gleich, `alle ${r.n} Englisch-Schritte sind noch da, genau einmal`);
+  check(r.max <= 6 && r.fr11 <= 3 && r.do10 === 0, `höchstens 6 Schritte pro Tag (${r.max}), Do 10.12. frei (${r.do10}), am Mathe-GLN-Tag Fr 11.12. höchstens 3 (${r.fr11})`);
   check(/probe,schwer$/.test(r.p17) && r.m18 === 'morgen', 'Do 17.12. Generalprobe, Fr 18.12. Aufwärmen bleiben');
   await ctx.close();
   // Emmas echter Englisch-Stand vom 6.12.: alter Plan hatte sich „v:s1:1“ als heutigen Nachhol-Schritt gemerkt → darf trotz Pause nicht auftauchen
@@ -901,9 +902,9 @@ console.log('Englisch-Neustart Mi 9.12. (zusammen mit Mathe, höchstens zwei Fä
 await step('Englisch-Neustart', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
   const r = await ev(page, `({n:itemsFor(dayKey()).length,tage:D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<='2026-12-16').map(p=>p.items.length).join(),pause:/Pause/.test(document.querySelector('#app').textContent),h:JSON.parse(localStorage.getItem('lernapp-heute-en'))})`);
-  check(r.n === 3 && !r.pause, `Mi 9.12.: Englisch läuft wieder, ${r.n} Schritte, kein „Pause“-Hinweis`);
-  check(r.tage === '3,4,2,5,5,5,5,5', `Plan 9.–16.12.: ${r.tage}`);
-  check(r.h.datum === '2026-12-09' && r.h.n === 3 && !r.h.naechster, 'Startseiten-Übersicht für Englisch ist für heute geschrieben');
+  check(r.n === 2 && !r.pause, `Mi 9.12.: Englisch läuft wieder, ${r.n} Schritte, kein „Pause“-Hinweis`);
+  check(r.tage === '2,0,3,6,6,6,6,5', `Plan 9.–16.12. (Jens 7.12.: Mi 2, Do frei): ${r.tage}`);
+  check(r.h.datum === '2026-12-09' && r.h.n === 2 && !r.h.naechster, 'Startseiten-Übersicht für Englisch ist für heute geschrieben');
   await ctx.close();
   // Englisch am 8.12. zuletzt geöffnet (noch „Pause … weiter am Mi 9.12.“), am 9.12. aber noch nicht: Startseite darf nicht weiter „Pause“ sagen
   const t0 = await open('englisch.html', { day: '2026-12-08' });
@@ -924,6 +925,80 @@ await step('Englisch-Neustart', async () => {
   const t2 = await open('index.html', { day: '2026-12-08', local: { 'lernapp-heute-en': alt } });
   check((await ev(t2.page, `heuteSub(FAECHER.find(f=>f.id==='en'))`)) === null, 'Di 8.12.: Englisch noch pausiert');
   await t2.ctx.close();
+});
+
+/* ---------- Entlastung Mi 9./Do 10.12. (Jens 7.12.: „sei vorsichtig bei Mathe, nichts darf durcheinander geraten, vergessen werden oder verloren gehen“) ---------- */
+const EMMA_MATHE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'emma-mathe-2026-12-07.json'), 'utf8')); // Emmas echter Stand Mo 7.12. abends (nur gelesen)
+// Alles, was ab dem Tag `k` bis zum GLN im Plan steht (so wie Emma es sieht): je Tag Offenes von vorher + eigene Schritte, am GLN-Tag nur „wenn noch Zeit ist“.
+const PLAN_AB = `(()=>{const k=dayKey(),c=carryPlan(),out={};PLAN.forEach((p,i)=>{if(p.tag<k)return;
+  const vor=p.tag===GLN_DATE?(p.tag===k?carryPool().filter(id=>!isDone(id)):[]):(c[p.tag]||[]);out[p.tag]=vor.concat(daySteps(i))});return out})()`;
+// Was bis zum GLN noch erledigt werden muss: jeder Planschritt, der nicht abgehakt ist (Wiederholungen vergangener Tage werden laut Plan nicht nachgeholt),
+// und jedes offene „Nochmal“ (Schlüssel mit Zeitpunkt).
+const PFLICHT_OFFEN = `(()=>{const k=dayKey(),r=[];PLAN.forEach(p=>p.steps.forEach(id=>{if(id==='warm'&&k<GLN_DATE)return;if(id.startsWith('wdh.')&&p.tag<k)return;if(!S.done[id])r.push(id)}));
+  GLN_MODS.forEach(m=>{if(fixOpen(m))r.push(fixKey(m))});return r})()`;
+async function matheGenauEinmal(day, remote, label) {
+  SAVE_LOG.length = 0;
+  const { page, ctx } = await open('mathe.html', { day, remote: { mathe: remote } });
+  await page.waitForTimeout(1500);
+  const r = await ev(page, `(()=>{const plan=${PLAN_AB},ids=Object.values(plan).flat(),keys=ids.map(stepKey),pf=${PFLICHT_OFFEN};
+    const cnt={};keys.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+    const di=daySteps(PLAN.findIndex(p=>p.tag==='2026-12-08'));
+    return {plan,di,diDone:di.map(isDone),keys,doppelt:Object.keys(cnt).filter(x=>cnt[x]>1),fehlt:pf.filter(x=>!cnt[x]),done:JSON.stringify(S.done),fix:JSON.stringify(S.fix),tests:JSON.stringify(S.tests)}})()`);
+  check(!r.doppelt.length, `${label}: kein Schritt steht doppelt im Plan${r.doppelt.length ? ' (' + r.doppelt.join(', ') + ')' : ''}`);
+  check(!r.fehlt.length, `${label}: jeder offene Schritt steht bis zum GLN im Plan${r.fehlt.length ? ' (fehlt: ' + r.fehlt.join(', ') + ')' : ''}`);
+  check(r.done === JSON.stringify(remote.done) && r.fix === JSON.stringify(remote.fix) && r.tests === JSON.stringify(remote.tests), `${label}: Geschafftes bleibt geschafft, Lernstand unverändert (done, Nochmal, Ergebnisse)`);
+  check(!SAVE_LOG.some(x => x.p_fach === 'mathe' || x.fach === 'mathe'), `${label}: nur Anschauen speichert nichts in Emmas Mathe-Stand`);
+  return { page, ctx, r };
+}
+console.log('Mathe: zwei „Nochmal“ schon am Di 8.12., Do 10.12. entlastet (Emmas echter Stand vom 7.12.)');
+await step('Mathe-Entlastung', async () => {
+  const NZ = 'fix.nz@' + EMMA_MATHE.fix.nz.add, MU = 'fix.mu@' + EMMA_MATHE.fix.mu.add;
+  for (const day of ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']) {
+    const { ctx, r } = await matheGenauEinmal(day, EMMA_MATHE, dLbl(day) + ', nichts weiter geübt');
+    if (day === '2026-12-07') {
+      check(r.plan['2026-12-08'].join() === ['um.rechnen', 'um.heft', 'dg.text', NZ, MU].join(), `Di 8.12.: Umwandeln + „Nochmal“ Natürliche Zahlen und Multiplizieren (${r.plan['2026-12-08'].length} Schritte)`);
+      check(r.plan['2026-12-10'].join() === 'pd.schritt,pd.rechnen,probe,fix.dv,fix.fb', `Do 10.12.: Periodisch, Probe-GLN, „Nochmal“ nur noch Dividieren und Fachbegriffe (${r.plan['2026-12-10'].length} statt 7 Schritte)`);
+      check(r.plan['2026-12-09'].length === 5, 'Mi 9.12.: Mathe unverändert 5 Schritte');
+    }
+    if (day === '2026-12-09') check(r.plan['2026-12-09'].concat(r.plan['2026-12-10']).filter(x => x === NZ || x === MU).length === 2, 'Mi 9.12.: am Di liegengebliebene „Nochmal“ sind genau einmal nachgeplant');
+    if (day === '2026-12-11') check(r.plan['2026-12-11'][r.plan['2026-12-11'].length - 1] === 'warm', 'Fr 11.12.: Aufwärmen bleibt, Offenes steht darunter');
+    await ctx.close();
+  }
+  // Di: „Nochmal“ Natürliche Zahlen gemacht, Mi wird das Thema in einer Runde wieder wackelig → neues „Nochmal“ am Do, das alte bleibt am Di abgehakt
+  const t8 = new Date('2026-12-08T17:00:00+01:00').getTime(), t9 = new Date('2026-12-09T17:00:00+01:00').getTime();
+  const neu = JSON.parse(JSON.stringify(EMMA_MATHE));
+  neu.done['fix.nz.' + EMMA_MATHE.fix.nz.add] = '2026-12-08'; neu.fix.nz = { add: t9, clr: t8 };
+  neu.tests['fix.nz.' + EMMA_MATHE.fix.nz.add] = { at: t8, best: 100, last: 100, first: 100 };
+  const { ctx, r } = await matheGenauEinmal('2026-12-09', neu, 'Mi 9.12., Di-„Nochmal“ gemacht, danach wieder wackelig');
+  check(r.di.includes(NZ) && r.diDone[r.di.indexOf(NZ)] && r.done.includes('"fix.nz.' + EMMA_MATHE.fix.nz.add + '":"2026-12-08"'), 'erledigtes „Nochmal“ vom Di bleibt am Di abgehakt');
+  check(r.plan['2026-12-10'].includes('fix.nz') && r.keys.filter(k => k.startsWith('fix.nz.')).length === 1, 'neues „Nochmal“ Natürliche Zahlen kommt genau einmal am Do');
+  await ctx.close();
+});
+
+/* ---------- Englisch: Mi 9.12. nur 2, Do 10.12. frei, höchstens 3 Vokabelteile pro Tag ---------- */
+console.log('Englisch: Entlastung Mi 9./Do 10.12. (Jens 7.12.)');
+await step('Englisch-Entlastung', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
+  const r = await ev(page, `(()=>{const tage=D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<'2026-12-18');
+    const alle=D.plan.flatMap(p=>p.items).map(itemKey),cnt={};alle.forEach(k=>cnt[k]=(cnt[k]||0)+1);
+    return {tage:tage.map(p=>({t:p.tag,n:p.items.length,v:p.items.filter(i=>i.t==='vok').length,frei:!!p.frei,note:p.note||''})),
+      doppelt:Object.keys(cnt).filter(k=>cnt[k]>1),
+      zettel:D.zettel.flatMap(z=>(z.items||[]).map(itemKey).concat((z.blocks||[]).flatMap(b=>D.bloecke[b].teile.map((_,i)=>'b:'+b+':'+(i+1))))).filter(k=>!cnt[k]),
+      d17:D.plan.find(p=>p.tag==='2026-12-17').items.map(itemKey)}})()`);
+  const tag = t => r.tage.find(x => x.t === t);
+  check(tag('2026-12-09').n === 2 && tag('2026-12-10').n === 0 && tag('2026-12-10').frei && /frei/.test(tag('2026-12-10').note), `Mi 9.12. ${tag('2026-12-09').n} Teile, Do 10.12. frei mit Hinweis`);
+  check(r.tage.every(x => x.v <= 3), `höchstens 3 Vokabelteile pro Tag (${r.tage.map(x => x.v).join(',')})`);
+  check(!r.doppelt.length, 'kein Englisch-Schritt steht doppelt im Plan');
+  check(!r.zettel.length, `alles vom Lernzettel steht im Plan${r.zettel.length ? ' (fehlt: ' + r.zettel.join(', ') + ')' : ''}`);
+  check(r.d17.join() === 'vc:1,vc:2,probe,schwer', `Do 17.12.: Vokabel-Checks und Generalprobe (${r.d17.join(', ')})`);
+  await ctx.close();
+  // Mi 9.12. nichts gemacht → Do bleibt frei, die 2 Teile kommen auf spätere Tage
+  const t = await open('englisch.html', { day: '2026-12-10' });
+  const x = await ev(t.page, `({heute:itemsFor(dayKey()).length,spaeter:Object.entries(schedule().add).filter(([k,v])=>v.length).map(([k,v])=>k+':'+v.length).join(),txt:document.querySelector('#app').textContent,h:JSON.parse(localStorage.getItem('lernapp-heute-en'))})`);
+  check(x.heute === 0 && /frei/.test(x.txt), 'Do 10.12.: Englisch frei, auch wenn am Mi etwas liegen blieb');
+  check(x.spaeter.split(',').reduce((a, s) => a + (+s.split(':')[1] || 0), 0) === 2 && !x.spaeter.includes('2026-12-10'), `liegengebliebene Mi-Teile kommen später (${x.spaeter})`);
+  check(x.h.n === 0 && /frei/.test(x.h.naechster), `Startseite Do 10.12.: „${x.h.naechster}“`);
+  await t.ctx.close();
 });
 
 console.log('Vokabeltraining: Abschlusstest geht beim Abgleich nicht verloren (Codecheck W4)');
