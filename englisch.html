@@ -268,8 +268,13 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 <div class="toast" id="toast" hidden></div>
 <script src="figuren.js"></script>
 <script src="zurueck.js"></script>
+<script src="ueberspringen.js"></script>
 <script>
 Zurueck.init({innen:'wrap'});
+// Überspringen (Jens 8.12.): übersprungene Aufgaben werden nicht bewertet, die Übung bleibt offen, am Ende „Jetzt nachholen“
+Ueberspringen.init({kann:()=>{if(!R||!R.steps||R.ans||$('#play').hidden)return false;const st=R.steps[R.i];return !!st&&(['mc','type','task'].includes(st.k)||(st.k==='bau'&&!R.bauFertig))},
+  los(){const st=R.steps.splice(R.i,1)[0];R.spaeter.push(st);logEv('ueberspr',{b:R.key||R.it.t,k:st.id||st.w||st.b});showStep()},
+  nach(){if(!R||!R.spaeter.length)return;R.steps.push(...R.spaeter);R.spaeter=[];R.bauFertig=false;showStep()}});
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
@@ -582,10 +587,10 @@ function startItem(it,free){
     const ts=['pos','tia','imp','gen','hg'].map(k=>{const a=B[k].aufgaben.filter(t=>t.t==='wahl'),bad=a.filter(t=>aOf(t.id).lastOk===false);return pick(bad.length?bad:a)});
     const h=pick(B.lh.aufgaben.filter(t=>t.t==='hoeren'));
     steps=ws.concat(zahl).map(v=>({k:'type',w:v.id,first:true,warm:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true,warm:true,merk:true})),[{k:'task',id:h.id,first:true,warm:true}]).slice(0,MORGEN_MAX);title='Aufwärmen vor dem GLN'}
-  R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0};
+  R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0,spaeter:[]};
   logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
-  return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="zrtop">${Zurueck.knopf(R)}<span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></span></div>`}
+  return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">✕</button><div class="prog"><i style="width:${p}%"></i></div><span class="zrtop">${Zurueck.knopf(R)}${Ueberspringen.knopf()}<span class="cnt num">${Math.min(R.i+1,tot)}/${tot}</span></span></div>`}
 // Hilfen erst nach Antippen (Jens 6.12.: sonst zu einfach). „Mehrzahl“ allein bleibt sichtbar, es sagt nur, welche Form gefragt ist.
 function hilfeWort(w){if(!w.h)return '';if(w.h==='Mehrzahl')return `<div class="hint" style="text-align:center">Mehrzahl</div>`;
   return `<details class="hilfe"><summary>💡 Tipp anzeigen</summary><div>${esc(w.h)}</div></details>`}
@@ -688,24 +693,27 @@ function bauAdd(){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;const parts=bk.
   if(R.bau.saetze.includes(s)){$('#fb').innerHTML=fbHTML('near','Den Satz hast du schon.','Bau einen anderen.');return}
   R.bau.saetze.push(s);R.bau.sel=[];countAnswer(true);speak(s);save();$('#pi').innerHTML=topHTML()+bauHTML()}
 function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.push(bk.extra[i]);
-  S.texte[b.id]={titel:bk.anfang,saetze:R.bau.saetze.slice(),at:Date.now()};R.graded=1;R.right=1;save();
+  S.texte[b.id]={titel:bk.anfang,saetze:R.bau.saetze.slice(),at:Date.now()};R.graded=1;R.right=1;R.bauFertig=true;save();
   $('#pi').innerHTML=topHTML()+`<div class="card pop"><div class="kind">Dein Text ist fertig</div><div class="mytext"><h3>${esc(bk.anfang)}</h3>${R.bau.saetze.map(esc).join(' ')}</div>
    <button class="btn ghost sm" style="align-self:flex-start" data-act="say" data-t="${esc(R.bau.saetze.join(' '))}">🔊 Vorlesen</button>
    <p class="small muted">Tipp: Schreib den Text auch einmal mit der Hand ab. So übst du für den GLN.</p></div><button class="btn wide" data-act="next">Fertig</button>`;speak(R.bau.saetze.join(' '))}
 
 /* ---------- Ende der Runde ---------- */
-function finish(){const pct=R.graded?Math.round(R.right/R.graded*100):100;
-  const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&(pct>=DONE_MIN||R.it.t==='morgen')); // Aufwärmen: erledigt, wenn durchgemacht
-  if(R.key){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+function finish(){R.spaeter=R.spaeter||[];const pct=R.graded?Math.round(R.right/R.graded*100):100;
+  // Übersprungenes (Jens 8.12.) zählt nicht als erledigt: kein Abhaken, und im Stand zählt es wie nicht gemacht
+  const sk=R.spaeter.length,skF=R.spaeter.filter(st=>st.first&&st.k!=='bau').length,pctAlle=sk?(R.graded+skF?Math.round(R.right/(R.graded+skF)*100):0):pct;
+  const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&!sk&&(pct>=DONE_MIN||R.it.t==='morgen')); // Aufwärmen: erledigt, wenn durchgemacht
+  if(R.key&&(R.graded||!sk)){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pctAlle),last:pctAlle,at:Date.now()}}
   if(nowDone)S.done[R.key]=Date.now();save();
-  logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,ms:Date.now()-R.t0});
+  logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,sk:sk||null,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
-  const stars=Math.floor(R.right),FG=Figur.fuer(pct,'en',S.settings.name);const say=R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
-  $('#pi').innerHTML=`<div class="result pop">${R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
-   <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:'Geschafft!'} · ⭐ +${stars}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
-   ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
+  const stars=Math.floor(R.right),FG=Figur.fuer(pct,'en',S.settings.name);const say=sk&&!R.graded?'Alles übersprungen':R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
+  $('#pi').innerHTML=`<div class="result pop">${sk&&!R.graded?'':R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
+   <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:sk?'Noch nichts beantwortet':'Geschafft!'}${R.graded||!sk?` · ⭐ +${stars}`:''}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
+   ${Ueberspringen.ergebnis(sk)}
+   ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':sk?'<p style="font-weight:800">Noch nicht abgehakt: Mach erst die übersprungenen Aufgaben, dann zählt es.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
-   ${R.key&&!nowDone&&!wasDone?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}
+   ${R.key&&!nowDone&&!wasDone&&!sk?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}
    ${Zurueck.knopfErgebnis(R).replace('btn ghost','btn wide ghost')}
    <button class="btn wide${R.key&&!nowDone&&!wasDone?' ghost':''}" data-act="close">${R.key&&!nowDone&&!wasDone?'Später':'Weiter'}</button></div>`;speak(say);syncNow()}
 

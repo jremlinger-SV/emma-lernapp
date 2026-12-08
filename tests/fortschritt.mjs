@@ -1015,6 +1015,101 @@ await step('Abgleich Tests', async () => {
   await ctx.close();
 });
 
+
+/* ---------- Überspringen (Jens 8.12.: „schlaue Überspringen-Funktion … zählt nicht als erledigt, bleibt offen, vor allem morgens“) ---------- */
+console.log('Überspringen in allen Übungen (Jens 8.12.)');
+// Ablauf je Fach: Runde starten → „Überspringen“ ist da → überspringen ändert keinen Lernstand und zeigt die nächste Aufgabe →
+// Rest richtig lösen → Übung NICHT abgehakt, Ergebnis zeigt „übersprungen“ + „Jetzt nachholen“ → nachholen und lösen → jetzt abgehakt.
+// o: {day, start, stand, loese (eine Aufgabe richtig beantworten, Antwort sichtbar lassen), weiter (zur nächsten), fertig (Runde zu Ende?), erledigt, key}
+async function ueberTest(name, file, o) {
+  await step('Überspringen ' + name, async () => {
+    const { page, ctx } = await open(file, { day: o.day });
+    const sichtbar = () => ev(page, `(()=>{Ueberspringen.pruef();const b=document.querySelector('[data-ub="los"]');return !!b&&!b.hidden&&b.offsetParent!==null})()`);
+    await ev(page, `(()=>{${o.start}})()`); await page.waitForTimeout(100);
+    if (o.vorher) await ev(page, `(()=>{${o.vorher}})()`);
+    check(await sichtbar(), `${name}: in der Aufgabe steht oben „Überspringen ⏭“`);
+    const vorher = await ev(page, `JSON.stringify(${o.stand})`);
+    const k0 = await ev(page, o.key);
+    await page.click('[data-ub="los"]'); await page.waitForTimeout(150);
+    check(await ev(page, `JSON.stringify(${o.stand})`) === vorher, `${name}: Überspringen ändert keinen Lernstand (nichts bewertet, nichts gespeichert)`);
+    check(await ev(page, `R.spaeter.length===1&&(${o.key})!==${JSON.stringify(k0)}`), `${name}: danach kommt gleich die nächste Aufgabe`);
+    if (o.nachher) check(await ev(page, o.nachher), `${name}: ${o.nachherTxt}`);
+    // eine Aufgabe beantworten: Knopf verschwindet
+    await ev(page, `(()=>{${o.loese}})()`); await page.waitForTimeout(100);
+    check(!(await sichtbar()), `${name}: nach der Antwort ist „Überspringen“ weg (nur noch Weiter)`);
+    for (let i = 0; i < 300 && !(await ev(page, o.fertig)); i++) await ev(page, `(()=>{${o.weiter};if(!(${o.fertig})){${o.loese}}})()`);
+    await page.waitForTimeout(100);
+    const r = await ev(page, `({done:${o.erledigt},txt:document.querySelector('.result')?document.querySelector('.result').textContent:'',nach:!!document.querySelector('.result [data-ub="nach"]')})`);
+    check(r.txt && !r.done, `${name}: Runde zu Ende, aber mit Übersprungenem NICHT abgehakt`);
+    check(/1 Aufgabe übersprungen/.test(r.txt) && /bleibt offen/.test(r.txt) && r.nach, `${name}: Ergebnis sagt „1 Aufgabe übersprungen … bleibt offen“ und bietet „Jetzt nachholen“`);
+    check(!/✓ Abgehakt|im Plan abgehakt|Aufwärmen erledigt|Bestanden/.test(r.txt), `${name}: kein „abgehakt“ im Ergebnis`);
+    if (o.ok) await page.screenshot({ path: `/tmp/ub-${o.ok}-ergebnis.png` });
+    await page.click('.result [data-ub="nach"]'); await page.waitForTimeout(150);
+    check(await ev(page, `R.spaeter.length===0&&(${o.key})===${JSON.stringify(k0)}`), `${name}: „Jetzt nachholen“ bringt genau die übersprungene Aufgabe`);
+    for (let i = 0; i < 300 && !(await ev(page, o.fertig)); i++) await ev(page, `(()=>{${o.loese};${o.weiter}})()`);
+    await page.waitForTimeout(100);
+    const r2 = await ev(page, `({done:${o.erledigt},txt:document.querySelector('.result')?document.querySelector('.result').textContent:''})`);
+    check(r2.done && !/übersprungen/.test(r2.txt), `${name}: nachgeholt und gelöst = jetzt abgehakt`);
+    await ctx.close();
+  });
+}
+// Deutsch: Plan-Schritt (Station)
+await ueberTest('Deutsch', 'deutsch.html', { day: '2026-12-07', start: `startStep(PLAN[0].steps[0]);if(R.intro)showTask()`, stand: 'S', key: 'R.tasks[R.i]&&(R.tasks[R.i].x||R.tasks[R.i].q)',
+  loese: `if(R.tasks[R.i]&&!R.done)finish(1,R.tasks[R.i])`, weiter: `if(R.done)next()`, fertig: `!!document.querySelector('.result')`, erledigt: `isDone(PLAN[0].steps[0])`, ok: 'deutsch' });
+// Deutsch: Hördiktat (alle Sätze schreiben)
+await ueberTest('Deutsch Hördiktat', 'deutsch.html', { day: '2026-12-07', start: `startStep('h0');if(R.intro)showTask();dkStop()`, stand: 'S', key: 'R.tasks[R.i]&&R.tasks[R.i].x',
+  loese: `if(R.tasks[R.i]&&!R.done){dkStop();document.querySelector('#hdin').value=hdAnswer(R.tasks[R.i]);check()}`, weiter: `if(R.done)next()`, fertig: `!!document.querySelector('.result')`, erledigt: `isDone('h0')` });
+// Deutsch: Aufwärmen am GLN-Morgen
+await ueberTest('Deutsch Aufwärmen', 'deutsch.html', { day: '2026-12-08', start: `startStep('warm')`, stand: 'S', key: 'R.tasks[R.i]&&JSON.stringify(R.tasks[R.i].x||R.tasks[R.i].q)',
+  loese: `if(R.tasks[R.i]&&!R.done){dkStop();finish(1,R.tasks[R.i])}`, weiter: `if(R.done)next()`, fertig: `!!document.querySelector('.result')`, erledigt: `isDone('warm')` });
+// Englisch: Plan-Teil (Vokabeln)
+const EN_LOESE = `{const st=R.steps[R.i];if(st&&!R.ans&&['mc','type','task'].includes(st.k)){R.ans=true;grade(true,st)}}`;
+const EN_WEITER = `{const st=R.steps[R.i];if(st&&(R.ans||!['mc','type','task'].includes(st.k)))next()}`;
+const EN_KEY = `(R.steps[R.i]&&(R.steps[R.i].k+':'+(R.steps[R.i].w||R.steps[R.i].id)))`;
+const EN_START = `for(let i=0;i<5&&!['mc','type','task'].includes(R.steps[R.i].k);i++)next()`;
+await ueberTest('Englisch', 'englisch.html', { day: '2026-12-09', start: `startItem(itemsFor(dayKey())[0])`, vorher: EN_START, stand: 'S', key: EN_KEY,
+  loese: EN_LOESE, weiter: EN_WEITER, fertig: `!!document.querySelector('.result')`, erledigt: `isDone(itemsFor(dayKey())[0])`, ok: 'englisch' });
+await ueberTest('Englisch Aufwärmen', 'englisch.html', { day: '2026-12-18', start: `startItem(itemsFor(dayKey()).find(x=>x.t==='morgen'))`, vorher: EN_START, stand: 'S', key: EN_KEY,
+  loese: EN_LOESE, weiter: EN_WEITER, fertig: `!!document.querySelector('.result')`, erledigt: `isDone(itemsFor(dayKey()).find(x=>x.t==='morgen'))` });
+// Mathe: Plan-Schritt mit Pflichtgrenze und GLN-Morgen
+const MA_LOESE = `{const t=R.tasks[R.i];if(t&&!R.done&&t.t!=='erkl'){if(t.t==='steps')t.steps.forEach(x=>{x._ok=true;x._sc=1});finish(1,t)}}`;
+const MA_WEITER = `{const t=R.tasks[R.i];if(t&&R.done)next()}`;
+const MA_KEY = `(R.tasks[R.i]&&(R.tasks[R.i].q+'|'+R.tasks[R.i].kind))`;
+await ueberTest('Mathe', 'mathe.html', { day: '2026-12-08', start: `startStep(daySteps(PLAN.findIndex(p=>p.tag===dayKey())).find(id=>!/^(wdh|fix|warm)/.test(id)))`, stand: 'S', key: MA_KEY,
+  loese: MA_LOESE, weiter: MA_WEITER, fertig: `!!document.querySelector('.result')`, erledigt: `isDone(daySteps(PLAN.findIndex(p=>p.tag===dayKey())).find(id=>!/^(wdh|fix|warm)/.test(id)))`, ok: 'mathe' });
+await ueberTest('Mathe GLN-Morgen', 'mathe.html', { day: '2026-12-11', start: `startStep('warm')`, stand: 'S', key: MA_KEY,
+  loese: MA_LOESE, weiter: MA_WEITER, fertig: `!!document.querySelector('.result')`, erledigt: `isDone('warm')` });
+// Französisch Vokabeln (GLN-Runde zählt für den Tagesplan nur, wenn nichts übersprungen ist); erste Karte ist ein neues Wort
+const FR_LOESE = `{let g=0;while(R.queue.length&&R.cur.type==='intro'&&!R.answered&&g++<20)document.querySelector('[data-act="introok"]').click();const it=R.cur;if(R.queue.length&&R.queue[0]===it&&!R.answered){answered(true);feedback(true)}}`;
+const FR_WEITER = `{if(R.queue.length&&R.answered)advance()}`;
+await ueberTest('Französisch Vokabeln', 'index.html', { day: '2026-12-03', start: `startRound([GLN_LIDS[0]],'t')`, stand: 'S.cards', key: `(R.queue[0]&&R.queue[0].key+':'+R.queue[0].type)`,
+  nachher: `(()=>{const w=R.spaeter[0];return !R.seen.has(w.lid+'#'+w.cid)})()`, nachherTxt: 'übersprungenes neues Wort kommt nicht in die Schreibrunde am Schluss',
+  loese: FR_LOESE, weiter: FR_WEITER, fertig: `!!document.querySelector('.result')`, erledigt: `!!(S.gln.vok&&S.gln.vok[dayKey()])`, ok: 'franzoesisch' });
+// Französisch GLN-Block: übersprungene Aufgabe wird nicht gespeichert, bleibt für die nächste Runde „neu“
+await ueberTest('Französisch GLN', 'index.html', { day: '2026-12-03', start: `startGLN('pv')`, vorher: `window.__k0=R.queue[0].key`, stand: 'S.gln', key: `(R.queue[0]&&R.queue[0].key)`,
+  nachher: `!(R.spaeter[0].key in (S.gln.tasks||{}))`, nachherTxt: 'übersprungene Aufgabe steht nicht im Block-Stand (bleibt offen)',
+  loese: `if(R.queue.length&&R.queue[0]===R.cur&&!R.answered){gAnswered(1);gFeedback(true)}`, weiter: `if(R.queue.length&&R.answered)advance()`, fertig: `!!document.querySelector('.result')`,
+  erledigt: `(window.__k0 in (S.gln.tasks||{}))` });
+await step('Überspringen Sonderfälle', async () => {
+  // Erklärseiten/Merkhilfen sind keine Aufgabe: dort kein Überspringen
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
+  const r = await ev(page, `(()=>{startItem(itemsFor(dayKey())[0]);R.steps.splice(R.i,0,{k:'rule',b:Object.keys(B)[0]});showStep();Ueberspringen.pruef();const b=document.querySelector('[data-ub="los"]');return !b||b.hidden})()`);
+  check(r, 'Englisch: auf einer Merkhilfe-Seite kein „Überspringen“');
+  await ctx.close();
+  // alles überspringen: nichts abgehakt, nichts im Stand, Test nicht „bestanden“
+  const t = await open('mathe.html', { day: '2026-12-08' });
+  const x = await ev(t.page, `(()=>{const id=daySteps(PLAN.findIndex(p=>p.tag===dayKey())).find(id=>!/^(wdh|fix|warm)/.test(id));startStep(id);const ohne=()=>JSON.stringify(Object.assign({},S,{updatedAt:0})),s0=ohne();
+    let g=0;while(document.querySelector('[data-ub="los"]')&&!document.querySelector('.result')&&g++<50){Ueberspringen.pruef();document.querySelector('[data-ub="los"]').click()}
+    return {done:isDone(id),txt:document.querySelector('.result').textContent,same:ohne()===s0}})()`);
+  check(!x.done && /Alles übersprungen/.test(x.txt) && x.same, 'Mathe: alles übersprungen = nicht abgehakt, Lernstand unverändert');
+  await t.ctx.close();
+  const f = await open('index.html', { day: '2026-12-03' });
+  const y = await ev(f.page, `(()=>{const s0=JSON.stringify(S.gln)+JSON.stringify(S.tests||{});startGLN('pv',true);let g=0;while(R.queue.length&&g++<200){Ueberspringen.pruef();document.querySelector('[data-ub="los"]').click()}
+    return {txt:document.querySelector('.result').textContent,same:JSON.stringify(S.gln)+JSON.stringify(S.tests||{})===s0}})()`);
+  check(/Alles übersprungen/.test(y.txt) && y.same, 'Französisch Abschlusstest ganz übersprungen: kein Testergebnis gespeichert');
+  await f.ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

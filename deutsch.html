@@ -333,6 +333,7 @@ details.archfold>summary{cursor:pointer;font-weight:800;font-size:15px}
 <script src="nutzung.js"></script>
 <script src="figuren.js"></script>
 <script src="zurueck.js"></script>
+<script src="ueberspringen.js"></script>
 <script>
 // Jens 7.12.: Solange Emma zurückschaut, pausiert das Hördiktat. Beim Schließen geht es an derselben Stelle weiter.
 // Hat sie vorher selbst Pause gedrückt, bleibt es pausiert. Startet das Diktat erst, während die Rückschau offen ist, wartet es.
@@ -343,6 +344,10 @@ Zurueck.init({innen:'wrap',
   beimSchliessen(){const p=ZR_DK.pausiert;ZR_DK.pausiert=false;
     if(p===true&&DK.paused)dkPause();else if(p==='tts'){try{speechSynthesis.resume()}catch(e){}}
     const w=ZR_DK.warten;ZR_DK.warten=null;if(w)w()}});
+// Überspringen (Jens 8.12.): übersprungene Aufgaben werden nicht bewertet, die Übung bleibt offen, am Ende „Jetzt nachholen“
+Ueberspringen.init({kann:()=>!!(R&&!R.done&&!R.introOn&&R.tasks[R.i]&&!$('#play').hidden),
+  los(){dkStop();const t=R.tasks.splice(R.i,1)[0];R.spaeter.push(t);LernLog.ev('ueberspr',{b:R.id,k:(t.key||R.id)+'#'+LernLog.id(t.x||(t.q+(t.ctx||[]).join('|')))});showTask();$('#play').scrollTo(0,0)},
+  nach(){if(!R||!R.spaeter.length)return;R.tasks.push(...R.spaeter);R.spaeter=[];showTask();$('#play').scrollTo(0,0)}});
 'use strict';
 /* =========================================================
    Deutsch · Kommas und Satzzeichen (Klasse 6, GLN am 8.12.2026)
@@ -931,11 +936,11 @@ function startWarm(){
     for(let j=0;j<n;j++){const s=ks[j%ks.length],pool=ST[m.id][s].items.filter(t=>!t.long);const t=prepTask(pick(pool.length?pool:ST[m.id][s].items),m.id+'.'+s);t._mod=m.id;if(j===0)t._merk=m.id;tasks.push(t)}});
   const ord=[tasks[0]].concat(MODS.flatMap(m=>tasks.filter(t=>t._mod===m.id))).slice(0,WARM_MAX);
   R={id:'warm',title:'Aufwärmen vor dem GLN',mode:'station',key:null,tasks:ord,i:0,res:[],intro:null};openPlay()}
-function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
+function openPlay(){$('#play').hidden=false;document.body.style.overflow='hidden';R.done=false;R.spaeter=[];R.start=Date.now();LernLog.ev('runde',{m:R.mode,b:R.id,ti:R.title,n:R.tasks.length});if(R.intro)showIntro();else showTask()}
 function closePlay(){dkStop();if(R&&R.i<R.tasks.length)LernLog.ev('quit',{m:R.mode,b:R.id,ti:R.title,done:R.i,n:R.tasks.length,ms:LernLog.ms(R.start)});$('#play').hidden=true;document.body.style.overflow='';R=null;render()}
 function topHTML(){const n=R.tasks.length;return `<div class="top"><button class="x" data-act="close" aria-label="Beenden">×</button>
-  <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="zrtop">${Zurueck.knopf(R)}<span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></span></div>`}
-function showIntro(){const m=MOD[R.intro];$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
+  <div><div class="bar"><i style="width:${Math.round(R.i/n*100)}%"></i></div></div><span class="zrtop">${Zurueck.knopf(R)}${Ueberspringen.knopf()}<span class="cnt num">${Math.min(R.i+1,n)} / ${n}</span></span></div>`}
+function showIntro(){const m=MOD[R.intro];R.introOn=true;$('#pi').innerHTML=`${topHTML()}<div class="card pop"><div class="kind">Erst kurz lesen</div><h2 style="font-size:24px">${esc(m.titel)}</h2>${merkHTML(m)}
   <button class="btn wide" data-act="go">Los geht's</button></div>`}
 function instr(t){if(t.t==='mc')return esc(t.q);
   if(t.t==='hd')return 'Hör gut zu und schreib den Satz auf. Denk an Kommas, Punkt und Großschreibung.'+(parseZS(t).slots.some(s=>/[„“]/.test(s.a))?' Anführungszeichen: lange auf die Taste " drücken oder einfach " tippen.':'');
@@ -944,7 +949,7 @@ function instr(t){if(t.t==='mc')return esc(t.q);
   return hasGap?'Tippe auf das Feld und wähle das richtige Wort. Tippe dann zwischen die Wörter, wo ein Komma fehlt.':'Tippe zwischen die Wörter, wo ein Komma hingehört. Nochmal tippen nimmt es weg.'}
 function showTask(){
   if(R.i>=R.tasks.length){showResult();return}
-  const t=R.tasks[R.i];R.done=false;R.shown=Date.now();dkStop();DK.n=0;if(t.t==='hd')dkCtx(); // Ton im Fingertipp freischalten (iPad)
+  const t=R.tasks[R.i];R.done=false;R.introOn=false;R.shown=Date.now();dkStop();DK.n=0;if(t.t==='hd')dkCtx(); // Ton im Fingertipp freischalten (iPad)
   const kind=(t.title?t.title+' · ':'')+(t.src||'');
   let body='';
   if(t.t==='hd'){body=`<div id="dk" class="dk">${dkHTML(t)}</div>
@@ -1069,18 +1074,21 @@ function plainText(t){const p=parseZS(t);let s='';p.words.forEach((w,i)=>{s+=(p.
 /* ---------- Ergebnis mit Figur ---------- */
 // Figuren und Sprüche: figuren.js (vier Stufen, Jens 6.12.)
 function showResult(){
-  const n=R.res.length,sum=R.res.reduce((a,x)=>a+x,0);
+R.spaeter=R.spaeter||[];
+  const n=R.res.filter(x=>x!=null).length,sum=R.res.reduce((a,x)=>a+(x||0),0),sk=R.spaeter.length; // sk: übersprungen (Jens 8.12.), zählt nicht als erledigt
   // Diktat: Fehler über den ganzen Text zusammenzählen (Schulmodus), sonst Punkte
   const hdT=R.tasks.filter((t,i)=>t.t==='hd'&&R.res[i]!=null),hdErr=hdT.reduce((a,t)=>a+(t._e||0),0),hdW=hdT.reduce((a,t)=>a+(t._w||0),0);
   const asHD=hdT.length&&hdT.length===n&&hdT.every(t=>t._w);
   const pct=asHD?hdPct(hdErr,hdW):n?Math.round(sum/n*100):0;
-  if(R.key)afterRound(R.key,pct);
-  LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,ms:LernLog.ms(R.start)});
-  const isHD=!!(EXTRA[R.id]&&EXTRA[R.id].hd),allDone=R.res.length===R.tasks.length&&R.res.every(x=>x!=null);
+  // Für Plan und Lernstand zählt Übersprungenes wie nicht gemacht: Anteil über alle Aufgaben, kein Abhaken, Wiederholungsplan bleibt
+  const pctAlle=sk?Math.round(sum/(n+sk)*100):pct;
+  if(R.key&&!sk)afterRound(R.key,pct);
+  LernLog.ev('round',{m:R.mode,b:R.id,ti:R.title,n,p:pct,sk:sk||null,ms:LernLog.ms(R.start)});
+  const isHD=!!(EXTRA[R.id]&&EXTRA[R.id].hd),allDone=!sk&&R.res.length===R.tasks.length&&R.res.every(x=>x!=null);
   // Aufwärmen: erledigt, wenn durchgemacht. Hördiktat (Jens 6.12.): erledigt, wenn jeder Satz gehört und geschrieben wurde; das Ergebnis steht dabei.
-  const echt=hdT.every(t=>t._real),wasDone=!!S.done[R.id],nowDone=!wasDone&&(pct>=DONE_MIN||R.id==='warm'||(isHD&&allDone&&echt));
+  const echt=hdT.every(t=>t._real),wasDone=!!S.done[R.id],nowDone=!wasDone&&!sk&&(pct>=DONE_MIN||R.id==='warm'||(isHD&&allDone&&echt));
   if(nowDone)S.done[R.id]=dayKey();
-  if(R.id){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()}}
+  if(R.id&&n){const x=S.tests[R.id]||{};S.tests[R.id]={best:Math.max(x.best||0,pctAlle),last:pctAlle,at:Date.now()}}
   save();
   const f=Figur.fuer(pct,'de',esc(S.settings.name));
   const nextStep=glnVorbei()?null:(()=>{const all=PLAN.slice(0,defaultDay()+1).flatMap(p=>p.steps);return all.find(id=>!isDone(id)&&id!==R.id)})();
@@ -1088,10 +1096,10 @@ function showResult(){
   if(R.id==='warm'){const bad=[...new Set(R.tasks.filter((t,i)=>t._mod&&R.res[i]<1).map(t=>t._mod))],mm=bad.concat(MODS.map(m=>m.id).filter(x=>!bad.includes(x))).slice(0,3);
     $('#pi').innerHTML=`<div class="result pop">${Figur.FIG.top[0]}<h2>Du bist bereit, ${esc(S.settings.name)}!</h2><p class="big num">${fmtP(sum)} von ${n} Punkten</p>
     <div class="merk" style="text-align:left;max-width:560px"><small>Das nimmst du mit in den GLN</small><ul>${mm.map(x=>`<li><b>${esc(MOD[x].titel)}:</b> ${esc(MOD[x].merk[0])}</li>`).join('')}</ul></div>
-    <p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${Zurueck.knopfErgebnis(R)}<button class="btn" data-act="close">Fertig</button></div></div>`;return}
-  $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
+    ${sk?Ueberspringen.ergebnis(sk):'<p class="muted">✓ Aufwärmen erledigt. Viel Erfolg!</p>'}<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${Zurueck.knopfErgebnis(R)}<button class="btn" data-act="close">Fertig</button></div></div>`;return}
+  $('#pi').innerHTML=sk&&!n?`<div class="result pop"><h2>Alles übersprungen</h2>${Ueberspringen.ergebnis(sk)}<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" data-act="close">Später</button></div></div>`:`<div class="result pop">${f.svg}<h2>${f.say}</h2>
     <p class="big num">${asHD?`${hdErr} Fehler bei ${hdW} Wörtern`:`${fmtP(sum)} von ${n} Punkten`}</p>${noteHTML(pct)}
-    <p class="muted">${nowDone?glnVorbei()?'✓ Geschafft!':(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
+    ${Ueberspringen.ergebnis(sk)}<p class="muted">${sk&&!wasDone?'<b>Noch nicht abgehakt.</b> Mach erst die übersprungenen Aufgaben, dann zählt die Übung.':nowDone?glnVorbei()?'✓ Geschafft!':(pct>=75?'✓ Diese Übung ist jetzt im Plan abgehakt.':'✓ Abgehakt. Übe sie ruhig nochmal, dann sitzt es besser.'):wasDone?'Diese Übung war schon abgehakt.':isHD&&allDone&&!echt?'<b>Noch nicht abgehakt.</b> Ein Hördiktat zählt, wenn du jeden Satz wirklich mitschreibst. Hör nochmal zu und schreib alle Wörter auf!':`<b>Noch nicht abgehakt.</b> Ab ${DONE_MIN} % richtig zählt die Übung als geschafft. Versuch es gleich nochmal!`}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${okNow&&nextStep?`<button class="btn" data-act="nextstep" data-id="${nextStep}">Nächster Schritt</button>`:''}<button class="btn${okNow?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
 }
 

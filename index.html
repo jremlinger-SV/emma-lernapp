@@ -583,8 +583,17 @@ body.testing .play{padding-top:calc(48px + env(safe-area-inset-top,0px))}
 
 <script src="figuren.js"></script>
 <script src="zurueck.js"></script>
+<script src="ueberspringen.js"></script>
 <script>
 Zurueck.init({innen:'inner'});
+// Überspringen (Jens 8.12.): übersprungene Karten/Aufgaben werden nicht bewertet, der Lernstand bleibt, am Ende „Jetzt nachholen“
+Ueberspringen.init({kann:()=>!!(R&&R.queue&&R.queue.length&&R.queue[0]===R.cur&&!R.answered&&!play.hidden),
+  los(){const it=R.queue.shift();R.total--;R.spaeter.push(it);
+    // Wort ganz übersprungen (in dieser Runde noch nichts dazu beantwortet): kommt auch nicht in die Schreib-Runde am Schluss
+    if(R.mode!=='gln'&&!it.final&&R.seen){const w=it.lid+'#'+it.cid;if(!Object.keys(R.first).some(k=>k.startsWith(w+':'))&&!R.queue.some(q=>q.lid+'#'+q.cid===w))R.seen.delete(w)}
+    logEv('ueberspr',{m:R.mode||(R.test?'test':'vok'),b:R.bid,k:it.key});nextItem()},
+  nach(){if(!R||!R.spaeter.length)return;if(R.final){R.final=false;R.seen=new Map()}
+    R.queue.push(...R.spaeter);R.total+=R.spaeter.length;R.spaeter=[];nextItem()}});
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
 // Jens 6.12.: keine Schulnote zeigen, sondern in Worten sagen, wie gut es sitzt (Stufen nach dem Notenschlüssel)
@@ -1622,7 +1631,7 @@ function startRound(lids,title,mode,opt={}){
   closeSheet();
   const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,newWant:opt.set?hwNewWant(opt.set):0});
   if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
-  R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test',opt,set:opt.set||null,wdh:!!opt.wdh};
+  R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,spaeter:[],first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test',opt,set:opt.set||null,wdh:!!opt.wdh};
   R.start=Date.now(); logEv('runde',{m:mode==='test'?'test':'vok',ti:title,n:R.total});
   play.hidden=false; document.body.style.overflow='hidden';
   nextItem();
@@ -1636,7 +1645,7 @@ function topHTML(){
   const pct=R.total?R.done/R.total*100:0;
   return `<div class="ptop"><button class="x" data-act="quit" aria-label="Runde beenden">${ICON.close}</button>
     <div class="bar" role="progressbar" aria-valuenow="${R.done}" aria-valuemax="${R.total}"><i style="width:${pct}%"></i></div>
-    <span class="combo" title="richtige Antworten hintereinander">${R.combo>=3?ICON.flame+R.combo+' in Folge':''}</span>${Zurueck.knopf(R)}</div>
+    <span class="combo" title="richtige Antworten hintereinander">${R.combo>=3?ICON.flame+R.combo+' in Folge':''}</span>${Zurueck.knopf(R)}${Ueberspringen.knopf()}</div>
     <div class="lessonname">${esc(R.title)}${R.extra?' · Extra-Runde':''}</div>`;
 }
 function nextItem(){
@@ -1778,12 +1787,15 @@ function nextGlnLabel(id){
   return neu?`Weiter: ${Math.min(10,neu)} neue Aufgaben`:f?`Fehler nochmal üben (${Math.min(10,f)})`:'Alles nochmal mischen';
 }
 function showResult(){
+R.spaeter=R.spaeter||[];
   const keys=Object.keys(R.first), right=keys.reduce((a,k)=>a+(+R.first[k]||0),0), n=keys.length;
-  const acc=n?right/n:0, stars=acc>=.9?3:acc>=.7?2:1;
-  if(R.test) saveTest(R.set?'s:'+R.set:'v:'+R.lids[0],Math.round(acc*100));
-  logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),ms:msSince(R.start)&&Date.now()-R.start});
-  S.stars+=stars;
-  if(GLN&&!R.test&&!R.set&&!R.wdh&&!glnArchiv()){S.gln.vok=S.gln.vok||{};const dk=dayKey();S.gln.vok[dk]=(+S.gln.vok[dk]||0)+1} // nur fertig gespielte Runden zählen
+  // Übersprungenes (Jens 8.12.): zählt nicht als erledigt. Für Test und Sterne wie nicht gewusst, die Runde zählt nicht für den GLN-Plan.
+  const sk=R.spaeter.length, skQ=R.spaeter.filter(it=>!it.final&&!it.retry).length, accAlle=n+skQ?right/(n+skQ):0;
+  const acc=n?right/n:0, stars=accAlle>=.9?3:accAlle>=.7?2:1;
+  if(R.test&&n) saveTest(R.set?'s:'+R.set:'v:'+R.lids[0],Math.round(accAlle*100));
+  logEv('round',{m:R.test?'test':'vok',ti:R.title,n:R.total,p:Math.round(acc*100),sk:sk||null,ms:msSince(R.start)&&Date.now()-R.start});
+  if(n) S.stars+=stars;
+  if(GLN&&!R.test&&!R.set&&!R.wdh&&!glnArchiv()&&!sk){S.gln.vok=S.gln.vok||{};const dk=dayKey();S.gln.vok[dk]=(+S.gln.vok[dk]||0)+1} // nur fertig gespielte Runden zählen
   // Belohnungen
   const now=Date.now(), newStk=[], newGold=[], newCards=[];
   R.lids.forEach(lid=>{const s=lessonStats(lid);
@@ -1800,12 +1812,13 @@ function showResult(){
   newCards.forEach((u,i)=>{rewards+=`<div class="reward"><div class="eyebrow">Große Belohnung</div><h3>${esc(u.titel)} geschafft!</h3><p class="muted small" style="margin:0">Eine Postkarte ist in deinem Album angekommen.</p><div style="width:100%">${postcardHTML(u,i)}</div></div>`});
   newStk.forEach(lid=>{const s=STICKERS[lid];rewards+=`<div class="reward"><div class="eyebrow">Neuer Sticker</div><div class="s">${s[0]}</div><h3>${esc(s[1])}</h3><p class="muted small" style="margin:0">Lektion „${esc(LESSONS[lid].lesson.titel)}“ geschafft!</p></div>`});
   newGold.forEach(lid=>{const s=STICKERS[lid];rewards+=`<div class="reward"><div class="eyebrow">Goldrand</div><div class="s gold">${s[0]}</div><p class="muted small" style="margin:0">Alle Wörter in „${esc(LESSONS[lid].lesson.titel)}“ sitzen fest.</p></div>`});
+  if(!n&&sk){$('#playInner').innerHTML=`<div class="result pop"><h2>Alles übersprungen</h2>${Ueberspringen.ergebnis(sk)}<div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Später</button></div></div>`;return}
   $('#playInner').innerHTML=`<div class="result pop">
     <div class="starsrow">${[1,2,3].map(i=>ICON.star.replace('<svg','<svg class="'+(i<=stars?'on':'')+'"')).join('')}</div>
     <div class="figwrap${FG.stufe==='schwach'?' bad':''}">${FG.svg}</div>
     <h2 style="color:${figCol(FG)}">${head}</h2>
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Die Wörter unten übst du jetzt in den Runden, dann klappt der Test beim nächsten Mal.':'Das üben wir nochmal, dann klappt es.'}</p>`}
-    <p style="margin:0;font-weight:700">${R.test?testBadge(acc)+fmtP(right)+' von '+n+' Punkten im Test.':fmtP(right)+' von '+n+' Punkten beim ersten Versuch.'}</p>${n?noteHTML(Math.round(acc*100)):''}
+    <p style="margin:0;font-weight:700">${R.test?(sk?'':testBadge(acc))+fmtP(right)+' von '+n+' Punkten im Test.':fmtP(right)+' von '+n+' Punkten beim ersten Versuch.'}</p>${n?noteHTML(Math.round(acc*100)):''}${Ueberspringen.ergebnis(sk)}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
@@ -2177,7 +2190,7 @@ function startGLN(id,examen){
   closeSheet();
   const b=blockById(id), all=blockTasks(id), T=gst().tasks||{};
   if(examen){ // Abschlusstest: alle Aufgaben des Moduls, neu gemischt, ohne zweiten Versuch
-    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:konjFirst(shuffle(all.map(examTask))),total:all.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+    R={pctBefore:blockPct(id),mode:'gln',examen:true,bid:id,title:'Abschlusstest: '+b.titel,queue:konjFirst(shuffle(all.map(examTask))),total:all.length,done:0,spaeter:[],first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
     R.start=Date.now(); logEv('runde',{m:'gtest',b:id,ti:b.titel,n:R.total});
     play.hidden=false; document.body.style.overflow='hidden'; return nextItem();
   }
@@ -2195,7 +2208,7 @@ function startGLN(id,examen){
   if(!tasks.length) tasks=shuffle(src.slice()).slice(0,8);
   tasks=warm.concat(tasks);
   R={pctBefore:blockPct(id)};
-  R={pctBefore:R.pctBefore,mode:'gln',bid:id,title:b.titel,queue:tasks,total:tasks.length,done:0,first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
+  R={pctBefore:R.pctBefore,mode:'gln',bid:id,title:b.titel,queue:tasks,total:tasks.length,done:0,spaeter:[],first:{},combo:0,xp:0,extra:false,goalJustMet:false,lids:[]};
   R.start=Date.now(); logEv('runde',{m:'gln',b:id,ti:b.titel,n:R.total});
   play.hidden=false; document.body.style.overflow='hidden';
   nextItem();
@@ -2372,25 +2385,29 @@ function gSolve(){
   $('#ctl').innerHTML='<button class="btn no" data-act="gself" data-val="0">Nicht gewusst</button><button class="btn sun" data-act="gself" data-val="0.5">Fast</button><button class="btn ok" data-act="gself" data-val="1">Gewusst</button>';
 }
 function showGlnResult(){
+R.spaeter=R.spaeter||[];
   const keys=Object.keys(R.first), n=keys.length, sum=keys.reduce((a,k)=>a+R.first[k],0);
-  const pct=n?Math.round(sum/n*100):0, stars=pct>=90?3:pct>=70?2:1;
-  logEv('round',{m:R.examen?'gtest':'gln',b:R.bid,ti:R.title,n:R.total,p:pct,ms:Date.now()-R.start});
-  if(R.examen) saveTest(testKey(R.bid),pct);
+  // Übersprungenes (Jens 8.12.) bleibt offen: nicht gespeichert, im Abschlusstest wie nicht gewusst
+  const sk=R.spaeter.length, skQ=R.spaeter.filter(t=>!t.retry).length, pctAlle=n+skQ?Math.round(sum/(n+skQ)*100):0;
+  const pct=n?Math.round(sum/n*100):0, stars=pctAlle>=90?3:pctAlle>=70?2:1;
+  logEv('round',{m:R.examen?'gtest':'gln',b:R.bid,ti:R.title,n:R.total,p:pct,sk:sk||null,ms:Date.now()-R.start});
+  if(R.examen&&n) saveTest(testKey(R.bid),pctAlle);
   const FG=figurHTML(pct);
   const recapG=keys.filter(k=>R.first[k]<1).map(k=>{const t=blockTasks(R.bid).find(x=>x.key===k);if(!t)return'';
     const q=t.typ==='konjugation'?t.verb+': '+t.person+' …':t.satz||t.frage||t.deutsch||'';
     return `<div class="word" style="grid-template-columns:1fr"><span class="de">${esc(q)}</span><span class="fr">${esc(solutionText(t))}</span></div>`}).join('');
-  S.stars+=stars;
+  if(n) S.stars+=stars;
   const prev=blockState(R.bid); const wasGreen=R.pctBefore>=85;
-  {const W=gstW();W.blocks=W.blocks||{};W.blocks[R.bid]={runs:(prev?prev.runs:0)+1}}
+  if(n){const W=gstW();W.blocks=W.blocks||{};W.blocks[R.bid]={runs:(prev?prev.runs:0)+1}}
   save();
   const bp=blockPct(R.bid), green=bp>=85, left=blockTasks(R.bid).length-blockTried(R.bid);
+  if(!n&&sk){$('#playInner').innerHTML=`<div class="result pop"><h2>Alles übersprungen</h2>${Ueberspringen.ergebnis(sk)}<div class="controls" style="width:100%"><button class="btn ghost" data-act="finish">Später</button></div></div>`;return}
   $('#playInner').innerHTML=`<div class="result pop">
     <div class="starsrow">${[1,2,3].map(i=>ICON.star.replace('<svg','<svg class="'+(i<=stars?'on':'')+'"')).join('')}</div>
     <div class="figwrap${FG.stufe==='schwach'?' bad':''}">${FG.svg}</div>
     <h2 style="color:${figCol(FG)}">${FG.say}</h2>
     ${FG.good?'':'<p class="muted" style="margin:0;font-weight:700">Schau dir unten deine Fehler an, dann klappt es beim nächsten Mal.</p>'}
-    <p style="margin:0;font-weight:700">${R.examen?testBadge(pct/100)+pct+' % richtig im Abschlusstest.':pct+' % beim ersten Versuch richtig.'}</p>${noteHTML(pct)}
+    <p style="margin:0;font-weight:700">${R.examen?(sk?'':testBadge(pctAlle/100))+pctAlle+' % richtig im Abschlusstest.':pct+' % beim ersten Versuch richtig.'}</p>${noteHTML(pct)}${Ueberspringen.ergebnis(sk)}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${R.pctBefore} → ${bp} %</b><span>Block-Stand</span></div></div>
     ${green&&!wasGreen?`<div class="reward"><div class="eyebrow">Block geschafft</div><div class="s" style="color:var(--mint-ink)">${ICON.check.replace('<svg','<svg style="width:56px;height:56px"')}</div><h3>${esc(R.title)} ist grün!</h3></div>`:''}
     ${!green?`<p class="muted small" style="margin:0">${left>0?'Noch '+left+' neue Aufgaben in diesem Block. ':''}Ab 85 % wird der Block grün. Falsche Aufgaben kommen in der nächsten Runde wieder.</p>`:''}
