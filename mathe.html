@@ -1978,7 +1978,7 @@ R.spaeter=R.spaeter||[];
     <p class="big num">${fmtP(sum)} von ${n} Punkten</p>${noteHTML(pct0)}${Ueberspringen.ergebnis(sk)}${extra}${gl}
     ${R.mode==='station'&&R.s==='rechnen'?`<p class="muted">Du bist jetzt auf Stufe ${stOf(R.m+'.rechnen').stufe||1} von 3.</p>`:''}
     ${wrong.length&&R.mode==='test'&&!R.stepId?`<p class="muted small">Noch üben: ${wrong.some(t=>t.nr)?'Aufgabe '+wrong.map(t=>t.nr).join(', '):wrong.map(t=>esc(t.kind||'')).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</p>`:''}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn${sk?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
 }
 function again(){const r=R;
   if(r.stepId){startStep(r.stepId);return}
