@@ -411,7 +411,7 @@ async function logFlush(){if(logBusy||!cloud.code||!logQ.length||TEST)return;log
 /* ---------- Plan ---------- */
 function itemKey(it){return it.t==='vok'?'v:'+it.set+':'+it.teil:it.t==='block'?'b:'+it.id+':'+it.teil:it.t==='vcheck'?'vc:'+it.unit:it.t}
 // Erledigt erst, wenn die Runde zu Ende gespielt ist UND mind. 60 % beim ersten Versuch richtig waren (Jens 3.12.: einmal öffnen ist nicht erledigt).
-const DONE_MIN=60,MORGEN_MAX=15;
+const DONE_MIN=60,MORGEN_MAX=6;let morgenMerk=[];
 function isDone(it){return !!S.done[itemKey(it)]}
 const resOf=it=>(S.res||{})[itemKey(it)]||null;
 function itemMeta(it){
@@ -424,7 +424,7 @@ function itemMeta(it){
   if(it.t==='vcheck')return {ic:'📝',tt:'Vokabel-Check Unit '+it.unit,ss:'25 Wörter auf Englisch schreiben'};
   if(it.t==='probe')return {ic:'🏁',tt:'Generalprobe',ss:'20 Aufgaben wie im GLN'};
   if(it.t==='schwer')return {ic:'💪',tt:'Schwere Wörter',ss:'Was noch nicht sitzt, nochmal schreiben'};
-  if(it.t==='morgen')return {ic:'☀️',tt:'Aufwärmen vor dem GLN',ss:'8 Wörter, 1 Zahl, 5 Grammatik-Aufgaben mit Merkhilfe, 1 Hörsatz · ca. 10 Minuten'};
+  if(it.t==='morgen')return {ic:'☀️',tt:'Kurz vor dem GLN',ss:'3 Merkhilfen zu Wackeligem mit je einer Aufgabe, 3 Wörter · ca. 5 Minuten'};
   return {ic:'•',tt:it.t,ss:''}}
 const planDay=k=>D.plan.find(p=>p.tag===k);
 // Offenes aus vergangenen Tagen wird auf die restlichen Tage verteilt (immer auf den Tag mit den wenigsten Punkten),
@@ -581,12 +581,14 @@ function startItem(it,free){
     const ts=Object.values(TASK).filter(t=>aOf(t.id).lastOk===false).slice(0,8);
     steps=ws.map(i=>({k:'type',w:i,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true})));title='Schwere Wörter';
     if(!steps.length)steps=shuffle(D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra)).slice(0,15).map(v=>({k:'type',w:v.id,first:true}))}
-  else if(it.t==='morgen'){ // GLN-Morgen (Jens 4.12.): max. 15 Aufgaben, jedes Wort/jede Aufgabe genau einmal, keine Schleifen
-    const weak=(a,b)=>wOf(a.id).b-wOf(b.id).b||Math.random()-.5,base=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra);
-    const ws=base.filter(v=>v.id.split('.')[0]!=='x2').sort(weak).slice(0,8),zahl=base.filter(v=>v.id.split('.')[0]==='x2').sort(weak).slice(0,1);
-    const ts=['pos','tia','imp','gen','hg'].map(k=>{const a=B[k].aufgaben.filter(t=>t.t==='wahl'),bad=a.filter(t=>aOf(t.id).lastOk===false);return pick(bad.length?bad:a)});
-    const h=pick(B.lh.aufgaben.filter(t=>t.t==='hoeren'));
-    steps=ws.concat(zahl).map(v=>({k:'type',w:v.id,first:true,warm:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true,warm:true,merk:true})),[{k:'task',id:h.id,first:true,warm:true}]).slice(0,MORGEN_MAX);title='Aufwärmen vor dem GLN'}
+  else if(it.t==='morgen'){ // GLN-Morgen (Jens 8.12.: kurz vertiefen, nichts Langes oder Schreiblastiges): 3 Grammatik-Themen, die wackeln,
+    // je Merkhilfe + 1 Auswahlaufgabe, dazu 3 Wörter, die noch nicht sitzen. Kein Hören, keine Schleifen, jede Aufgabe genau einmal.
+    const base=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra);
+    const ws=base.slice().sort((a,b)=>wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,3);
+    const wack=k=>{const a=B[k].aufgaben;return a.filter(t=>aOf(t.id).lastOk===false).length*10-a.filter(t=>aOf(t.id).lastOk===true).length};
+    const gk=shuffle(['pos','tia','imp','gen','hg']).sort((x,y)=>wack(y)-wack(x)).slice(0,3);
+    const ts=gk.map(k=>{const a=B[k].aufgaben.filter(t=>t.t==='wahl'),bad=a.filter(t=>aOf(t.id).lastOk===false);return pick(bad.length?bad:a)});
+    steps=ts.map(t=>({k:'task',id:t.id,first:true,warm:true,merk:true})).concat(ws.map(v=>({k:'type',w:v.id,first:true,warm:true}))).slice(0,MORGEN_MAX);title='Kurz vor dem GLN';morgenMerk=gk}
   R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0,spaeter:[]};
   logEv('runde',{m:it.t,b:key||it.t,ti:title,n:steps.length});openPlay();showStep()}
 function topHTML(){const tot=R.steps.length,p=Math.round(R.i/tot*100);
@@ -710,6 +712,7 @@ function finish(){R.spaeter=R.spaeter||[];const pct=R.graded?Math.round(R.right/
   const stars=Math.floor(R.right),FG=Figur.fuer(pct,'en',S.settings.name);const say=sk&&!R.graded?'Alles übersprungen':R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
   $('#pi').innerHTML=`<div class="result pop">${sk&&!R.graded?'':R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
    <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:sk?'Noch nichts beantwortet':'Geschafft!'}${R.graded||!sk?` · ⭐ +${stars}`:''}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
+   ${R.it.t==='morgen'&&morgenMerk.length?`<p class="muted">Nimm diese Merkhilfen mit:</p>${morgenMerk.filter(k=>B[k]&&B[k].regel).map(k=>`<div class="merkline" style="text-align:left;display:block"><b>${esc(B[k].name)}:</b> ${esc(B[k].regel.text)}</div>`).join('')}`:''}
    ${Ueberspringen.ergebnis(sk)}
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':sk?'<p style="font-weight:800">Noch nicht abgehakt: Mach erst die übersprungenen Aufgaben, dann zählt es.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}

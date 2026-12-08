@@ -243,14 +243,25 @@ await step('Englisch GLN-Tag', async () => {
   check(!!it, 'GLN-Tag: Aufwärmen steht im Plan');
   await ev(page, `startItem(${it})`);
   const n = await ev(page, `R.steps.length`);
-  check(n <= 15, `Aufwärmen hat höchstens 15 Aufgaben (${n})`);
-  check(await ev(page, `R.steps.filter(s=>s.k==='type').length<=9`), 'höchstens 8 Wörter + 1 Zahl');
-  check(await ev(page, `['pos','tia','imp','gen','hg'].every(k=>R.steps.some(s=>s.k==='task'&&TASK[s.id].block===k&&s.merk))`), 'jedes Grammatikthema mit Merkhilfe dabei');
-  check(await ev(page, `R.steps.some(s=>s.k==='task'&&TASK[s.id].t==='hoeren')`), 'ein Hörsatz ist dabei');
+  // Jens 8.12.: am GLN-Morgen kurz vertiefen, nichts Langes oder Schreiblastiges (kein Diktat, kein Hören)
+  check(n >= 4 && n <= 6, `Kurz vor dem GLN: höchstens 6 Aufgaben (${n})`);
+  check(await ev(page, `R.steps.filter(s=>s.k==='type').length<=3`), 'höchstens 3 Wörter tippen');
+  check(await ev(page, `(()=>{const g=R.steps.filter(s=>s.k==='task');return g.length===3&&g.every(s=>s.merk&&TASK[s.id].t==='wahl')&&new Set(g.map(s=>TASK[s.id].block)).size===3})()`), '3 Grammatikthemen, je Merkhilfe + 1 Auswahlaufgabe');
+  check(await ev(page, `!R.steps.some(s=>s.k==='task'&&TASK[s.id].t==='hoeren')`), 'kein Hörsatz am Morgen');
   check(await ev(page, `(()=>{const k=R.steps.map(s=>s.w||s.id);return new Set(k).size===k.length})()`), 'kein Wort und keine Aufgabe doppelt');
   check(await ev(page, `(()=>{for(R.i=0;R.i<R.steps.length;R.i++)grade(false,R.steps[R.i]);return R.steps.length})()`) === n, 'auch bei lauter Fehlern keine Wiederholungsschleife');
   await ev(page, `(()=>{R.graded=${n};R.right=0;finish()})()`);
   check(await ev(page, `isDone(${it})&&document.querySelector('#pi').textContent.includes('Du bist bereit')`), 'einmal durchgemacht: abgehakt, „Du bist bereit!“');
+  check(await ev(page, `document.querySelector('#pi').textContent.includes('Nimm diese Merkhilfen mit')&&document.querySelectorAll('#pi .merkline').length===3`), 'Ende: die 3 Merkhilfen zum Mitnehmen');
+  await ctx.close();
+});
+await step('Englisch GLN-Morgen nimmt Wackeliges', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-18' });
+  const it = await ev(page, `JSON.stringify(itemsFor(dayKey()).find(x=>x.t==='morgen'))`);
+  await ev(page, `(()=>{B.imp.aufgaben.forEach(t=>S.a[t.id]={n:1,ok:0,last:1,lastOk:false});B.gen.aufgaben.slice(0,2).forEach(t=>S.a[t.id]={n:1,ok:0,last:1,lastOk:false})})()`);
+  await ev(page, `startItem(${it})`);
+  check(await ev(page, `(()=>{const b=R.steps.filter(s=>s.k==='task').map(s=>TASK[s.id].block);return b.includes('imp')&&b.includes('gen')})()`), 'falsch beantwortete Grammatikthemen kommen am Morgen dran');
+  check(await ev(page, `(()=>{const s=R.steps.find(s=>s.k==='task'&&TASK[s.id].block==='imp');return S.a[s.id]&&S.a[s.id].lastOk===false})()`), 'dabei eine Aufgabe, die zuletzt falsch war');
   await ctx.close();
 });
 
@@ -274,12 +285,14 @@ await step('Mathe', async () => {
 await step('Mathe GLN-Tag', async () => {
   const { page, ctx } = await open('mathe.html', { day: '2026-12-11' });
   const n0 = await ev(page, `(()=>{startStep('warm');const n=R.tasks.length;closePlay();return n})()`);
-  check(n0 >= 7 && n0 <= 15, `Training am GLN-Morgen: je Thema eine Aufgabe (${n0}), höchstens 15`);
+  // Jens 8.12.: kurz vertiefen statt viel rechnen: höchstens 3 Merksätze zu Wackeligem + je 1 kurze Frage, 1 Frage zu Sicherem
+  check(n0 >= 3 && n0 <= 4, `Kurz vor dem GLN: höchstens 4 kurze Fragen (${n0})`);
+  check(await ev(page, `(()=>{startStep('warm');const ok=R.tasks.every(t=>['mc','tf'].includes(t.t))&&R.tasks.filter(t=>t._merk).length===3;closePlay();return ok})()`), 'GLN-Morgen: nur Auswahl oder richtig/falsch (kein Rechnen, kein Schreiben, kein Merksatz-Ordnen); 3 Merksätze');
   check(await ev(page, `!isDone('warm')`), 'GLN-Morgen: öffnen und schließen hakt nicht ab');
   await ev(page, `(()=>{GLN_MODS.forEach(m=>{S.fix[m]={add:Date.now(),clr:0}});S.probe={at:Date.now(),pct:0,weak:GLN_MODS.slice()}})()`);
   const r = await ev(page, `(()=>{startStep('warm');const n=R.tasks.length;for(let i=0;i<n;i++){R.i=i;R.done=false;finish(0,R.tasks[i])}const same=R.tasks.length===n;R.i=n;showResult();
     return {n,same,txt:document.querySelector('#pi').textContent}})()`);
-  check(r.n <= 15, `GLN-Morgen, alles wackelt: trotzdem höchstens 15 Aufgaben (${r.n})`);
+  check(r.n <= 4, `GLN-Morgen, alles wackelt: trotzdem höchstens 4 Fragen (${r.n})`);
   check(r.same, 'GLN-Morgen: falsche Antwort bringt keine Ersatzaufgabe');
   check(await ev(page, `isDone('warm')`) && /Du bist bereit/.test(r.txt), 'GLN-Morgen: durchgemacht = abgehakt, Ende „Du bist bereit!“');
   await ctx.close();
@@ -972,6 +985,17 @@ await step('Mathe-Entlastung', async () => {
   const { ctx, r } = await matheGenauEinmal('2026-12-09', neu, 'Mi 9.12., Di-„Nochmal“ gemacht, danach wieder wackelig');
   check(r.di.includes(NZ) && r.diDone[r.di.indexOf(NZ)] && r.done.includes('"fix.nz.' + EMMA_MATHE.fix.nz.add + '":"2026-12-08"'), 'erledigtes „Nochmal“ vom Di bleibt am Di abgehakt');
   check(r.plan['2026-12-10'].includes('fix.nz') && r.keys.filter(k => k.startsWith('fix.nz.')).length === 1, 'neues „Nochmal“ Natürliche Zahlen kommt genau einmal am Do');
+  await ctx.close();
+});
+console.log('Mathe GLN-Morgen mit Emmas echtem Stand (Fr 11.12.)');
+await step('Mathe GLN-Morgen echt', async () => {
+  SAVE_LOG.length = 0;
+  const { page, ctx } = await open('mathe.html', { day: '2026-12-11', remote: { mathe: EMMA_MATHE } });
+  await page.waitForTimeout(1500);
+  const r = await ev(page, `(()=>{startStep('warm');const t=R.tasks.map(x=>({m:x._m,merk:!!x._merk,t:x.t,kind:x.kind}));const w=R.warm.slice();closePlay();return {t,w,weak:warmWeak()}})()`);
+  check(r.w.length === 3 && r.w.every(m => r.weak.includes(m)), `Kurz vor dem GLN: 3 Merksätze zu Themen, die noch wackeln (${r.w.join(', ')} von ${r.weak.join(', ')})`);
+  check(r.t.length === 4 && r.t.filter(x => x.merk).length === 3 && !r.weak.includes(r.t[3].m), `dazu 1 Frage zu einem sicheren Thema (${r.t.map(x => x.kind).join(' | ')})`);
+  check(!SAVE_LOG.some(x => x.p_fach === 'mathe' || x.fach === 'mathe'), 'nur Öffnen und Schließen speichert nichts in Emmas Mathe-Stand');
   await ctx.close();
 });
 

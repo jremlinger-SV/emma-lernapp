@@ -1559,7 +1559,7 @@ const PLAN=[
  {tag:'2026-12-11',titel:'GLN-Tag: kurz aufwärmen',hint:'Nur das kurze Training, dann ab in die Schule. Viel Erfolg!',steps:['warm']}
 ];
 const SPECIAL={probe:{t:'Probe-GLN',m:'15 Aufgaben quer durch alle Themen, ohne Hilfe. Danach siehst du, was noch nicht sitzt.',ic:'📝'},
-  warm:{t:'Kurz vor dem GLN',m:'Etwa 10 Minuten: zu jedem Thema ein Merksatz und eine Aufgabe',ic:'🔥'}};
+  warm:{t:'Kurz vor dem GLN',m:'Etwa 5 Minuten: 3 Merksätze zu Wackeligem, je eine kurze Frage, ohne Rechnen',ic:'🔥'}};
 const WEEKD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=t=>{const [y,m,d]=t.split('-').map(Number);return WEEKD[new Date(y,m-1,d).getDay()]+' '+d+'.'+m+'.'};
 function daysLeft(){const [y,m,d]=GLN_DATE.split('-').map(Number);const n=new Date();return Math.round((new Date(y,m-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/DAY)}
@@ -1655,20 +1655,24 @@ function startProbe(){const t=[];const add=(m,gen)=>{const x=gen();x._m=m;x.key=
   add('um',()=>G.um.rechnen(1));add('um',()=>G.um.rechnen(2));add('um',()=>G.um.rechnen(3));
   add('pd',()=>G.pd.rechnen(1));add('pd',()=>G.pd.rechnen(2));
   R=newRound({title:'Probe-GLN',mode:'test',testKey:'probe',stepId:'probe',tasks:t});openPlay()}
-// Morgen des GLN-Tags (Jens 4.12.): kurz, etwa 10 Minuten. Je Thema 1 Merksatz + 1 Aufgabe, Wackeliges 2 Aufgaben, höchstens 15.
-// Falsch = kurze Erklärung, aber keine Ersatzaufgabe und keine Schleife. Abgehakt, wenn durchgemacht.
-const WARM_MAX=15;
+// Morgen des GLN-Tags (Jens 8.12.: kurz vertiefen statt viel rechnen oder schreiben). Höchstens 3 wackelige Themen,
+// je Merksatz + 1 kurze Frage (Auswahl oder richtig/falsch; Merksatz ordnen fällt weg, die Lösung stünde ja darüber), dazu 1 kurze Frage zu einem sicheren Thema zum Mutmachen.
+// Keine Rechnung mit Rechenweg, keine Schreibaufgabe. Falsch = kurze Erklärung, keine Ersatzaufgabe, keine Schleife. Abgehakt, wenn durchgemacht.
+const WARM_MAX=4,WARM_WACKEL=3;
 const PFLICHT=70; // Jens 6.12.: Planschritt abgehakt erst ab 70 % im ersten Versuch
 const WARM_MERK={mu:'Erst kürzen, dann Zähler mal Zähler und Nenner mal Nenner.',dv:'Durch einen Bruch teilen heißt: mit seinem Kehrwert malnehmen. Nur den zweiten Bruch umdrehen.',
   dg:'p · (q ± r) = p · q ± p · r: Jede Zahl in der Klammer wird mit p malgenommen.',fb:'Gleichnamig heißt: gleicher Nenner. Ein Zehnerbruch hat 10, 100, 1000 … im Nenner.',
   nz:'Jede natürliche Zahl ist ein Bruch mit dem Nenner 1: 3 = 3/1.',um:'Erweitern auf 10, 100, 1000 …, dann so viele Stellen nach dem Komma, wie der Nenner Nullen hat.',
   pd:'Zähler : Nenner schriftlich teilen. Kommt ein Rest zum zweiten Mal, beginnt die Periode.'};
 function warmWeak(){const p=(S.probe&&S.probe.weak)||[];return GLN_MODS.filter(m=>fixOpen(m)||p.includes(m))}
-function startWarm(){const weak=warmWeak(),t=[];
-  for(const m of GLN_MODS){const k=weak.includes(m)?2:1;let g=0,got=0;
-    while(got<k&&g<30&&t.length<WARM_MAX){g++;const x=makeTasks(m,MOD[m].st.includes('rechnen')?'rechnen':'text',1)[0];
-      if(!x||t.some(o=>o.q===x.q))continue;x.kind=MOD[m].titel+(x.kind?' · '+x.kind:'');if(!got)x._merk=WARM_MERK[m];t.push(x);got++}}
-  R=newRound({title:'Kurz vor dem GLN',mode:'station',m:null,s:'warm',tasks:t.slice(0,WARM_MAX),keys:[],stepId:'warm',gln:false,warm:weak});openPlay()}
+// Reihenfolge: erst Wackeliges (offenes „Nochmal“ oder in der Probe schwach), dann nach Rechen-Stand (schwächstes zuerst).
+function warmOrder(){const weak=warmWeak(),b=m=>stOf(m+'.rechnen').b||0;
+  return GLN_MODS.slice().sort((x,y)=>(weak.includes(y)?1:0)-(weak.includes(x)?1:0)||b(x)-b(y))}
+function warmTask(m){const kurz=TEXT[m].filter(t=>t.t==='mc'||t.t==='tf');const src=shuffle((kurz.length?kurz:TEXT[m]).slice());return src.length?textTask(m,src[0]):null}
+function startWarm(){const ord=warmOrder(),weak=warmWeak(),n=Math.max(1,Math.min(WARM_WACKEL,weak.length||WARM_WACKEL)),wack=ord.slice(0,n),t=[];
+  wack.forEach(m=>{const x=warmTask(m);if(x){x._merk=WARM_MERK[m];x.kind=MOD[m].titel+(weak.includes(m)?' · wackelt noch':' · kurz wiederholen');t.push(x)}});
+  const sicher=ord.filter(m=>!wack.includes(m)).reverse()[0];if(sicher){const x=warmTask(sicher);if(x){x.kind=MOD[sicher].titel+' · sitzt schon';t.push(x)}}
+  R=newRound({title:'Kurz vor dem GLN',mode:'station',m:null,s:'warm',tasks:t.slice(0,WARM_MAX),keys:[],stepId:'warm',gln:false,warm:wack});openPlay()}
 function startModTest(m){
   const t=[].concat(makeTasks(m,'text',2));
   const st=stOf(m+'.rechnen').stufe||1;
