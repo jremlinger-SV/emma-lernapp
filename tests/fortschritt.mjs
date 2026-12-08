@@ -1078,7 +1078,7 @@ async function ueberTest(name, file, o) {
   });
 }
 // Deutsch: Plan-Schritt (Station)
-await ueberTest('Deutsch', 'deutsch.html', { day: '2026-12-07', start: `startStep(PLAN[0].steps[0]);if(R.intro)showTask()`, stand: 'S', key: 'R.tasks[R.i]&&(R.tasks[R.i].x||R.tasks[R.i].q)',
+await ueberTest('Deutsch', 'deutsch.html', { day: '2026-12-07', start: `startStep(PLAN[0].steps[0]);if(R.intro)showTask()`, stand: 'S', key: 'R.tasks[R.i]&&JSON.stringify([R.tasks[R.i].x,R.tasks[R.i].q,R.tasks[R.i].ctx,R.tasks[R.i].o])',
   loese: `if(R.tasks[R.i]&&!R.done)finish(1,R.tasks[R.i])`, weiter: `if(R.done)next()`, fertig: `!!document.querySelector('.result')`, erledigt: `isDone(PLAN[0].steps[0])`, ok: 'deutsch' });
 // Deutsch: Hördiktat (alle Sätze schreiben)
 await ueberTest('Deutsch Hördiktat', 'deutsch.html', { day: '2026-12-07', start: `startStep('h0');if(R.intro)showTask();dkStop()`, stand: 'S', key: 'R.tasks[R.i]&&R.tasks[R.i].x',
