@@ -274,7 +274,10 @@ Zurueck.init({innen:'wrap'});
 // Überspringen (Jens 8.12.): übersprungene Aufgaben werden nicht bewertet, die Übung bleibt offen, am Ende „Jetzt nachholen“
 Ueberspringen.init({kann:()=>{if(!R||!R.steps||R.ans||$('#play').hidden)return false;const st=R.steps[R.i];return !!st&&(['mc','type','task'].includes(st.k)||(st.k==='bau'&&!R.bauFertig))},
   los(){const st=R.steps.splice(R.i,1)[0];R.spaeter.push(st);logEv('ueberspr',{b:R.key||R.it.t,k:st.id||st.w||st.b});showStep()},
-  nach(){if(!R||!R.spaeter.length)return;R.steps.push(...R.spaeter);R.spaeter=[];R.bauFertig=false;showStep()}});
+  nach(){if(!R||!R.spaeter.length)return;R.steps.push(...R.spaeter);R.spaeter=[];R.bauFertig=false;showStep()},
+  // „Erledigt ✓“ (Jens 10.12.): nur in der Generalprobe am Tag vor dem GLN. Die Aufgabe fällt ganz aus der Wertung (nicht richtig, nicht falsch, nicht gespeichert).
+  erledigtKann:()=>!!(R&&R.it&&R.it.t==='probe'&&R.steps[R.i]&&R.steps[R.i].k==='task'),
+  erledigt(){const st=R.steps.splice(R.i,1)[0];(R.erledigt=R.erledigt||[]).push(st);logEv('erledigt',{b:R.key||R.it.t,k:st.id});showStep()}});
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
@@ -702,18 +705,20 @@ function bauEnd(i){const st=R.steps[R.i],b=B[st.b],bk=b.baukasten;R.bau.saetze.p
 
 /* ---------- Ende der Runde ---------- */
 function finish(){R.spaeter=R.spaeter||[];const pct=R.graded?Math.round(R.right/R.graded*100):100;
+  // „Erledigt ✓“ (Jens 10.12.): als erledigt Markiertes zählt gar nicht (weder in den Punkten noch in den Prozenten)
+  const er=(R.erledigt||[]).length;
   // Übersprungenes (Jens 8.12.) zählt nicht als erledigt: kein Abhaken, und im Stand zählt es wie nicht gemacht
   const sk=R.spaeter.length,skF=R.spaeter.filter(st=>st.first&&st.k!=='bau').length,pctAlle=sk?(R.graded+skF?Math.round(R.right/(R.graded+skF)*100):0):pct;
   const wasDone=!!(R.key&&S.done[R.key]),nowDone=!!(R.key&&!wasDone&&!sk&&(pct>=DONE_MIN||R.it.t==='morgen')); // Aufwärmen: erledigt, wenn durchgemacht
-  if(R.key&&(R.graded||!sk)){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pctAlle),last:pctAlle,at:Date.now()}}
+  if(R.key&&(R.graded||(!sk&&!er))){S.res=S.res||{};const x=S.res[R.key]||{};S.res[R.key]={best:Math.max(x.best||0,pctAlle),last:pctAlle,at:Date.now()}}
   if(nowDone)S.done[R.key]=Date.now();save();
-  logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,sk:sk||null,ms:Date.now()-R.t0});
+  logEv('round',{m:R.it.t,b:R.key||R.it.t,ti:R.title,n:R.graded,p:pct,sk:sk||null,er:er||null,ms:Date.now()-R.t0});
   const k=dayKey(),items=itemsFor(k),allNow=items.length&&items.every(isDone);
-  const stars=Math.floor(R.right),FG=Figur.fuer(pct,'en',S.settings.name);const say=sk&&!R.graded?'Alles übersprungen':R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
-  $('#pi').innerHTML=`<div class="result pop">${sk&&!R.graded?'':R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
-   <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:sk?'Noch nichts beantwortet':'Geschafft!'}${R.graded||!sk?` · ⭐ +${stars}`:''}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
+  const stars=Math.floor(R.right),FG=Figur.fuer(pct,'en',S.settings.name);const say=sk&&!R.graded?'Alles übersprungen':er&&!R.graded?'Alles als erledigt markiert':R.it.t==='morgen'?`Du bist bereit, ${S.settings.name}! Viel Erfolg!`:FG.say;
+  $('#pi').innerHTML=`<div class="result pop">${(sk||er)&&!R.graded?'':R.it.t==='morgen'?Figur.FIG.top[0]:FG.svg}<h2>${esc(say)}</h2>
+   <p class="muted" style="font-weight:800">${R.graded?`${fmtP(R.right)} von ${R.graded} Punkten beim ersten Mal`:sk?'Noch nichts beantwortet':er?'Nichts gewertet':'Geschafft!'}${R.graded||(!sk&&!er)?` · ⭐ +${stars}`:''}</p>${R.graded&&R.it.t!=='morgen'&&!R.bau?noteHTML(pct):''}
    ${R.it.t==='morgen'&&morgenMerk.length?`<p class="muted">Nimm diese Merkhilfen mit:</p>${morgenMerk.filter(k=>B[k]&&B[k].regel).map(k=>`<div class="merkline" style="text-align:left;display:block"><b>${esc(B[k].name)}:</b> ${esc(B[k].regel.text)}</div>`).join('')}`:''}
-   ${Ueberspringen.ergebnis(sk)}
+   ${Ueberspringen.erledigtErgebnis(er)}${Ueberspringen.ergebnis(sk)}
    ${R.key?(nowDone?'<p style="font-weight:800">✓ Abgehakt im Plan</p>':wasDone?'<p class="muted">War schon abgehakt.</p>':sk?'<p style="font-weight:800">Noch nicht abgehakt: Mach erst die übersprungenen Aufgaben, dann zählt es.</p>':`<p style="font-weight:800">Noch nicht abgehakt: Ab ${DONE_MIN} % beim ersten Mal richtig zählt es als geschafft. Versuch es nochmal!</p>`):''}
    ${allNow&&nowDone?'<div class="note" style="font-size:17px">🎉 Alles für heute geschafft!</div>':''}
    ${R.key&&!nowDone&&!wasDone&&!sk?'<button class="btn wide" data-act="redo">Nochmal versuchen</button>':''}
