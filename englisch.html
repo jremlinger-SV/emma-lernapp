@@ -266,6 +266,7 @@ input.word.bad{border-color:var(--tomato);background:var(--tomato-soft)}
 <main class="app" id="app"></main>
 <div class="play" id="play" hidden><div class="wrap" id="pi"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="planregel.js"></script>
 <script src="figuren.js"></script>
 <script src="zurueck.js"></script>
 <script src="ueberspringen.js"></script>
@@ -309,20 +310,27 @@ function speak(t,rate){if(!canSpeak||!t)return;try{speechSynthesis.cancel();cons
 /* ---------- Inhalt ---------- */
 let D=null;const W={},B={},TASK={};
 // Jens 6.12.: Englisch pausiert bis nach dem Deutsch-GLN (Di 8.12.), Emma lernt höchstens zwei Fächer gleichzeitig.
-// Alles, was für Sa 5.12. bis Mi 16.12. geplant war, wird in derselben Reihenfolge auf Mi 9.12. bis Mi 16.12. verteilt.
+// Alles, was für Sa 5.12. bis Mi 16.12. geplant war, wird in derselben Reihenfolge ab Mi 9.12. verteilt.
 // Jens 7.12.: Mi 9.12. nur 2 Teile, Do 10.12. frei (Mathe-Probe-GLN), höchstens 3 Vokabelteile pro Tag (sonst zu viele neue Wörter auf einmal).
-// Passt ein Vokabelteil nicht mehr in den Tag, rückt der nächste Nicht-Vokabel-Schritt vor. Die Vokabel-Checks bleiben am Do 17.12. vor der Generalprobe,
-// ebenso alles, was sonst noch übrig wäre. Erledigtes bleibt erledigt (gleiche Schlüssel).
-const EN_PAUSE_BIS='2026-12-09',EN_NEU={'2026-12-09':2,'2026-12-10':0,'2026-12-11':3,'2026-12-12':6,'2026-12-13':6,'2026-12-14':6,'2026-12-15':6,'2026-12-16':5},EN_VOK_MAX=3;
+// Passt ein Vokabelteil nicht mehr in den Tag, rückt der nächste Nicht-Vokabel-Schritt vor. Erledigtes bleibt erledigt (gleiche Schlüssel).
+// Jens 10.12. (alle Fächer, planregel.js): Neues nur bis zum 3. Tag vor dem GLN (Di 15.12.). Mi 16. und Do 17. sind Mix-Tage:
+// Vokabel-Checks, Generalprobe, Schwere Wörter. Emma hatte am Do 10.12. schon 3 Schritte vom Freitag geschafft (Station 1 Teil 3+4, my/your Teil 1),
+// darum hat der Fr 11.12. (Mathe-GLN) 6 Schritte, davon 3 schon erledigt, und ausnahmsweise 4 Vokabelteile (sonst passen die Wörter nicht bis Di 15.12.).
+// Am Wochenende (Sa/So) je 7 Schritte, Mo/Di je 6, weil Emma da Schule hat.
+const EN_PAUSE_BIS='2026-12-09',EN_NEU={'2026-12-09':2,'2026-12-10':0,'2026-12-11':6,'2026-12-12':7,'2026-12-13':7,'2026-12-14':6,'2026-12-15':6},EN_VOK_MAX=3,EN_VOK_TAG={'2026-12-11':4};
 const EN_FREI={'2026-12-10':'Heute hat Englisch frei, weil morgen Mathe-GLN ist. Weiter geht es am Freitag, 11.12.'};
 const EN_PAUSE_NOTE='Englisch macht Pause, bis der Deutsch-GLN geschrieben ist. Weiter geht es am Mittwoch, 9.12.';
 function umplanen(d){if(!d||!Array.isArray(d.plan)||d._umgeplant)return d;
-  const fix=['probe','schwer','morgen'],pool=[];d.plan.forEach(p=>{if(p.tag<'2026-12-17')p.items.forEach(it=>{if(!fix.includes(it.t))pool.push(it)})});
-  d.plan.forEach(p=>{if(p.tag>='2026-12-03'&&p.tag<'2026-12-17'){p.items=[];if(p.tag<EN_PAUSE_BIS)p.note=EN_PAUSE_NOTE;else if(EN_FREI[p.tag]){p.note=EN_FREI[p.tag];p.frei=1}else delete p.note}});
-  Object.entries(EN_NEU).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(!p)return;let v=0;const take=[];
-    for(let i=0;i<pool.length&&take.length<n;i++){const it=pool[i];if(it.t==='vcheck')break;if(it.t==='vok'){if(v>=EN_VOK_MAX)continue;v++}take.push(it);pool.splice(i--,1)}
-    p.items=take});
-  const p17=d.plan.find(x=>x.tag==='2026-12-17');if(p17&&pool.length)p17.items=pool.splice(0).concat(p17.items);
+  const mixAb=PLANREGEL.mixAb(d.gln),fix=['probe','schwer','morgen'],pool=[];
+  d.plan.forEach(p=>{if(p.tag<d.gln)p.items.forEach(it=>{if(!fix.includes(it.t))pool.push(it)})});
+  d.plan.forEach(p=>{if(p.tag>='2026-12-03'&&p.tag<d.gln){p.items=p.items.filter(it=>fix.includes(it.t));if(p.tag<EN_PAUSE_BIS)p.note=EN_PAUSE_NOTE;else if(EN_FREI[p.tag]){p.note=EN_FREI[p.tag];p.frei=1}else delete p.note}});
+  const neu=pool.filter(it=>!PLANREGEL.istMix(it)),mix=pool.filter(it=>PLANREGEL.istMix(it));
+  Object.entries(EN_NEU).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(!p||t>=mixAb)return;let v=0;const take=[],vmax=EN_VOK_TAG[t]||EN_VOK_MAX;
+    for(let i=0;i<neu.length&&take.length<n;i++){const it=neu[i];if(it.t==='vok'){if(v>=vmax)continue;v++}take.push(it);neu.splice(i--,1)}
+    p.items=take.concat(p.items)});
+  // Sollte doch etwas übrig sein: auf den letzten Tag vor den Mix-Tagen, nie auf einen Mix-Tag
+  const pl=d.plan.find(x=>x.tag===PLANREGEL.letzterNeuTag(d.gln));if(pl&&neu.length)pl.items=pl.items.concat(neu.splice(0));
+  const pm=d.plan.find(x=>x.tag===mixAb);if(pm){pm.items=mix.concat(pm.items);pm.note=PLANREGEL.NOTIZ}
   d._umgeplant=1;return d}
 function applyData(d){d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
   d.vok.forEach(v=>W[v.id]=v);Object.entries(d.bloecke).forEach(([k,b])=>{B[k]=b;b.id=k;b.aufgaben.forEach(a=>{a.block=k;TASK[a.id]=a})})}
@@ -431,7 +439,7 @@ const planDay=k=>D.plan.find(p=>p.tag===k);
 // damit Emma nie in alten Tagen suchen muss und kein Tag überläuft. Der heutige Tag wird einmal festgelegt (S.heute).
 let SCH=null;
 function schedule(){const tk=dayKey();if(SCH&&SCH.tk===tk&&SCH.rev===S.updatedAt)return SCH;
-  const add={};const slots=D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&!p.frei&&(p.tag<'2026-12-17'||tk>='2026-12-17')).map(p=>p.tag);
+  const add={};const slots=PLANREGEL.nachholTage(D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&!p.frei&&(p.tag<'2026-12-17'||tk>='2026-12-17')).map(p=>p.tag),D.gln); // Jens 10.12.: Nachholen zuerst vor die Mix-Tage
   slots.forEach(t=>add[t]=[]);
   let open=[];D.plan.forEach(p=>{if(p.tag<tk)p.items.forEach(it=>{if(!isDone(it)&&it.t!=='morgen')open.push(Object.assign({von:p.tag},it))})});
   if(slots.includes(tk)){
