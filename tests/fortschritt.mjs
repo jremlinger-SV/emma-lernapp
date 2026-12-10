@@ -1198,6 +1198,7 @@ await step('Mix-Tage', async () => {
   check(y.n === y.offen + 2, `Mi 16.12. mit ${y.offen} offenen Schritten: alle stehen heute im Plan, dazu die 2 Vokabel-Checks (${y.n})`);
   await u.ctx.close();
   check(SAVE_LOG.slice(log0).filter(x => x.p_fach === 'englisch').every(x => Object.keys(x.p_state.done).every(k => k in EMMA_EN_1012.done)), 'Englisch öffnen schreibt keine Haken dazu');
+});
 
 /* ---------- Englisch-Vokabeltrainer (Jens 10.12.: „wie in Französisch“, beide Trainer sollen synchron laufen) ---------- */
 console.log('Englisch-Vokabeltrainer (gleicher Code wie Französisch, eigener Lernstand)');
