@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FR = JSON.parse(fs.readFileSync(process.env.FR_DATEN || '/mnt/project-files/vokabeln/app_daten.json', 'utf8'));
 const EN = JSON.parse(fs.readFileSync(process.env.EN_DATEN || '/mnt/project-files/englisch/daten/en_daten.json', 'utf8'));
+const ENV = JSON.parse(fs.readFileSync(process.env.EN_VOK || '/mnt/project-files/englisch/vokabeltrainer/en_vokabeln.json', 'utf8')); // Englisch-Vokabeltrainer (Green Line 1, ganzes Vokabelverzeichnis)
 
 // kleiner Webserver für das Repo
 const TYPES = { '.m4a': 'audio/mp4', '.json': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -45,7 +46,7 @@ async function open(file, { day, remote = {}, local = {} } = {}) {
     const a = JSON.parse(route.request().postData() || '{}');
     let body = null;
     if (fn === 'lernapp_pruefen') body = { ok: true };
-    else if (fn === 'lernapp_inhalt') body = a.p_fach === 'englisch' ? { version: 'test', daten: EN } : { version: 'test', daten: FR };
+    else if (fn === 'lernapp_inhalt') body = a.p_fach === 'englischvok' ? { version: 'test', daten: ENV } : a.p_fach === 'englisch' ? { version: 'test', daten: EN } : { version: 'test', daten: FR };
     else if (fn === 'lernapp_stand_laden') body = remote[a.p_fach] ? { rev: 1, state: remote[a.p_fach] } : null;
     else if (fn === 'lernapp_stand_speichern') body = { ok: true, rev: 2 };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -1132,6 +1133,63 @@ await step('Überspringen Sonderfälle', async () => {
     return {txt:document.querySelector('.result').textContent,same:JSON.stringify(S.gln)+JSON.stringify(S.tests||{})===s0}})()`);
   check(/Alles übersprungen/.test(y.txt) && y.same, 'Französisch Abschlusstest ganz übersprungen: kein Testergebnis gespeichert');
   await f.ctx.close();
+});
+
+
+/* ---------- Englisch-Vokabeltrainer (Jens 10.12.: „wie in Französisch“, beide Trainer sollen synchron laufen) ---------- */
+console.log('Englisch-Vokabeltrainer (gleicher Code wie Französisch, eigener Lernstand)');
+await step('Englisch-Vokabeltrainer', async () => {
+  const { page, ctx } = await open('index.html?sprache=en', { day: '2026-12-10' });
+  const n0 = SAVE_LOG.length;
+  check(await ev(page, `EN&&FACH==='englischvok'&&LS==='emma-vokabeln-en-v1'&&ui.tab==='vokabeln'&&$('#tabs').hidden`), 'index.html?sprache=en öffnet direkt das Vokabeltraining (eigener Lernstand, ohne Französisch-Menü)');
+  check(await ev(page, `TOTAL_WORDS`) === ENV.sets[0].units.reduce((a, u) => a + u.lektionen.reduce((b, l) => b + l.karten.length, 0), 0), 'alle Wörter aus dem Green-Line-Verzeichnis sind geladen');
+  check(await ev(page, `/Englisch/.test(document.querySelector('.hello .eyebrow').textContent)&&!document.querySelector('.glnhero')`), 'Kopf zeigt Englisch, kein GLN-Kasten');
+  check(await ev(page, `(()=>{ui.tab='home';render();return ui.tab==='vokabeln'})()`), 'Englisch bleibt im Vokabeltraining (keine Französisch-Ansichten)');
+  await page.click('[data-act="hwneu"]'); await page.waitForTimeout(150);
+  await page.selectOption('select[data-hf="von"]', 'gl1-u3-a'); await page.waitForTimeout(60);
+  await page.selectOption('select[data-hf="bis"]', 'gl1-u3-b'); await page.waitForTimeout(60);
+  await page.fill('input[data-hf="ziel"]', '2026-12-14'); await page.dispatchEvent('input[data-hf="ziel"]', 'change'); await page.waitForTimeout(60);
+  await page.click('[data-act="hwspeichern"]'); await page.waitForTimeout(150);
+  const n = await ev(page, `LESSONS['gl1-u3-a'].lesson.karten.length+LESSONS['gl1-u3-b'].lesson.karten.length`);
+  check(await ev(page, `sets().length===1&&setWords(sets()[0]).length===${n}&&/^Unit 3 · Check-in bis Free time/.test(sets()[0].name)`), `Hausaufgabe mit ${n} Wörtern gespeichert, Name passt`);
+  check(await ev(page, `!!JSON.parse(localStorage.getItem('emma-vokabeln-en-v1')).lernsets&&localStorage.getItem('emma-vokabeln-v2')===null`), 'gespeichert im Englisch-Speicher, Französisch-Speicher bleibt unberührt');
+  await page.click('[data-act="hwopen"]'); await page.waitForTimeout(100);
+  check(await ev(page, `/auf Englisch/.test(document.querySelector('.sheet').textContent)&&!/Französisch/.test(document.querySelector('.sheet').textContent)`), 'Hausaufgabe: Abschlusstest „auf Englisch“');
+  await page.click('[data-act="hwgo"]'); await page.waitForTimeout(200);
+  if (await page.$('[data-act="introok"]')) { await page.click('[data-act="introok"]'); await page.waitForTimeout(100); }
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  check(await ev(page, `(()=>{const h=setHeute(sets()[0]);return h.geschafft===0&&!h.fertig})()`), 'Öffnen, Kennenlernen und Abbrechen zählt NICHT als gesehen');
+  // Schreiben: Englisch statt Französisch, ohne Akzenttasten
+  await ev(page, `(()=>{const W=setWords(sets()[0]);const w=W.find(w=>w.c.f==='to try');R={xp:0};grade({key:w.lid+'#'+w.cid+':fd',lid:w.lid,cid:w.cid},true);R=null;hwGo(sets()[0].id)})()`); await page.waitForTimeout(150);
+  const typ = await ev(page, `(()=>{const w=setWords(sets()[0]).find(w=>w.c.f==='to try');const it={lid:w.lid,i:w.i,cid:w.cid,dir:'df',key:w.lid+'#'+w.cid+':df',card:w.c,type:'type'};R.queue.unshift(it);nextItem();return {f:it.card.f,txt:document.querySelector('#playInner').textContent,acc:!!document.querySelector('.accents'),lang:$('#typed').lang}})()`);
+  check(!!typ && /auf Englisch/.test(typ.txt) && !/Französisch/.test(typ.txt) && !typ.acc && typ.lang === 'en', 'Schreibaufgabe: „Schreib es auf Englisch“, englische Tastatur, keine Akzenttasten');
+  check(await ev(page, `checkAnswer('to try','to try').kind==='exact'&&checkAnswer('try','to try').kind==='article'&&checkAnswer('To Try!','to try').ok&&!checkAnswer('tray','to try').ok`), 'Prüfen: „to try“ richtig, „try“ ohne „to“ = ½ Punkt wie fehlender Artikel, „tray“ falsch');
+  await page.fill('#typed', 'try'); await page.click('[data-act="check"]'); await page.waitForTimeout(100);
+  check(await ev(page, `/das „to“ fehlt/.test(document.querySelector('#fb').textContent)&&/Almost!/.test(document.querySelector('#fb').textContent)`), 'Rückmeldung auf Englisch („Almost!“) mit Hinweis „das to fehlt“');
+  check(await ev(page, `SP.voice==='en-GB'&&PRAISE.includes('Well done!')`), 'Vorlesen mit britischer Stimme, Lob auf Englisch');
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  await page.waitForTimeout(2200);
+  const saves = SAVE_LOG.slice(n0);
+  check(saves.length > 0 && saves.every(x => x.p_fach === 'englischvok'), `Cloud: nur Fach „englischvok“ gespeichert (${saves.length}×), nie Französisch`);
+  check(await ev(page, `(()=>{const v=JSON.parse(localStorage.getItem('lernapp-vt-en'));return v&&v.d===dayKey()&&v.plan===1})()`), 'Tagesstand fürs Startseiten-Icon ist gemerkt');
+  // Startseite: Icon in der Englisch-Kachel
+  await page.click('[data-act="vtback"]'); await page.waitForTimeout(900);
+  check(await ev(page, `!EN&&ui.tab==='faecher'`), '„Alle Fächer“ führt zurück zur Startseite');
+  check(await ev(page, `(()=>{const a=document.querySelector('a.fach[href^="englisch.html"] .hwi');return !!a&&a.dataset.act==='vten'&&/a-(orange|rot)/.test(a.innerHTML)})()`), 'Startseite: Englisch-Kachel hat das Vokabeltraining-Icon mit Ampel');
+  check(await ev(page, `!!document.querySelector('.fach.aktiv .hwi')&&!document.querySelector('.fach.aktiv .hwb')`), 'Französisch-Icon bleibt getrennt (keine Englisch-Hausaufgabe dort)');
+  await page.click('a.fach[href^="englisch.html"] .hwi'); await page.waitForTimeout(900);
+  check(await ev(page, `EN&&ui.tab==='vokabeln'`), 'Icon in der Englisch-Kachel öffnet den Englisch-Trainer (nicht die GLN-Seite)');
+  // Stand von gestern: Icon zeigt rot mit „!“, solange eine Hausaufgabe läuft
+  check(await ev(page, `(()=>{localStorage.setItem('lernapp-vt-en',JSON.stringify({d:'2026-12-09',ziele:['2026-12-14'],plan:1}));const h=vtEnStatus();return h&&h.woerter==='!'})()`), 'neuer Tag, Trainer noch nicht geöffnet: Icon rot mit „!“');
+  await ctx.close();
+  // Testmodus: nichts speichern
+  const t = await open('index.html?sprache=en&test=1', { day: '2026-12-10' });
+  const n1 = SAVE_LOG.length;
+  check(await ev(t.page, `TEST&&EN&&ui.tab==='vokabeln'&&!$('#testbar').hidden`), 'Testmodus startet direkt im Englisch-Trainer');
+  await ev(t.page, `(()=>{S.lernsets=[{id:'q',name:'Q',ziel:'2026-12-12',von:{lid:'gl1-u4-a',cid:null},bis:{lid:'gl1-u4-a',cid:null},erstellt:1,geaendert:1}];hwGo('q')})()`); await t.page.waitForTimeout(150);
+  await ev(t.page, `answered(true,{instant:true})`); await t.page.waitForTimeout(2200);
+  check(SAVE_LOG.length === n1 && await ev(t.page, `localStorage.getItem('emma-vokabeln-en-v1')===null`), 'Testmodus: Englisch-Trainer speichert nichts');
+  await t.ctx.close();
 });
 
 await browser.close(); server.close();
