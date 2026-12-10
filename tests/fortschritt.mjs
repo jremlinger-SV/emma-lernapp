@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FR = JSON.parse(fs.readFileSync(process.env.FR_DATEN || '/mnt/project-files/vokabeln/app_daten.json', 'utf8'));
 const EN = JSON.parse(fs.readFileSync(process.env.EN_DATEN || '/mnt/project-files/englisch/daten/en_daten.json', 'utf8'));
+const ENV = JSON.parse(fs.readFileSync(process.env.EN_VOK || '/mnt/project-files/englisch/vokabeltrainer/en_vokabeln.json', 'utf8')); // Englisch-Vokabeltrainer (Green Line 1, ganzes Vokabelverzeichnis)
 
 // kleiner Webserver für das Repo
 const TYPES = { '.m4a': 'audio/mp4', '.json': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -45,7 +46,7 @@ async function open(file, { day, remote = {}, local = {} } = {}) {
     const a = JSON.parse(route.request().postData() || '{}');
     let body = null;
     if (fn === 'lernapp_pruefen') body = { ok: true };
-    else if (fn === 'lernapp_inhalt') body = a.p_fach === 'englisch' ? { version: 'test', daten: EN } : { version: 'test', daten: FR };
+    else if (fn === 'lernapp_inhalt') body = a.p_fach === 'englischvok' ? { version: 'test', daten: ENV } : a.p_fach === 'englisch' ? { version: 'test', daten: EN } : { version: 'test', daten: FR };
     else if (fn === 'lernapp_stand_laden') body = remote[a.p_fach] ? { rev: 1, state: remote[a.p_fach] } : null;
     else if (fn === 'lernapp_stand_speichern') body = { ok: true, rev: 2 };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -715,6 +716,31 @@ await step('Hausaufgaben', async () => {
   check(skip.b > skip.a && skip.b === Math.ceil(skip.u / 2), `Tag ausgelassen: Portion steigt von ${skip.a} auf ${skip.b} neue Wörter, damit bis zum Vortag alle drankommen`);
   check(await ev(page, `(()=>{const x={id:'eng',ziel:'2026-12-07',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null}};const h=setHeute(x);return h.quota===h.s.neu&&h.zuViel&&/mehr als sonst/.test(setZeile(x,h))})()`), 'Kurze Frist: alle neuen Wörter sind dran, Hinweis „heute mehr als sonst“ ist sichtbar');
   check(await ev(page, `(()=>{const x={id:'zt',ziel:'2026-12-06',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null}};S.tests=S.tests||{};S.tests['s:zt']={best:95,last:95,at:new Date('2026-12-05T18:00:00+01:00').getTime()};const h=setHeute(x);delete S.tests['s:zt'];return !h.testDran})()`), 'Zieltag: Abschlusstest vom Vortag wird nicht nochmal verlangt');
+  // Jens 10.12.: höchstens 15 Wörter pro Tag (neue + Wiederholungen), Pensum bis zum Datum trotzdem zu 100 %
+  const g = await ev(page, `(()=>{const keep=JSON.stringify(S.cards), x=sets()[0], W=setWords(x), gestern=Date.now()-DAY;
+    W.slice(0,20).forEach(w=>dirsNow().forEach(d=>{S.cards[w.lid+'#'+w.cid+':'+d]={b:1,due:0,ok:1,bad:0,last:gestern}}));
+    W.slice(20).forEach(w=>dirsNow().forEach(d=>{delete S.cards[w.lid+'#'+w.cid+':'+d]}));
+    x.heute=null; const h=setHeute(x), pl=hwPlan(x.id), r=buildRound(setLids(x),{only:setOnly(x),plan:pl});
+    const wk=it=>it.lid+'#'+it.cid, unseen=new Set(r.items.filter(it=>!wSeen({lid:it.lid,cid:it.cid,c:it.card})).map(wk));
+    const ok=r.items.every(it=>pl.wdh.has(wk(it))||unseen.has(wk(it)));
+    // alles aus dem Plan erledigen
+    R={xp:0}; [...pl.wdh].forEach(k=>dirsNow().forEach(d=>grade({key:k+':'+d,lid:k.split('#')[0],cid:k.split('#')[1]},true)));
+    W.filter(w=>!wSeen(w)).slice(0,pl.neu).forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true))); R=null;
+    const h2=setHeute(x), frei=hwPlan(x.id)===null, lab=nextVokLabel(setLids(x),{only:setOnly(x),set:x.id});
+    S.cards=JSON.parse(keep); x.heute=null;
+    return {n:W.length,quota:h.quota,wdh:h.wdhSoll,w0:h.w0,plWdh:pl.wdh.size,plNeu:pl.neu,ok,neuRunde:unseen.size,fertig:h2.fertig,frei,lab}})()`);
+  check(g.quota + g.wdh === 15 && g.w0 === 20, `Tagesplan: ${g.quota} neue + ${g.wdh} Wiederholungen = 15 Wörter (20 wären fällig)`);
+  check(g.plWdh === g.wdh && g.plNeu === g.quota, 'Runden nehmen genau die Wörter aus dem Tagesplan');
+  check(g.ok && g.neuRunde <= g.quota, `Runde enthält nur geplante Wiederholungen und höchstens ${g.quota} neue Wörter`);
+  check(g.fertig && g.frei && /^Freiwillig/.test(g.lab), `Tagesplan erledigt = geschafft, danach nur noch freiwillig („${g.lab}“)`);
+  check(await ev(page, `(()=>{const x={id:'eng',ziel:'2026-12-07',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null}};const h=setHeute(x);return h.quota===h.s.neu&&h.quota>15&&h.wdhSoll===0})()`), 'Mehr als 15 neue nötig: alle neuen Wörter bleiben drin (Pensum 100 %), keine Pflicht-Wiederholungen');
+  check(await ev(page, `(()=>{const x=sets()[0];const h=setHeute(x,new Date('2026-12-09T15:00:00+01:00').getTime());x.heute=null;return h.testDran&&h.wdhSoll===0})()`), 'Abschlusstest-Tag: keine Pflicht-Wiederholungen, der Test fragt alle Wörter ab');
+  const zwei = await ev(page, `(()=>{const keep=JSON.stringify(S.cards);S.lernsets.push({id:'z2',name:'Zwei',ziel:'2026-12-12',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},geaendert:1});
+    const x=sets()[0],W=setWords(x).concat(setWords(setById('z2'))),gestern=Date.now()-DAY;W.forEach(w=>dirsNow().forEach(d=>{S.cards[w.lid+'#'+w.cid+':'+d]={b:1,due:0,ok:1,bad:0,last:gestern}}));
+    sets().forEach(y=>y.heute=null);const a=setHeute(x),b=setHeute(setById('z2'));S.lernsets=S.lernsets.filter(y=>y.id!=='z2');S.cards=JSON.parse(keep);x.heute=null;
+    return a.quota+a.wdhSoll+b.quota+b.wdhSoll})()`);
+  check(zwei === 15, `Zwei Hausaufgaben zusammen: höchstens 15 Wörter am Tag (${zwei})`);
+  check(await ev(page, `(()=>{R={set:sets()[0].id};const t=hwErgebnis(sets()[0].id);R=null;return /Hausaufgabe/.test(t)&&/(Heute noch [0-9]+ W|geschafft|Abschlusstest)/.test(t)})()`), 'Rundenende zeigt den Stand der Hausaufgabe für heute');
   // Löschen: Lernstand bleibt
   const karten1 = await ev(page, `JSON.stringify(S.cards)`);
   await ev(page, `(()=>{ui.tab='home';render();hwOpen(sets()[0].id)})()`);
@@ -1172,6 +1198,113 @@ await step('Mix-Tage', async () => {
   check(y.n === y.offen + 2, `Mi 16.12. mit ${y.offen} offenen Schritten: alle stehen heute im Plan, dazu die 2 Vokabel-Checks (${y.n})`);
   await u.ctx.close();
   check(SAVE_LOG.slice(log0).filter(x => x.p_fach === 'englisch').every(x => Object.keys(x.p_state.done).every(k => k in EMMA_EN_1012.done)), 'Englisch öffnen schreibt keine Haken dazu');
+
+/* ---------- Englisch-Vokabeltrainer (Jens 10.12.: „wie in Französisch“, beide Trainer sollen synchron laufen) ---------- */
+console.log('Englisch-Vokabeltrainer (gleicher Code wie Französisch, eigener Lernstand)');
+await step('Englisch-Vokabeltrainer', async () => {
+  const { page, ctx } = await open('index.html?sprache=en', { day: '2026-12-10' });
+  const n0 = SAVE_LOG.length;
+  check(await ev(page, `EN&&FACH==='englischvok'&&LS==='emma-vokabeln-en-v1'&&ui.tab==='vokabeln'&&$('#tabs').hidden`), 'index.html?sprache=en öffnet direkt das Vokabeltraining (eigener Lernstand, ohne Französisch-Menü)');
+  check(await ev(page, `TOTAL_WORDS`) === ENV.sets[0].units.reduce((a, u) => a + u.lektionen.reduce((b, l) => b + l.karten.length, 0), 0), 'alle Wörter aus dem Green-Line-Verzeichnis sind geladen');
+  check(await ev(page, `/Englisch/.test(document.querySelector('.hello .eyebrow').textContent)&&!document.querySelector('.glnhero')`), 'Kopf zeigt Englisch, kein GLN-Kasten');
+  check(await ev(page, `(()=>{ui.tab='home';render();return ui.tab==='vokabeln'})()`), 'Englisch bleibt im Vokabeltraining (keine Französisch-Ansichten)');
+  await page.click('[data-act="hwneu"]'); await page.waitForTimeout(150);
+  await page.selectOption('select[data-hf="von"]', 'gl1-u3-a'); await page.waitForTimeout(60);
+  await page.selectOption('select[data-hf="bis"]', 'gl1-u3-b'); await page.waitForTimeout(60);
+  await page.fill('input[data-hf="ziel"]', '2026-12-14'); await page.dispatchEvent('input[data-hf="ziel"]', 'change'); await page.waitForTimeout(60);
+  await page.click('[data-act="hwspeichern"]'); await page.waitForTimeout(150);
+  const n = await ev(page, `LESSONS['gl1-u3-a'].lesson.karten.length+LESSONS['gl1-u3-b'].lesson.karten.length`);
+  check(await ev(page, `sets().length===1&&setWords(sets()[0]).length===${n}&&/^Unit 3 · Check-in bis Free time/.test(sets()[0].name)`), `Hausaufgabe mit ${n} Wörtern gespeichert, Name passt`);
+  check(await ev(page, `!!JSON.parse(localStorage.getItem('emma-vokabeln-en-v1')).lernsets&&localStorage.getItem('emma-vokabeln-v2')===null`), 'gespeichert im Englisch-Speicher, Französisch-Speicher bleibt unberührt');
+  await page.click('[data-act="hwopen"]'); await page.waitForTimeout(100);
+  check(await ev(page, `/auf Englisch/.test(document.querySelector('.sheet').textContent)&&!/Französisch/.test(document.querySelector('.sheet').textContent)`), 'Hausaufgabe: Abschlusstest „auf Englisch“');
+  await page.click('[data-act="hwgo"]'); await page.waitForTimeout(200);
+  if (await page.$('[data-act="introok"]')) { await page.click('[data-act="introok"]'); await page.waitForTimeout(100); }
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  check(await ev(page, `(()=>{const h=setHeute(sets()[0]);return h.geschafft===0&&!h.fertig})()`), 'Öffnen, Kennenlernen und Abbrechen zählt NICHT als gesehen');
+  // Schreiben: Englisch statt Französisch, ohne Akzenttasten
+  await ev(page, `(()=>{const W=setWords(sets()[0]);const w=W.find(w=>w.c.f==='to try');R={xp:0};grade({key:w.lid+'#'+w.cid+':fd',lid:w.lid,cid:w.cid},true);R=null;hwGo(sets()[0].id)})()`); await page.waitForTimeout(150);
+  const typ = await ev(page, `(()=>{const w=setWords(sets()[0]).find(w=>w.c.f==='to try');const it={lid:w.lid,i:w.i,cid:w.cid,dir:'df',key:w.lid+'#'+w.cid+':df',card:w.c,type:'type'};R.queue.unshift(it);nextItem();return {f:it.card.f,txt:document.querySelector('#playInner').textContent,acc:!!document.querySelector('.accents'),lang:$('#typed').lang}})()`);
+  check(!!typ && /auf Englisch/.test(typ.txt) && !/Französisch/.test(typ.txt) && !typ.acc && typ.lang === 'en', 'Schreibaufgabe: „Schreib es auf Englisch“, englische Tastatur, keine Akzenttasten');
+  check(await ev(page, `checkAnswer('to try','to try').kind==='exact'&&checkAnswer('try','to try').kind==='article'&&checkAnswer('To Try!','to try').ok&&!checkAnswer('tray','to try').ok`), 'Prüfen: „to try“ richtig, „try“ ohne „to“ = ½ Punkt wie fehlender Artikel, „tray“ falsch');
+  await page.fill('#typed', 'try'); await page.click('[data-act="check"]'); await page.waitForTimeout(100);
+  check(await ev(page, `/das „to“ fehlt/.test(document.querySelector('#fb').textContent)&&/Almost!/.test(document.querySelector('#fb').textContent)`), 'Rückmeldung auf Englisch („Almost!“) mit Hinweis „das to fehlt“');
+  check(await ev(page, `SP.voice==='en-GB'&&PRAISE.includes('Well done!')`), 'Vorlesen mit britischer Stimme, Lob auf Englisch');
+  await page.click('#play [data-act="quit"]'); await page.waitForTimeout(150);
+  await page.waitForTimeout(2200);
+  const saves = SAVE_LOG.slice(n0);
+  check(saves.length > 0 && saves.every(x => x.p_fach === 'englischvok'), `Cloud: nur Fach „englischvok“ gespeichert (${saves.length}×), nie Französisch`);
+  check(await ev(page, `(()=>{const v=JSON.parse(localStorage.getItem('lernapp-vt-en'));return v&&v.d===dayKey()&&v.plan===1})()`), 'Tagesstand fürs Startseiten-Icon ist gemerkt');
+  // Startseite: Icon in der Englisch-Kachel
+  await page.click('[data-act="vtback"]'); await page.waitForTimeout(900);
+  check(await ev(page, `!EN&&ui.tab==='faecher'`), '„Alle Fächer“ führt zurück zur Startseite');
+  check(await ev(page, `(()=>{const a=document.querySelector('a.fach[href^="englisch.html"] .hwi');return !!a&&a.dataset.act==='vten'&&/a-(orange|rot)/.test(a.innerHTML)})()`), 'Startseite: Englisch-Kachel hat das Vokabeltraining-Icon mit Ampel');
+  check(await ev(page, `!!document.querySelector('.fach.aktiv .hwi')&&!document.querySelector('.fach.aktiv .hwb')`), 'Französisch-Icon bleibt getrennt (keine Englisch-Hausaufgabe dort)');
+  await page.click('a.fach[href^="englisch.html"] .hwi'); await page.waitForTimeout(900);
+  check(await ev(page, `EN&&ui.tab==='vokabeln'`), 'Icon in der Englisch-Kachel öffnet den Englisch-Trainer (nicht die GLN-Seite)');
+  // Stand von gestern: Icon zeigt rot mit „!“, solange eine Hausaufgabe läuft
+  check(await ev(page, `(()=>{localStorage.setItem('lernapp-vt-en',JSON.stringify({d:'2026-12-09',ziele:['2026-12-14'],plan:1}));const h=vtEnStatus();return h&&h.woerter==='!'})()`), 'neuer Tag, Trainer noch nicht geöffnet: Icon rot mit „!“');
+  await ctx.close();
+  // Testmodus: nichts speichern
+  const t = await open('index.html?sprache=en&test=1', { day: '2026-12-10' });
+  const n1 = SAVE_LOG.length;
+  check(await ev(t.page, `TEST&&EN&&ui.tab==='vokabeln'&&!$('#testbar').hidden`), 'Testmodus startet direkt im Englisch-Trainer');
+  await ev(t.page, `(()=>{S.lernsets=[{id:'q',name:'Q',ziel:'2026-12-12',von:{lid:'gl1-u4-a',cid:null},bis:{lid:'gl1-u4-a',cid:null},erstellt:1,geaendert:1}];hwGo('q')})()`); await t.page.waitForTimeout(150);
+  await ev(t.page, `answered(true,{instant:true})`); await t.page.waitForTimeout(2200);
+  check(SAVE_LOG.length === n1 && await ev(t.page, `localStorage.getItem('emma-vokabeln-en-v1')===null`), 'Testmodus: Englisch-Trainer speichert nichts');
+  await t.ctx.close();
+});
+
+/* ---------- „Erledigt ✓“ im Abschlussmodul (Jens 10.12.: nur in der Probe vor dem letzten Tag; zählt nicht in die Wertung,
+   von 5 Aufgaben 1 erledigt + 4 richtig = 100 %) ---------- */
+console.log('„Erledigt“ im Abschlussmodul (Jens 10.12.)');
+// o: {day, start, normal (eine andere Übung starten: dort kein „Erledigt“), loese, weiter, fertig, done, pct (gespeicherte Prozent), stand}
+async function erlTest(name, file, o) {
+  await step('Erledigt ' + name, async () => {
+    const { page, ctx } = await open(file, { day: o.day });
+    const sicht = () => ev(page, `(()=>{Ueberspringen.pruef();const b=document.querySelector('[data-ub="erl"]');return !!b&&!b.hidden&&b.offsetParent!==null})()`);
+    await ev(page, `(()=>{${o.normal}})()`); await page.waitForTimeout(100);
+    check(!(await sicht()), `${name}: in normalen Übungen gibt es kein „Erledigt“`);
+    await ev(page, `(()=>{${o.start}})()`); await page.waitForTimeout(100);
+    check(await sicht(), `${name}: in der Probe steht oben „Erledigt ✓“`);
+    const n0 = await ev(page, o.anzahl), k0 = await ev(page, o.key), s0 = await ev(page, `JSON.stringify(${o.stand})`);
+    await page.click('[data-ub="erl"]'); await page.waitForTimeout(100);
+    check(await ev(page, `(${o.key})===${JSON.stringify(k0)}&&!(R.erledigt||[]).length&&/Sicher/.test(document.querySelector('[data-ub="erl"]').textContent)`), `${name}: erstes Tippen fragt nur „Sicher?“, nichts passiert`);
+    await page.click('[data-ub="erl"]'); await page.waitForTimeout(100);
+    check(await ev(page, `R.erledigt.length===1&&(${o.key})!==${JSON.stringify(k0)}`), `${name}: zweites Tippen markiert die Aufgabe als erledigt, nächste Aufgabe kommt`);
+    check(await ev(page, `JSON.stringify(${o.stand})`) === s0, `${name}: „Erledigt“ speichert nichts (weder richtig noch falsch)`);
+    check(await ev(page, o.anzahl) === n0 - 1, `${name}: die Probe hat jetzt eine Aufgabe weniger`);
+    await ev(page, `(()=>{${o.loese}})()`); await page.waitForTimeout(50);
+    check(!(await sicht()), `${name}: nach der Antwort ist „Erledigt“ weg`);
+    for (let i = 0; i < 300 && !(await ev(page, o.fertig)); i++) await ev(page, `(()=>{${o.weiter};if(!(${o.fertig})){${o.loese}}})()`);
+    await page.waitForTimeout(100);
+    const r = await ev(page, `({done:${o.done},pct:${o.pct},txt:document.querySelector('.result').textContent})`);
+    check(r.done, `${name}: Rest richtig = Probe im Plan abgehakt`);
+    check(r.pct === 100, `${name}: Ergebnis 100 % (die erledigte Aufgabe zählt nicht, gespeichert: ${r.pct} %)`);
+    check(/1 Aufgabe als erledigt markiert/.test(r.txt) && /nicht in die Wertung/.test(r.txt) && !/übersprungen/.test(r.txt), `${name}: Ergebnis sagt „1 Aufgabe als erledigt markiert … nicht in die Wertung“`);
+    if (o.bild) await page.screenshot({ path: `/tmp/erl-${o.bild}-ergebnis.png` });
+    await ctx.close();
+  });
+}
+await erlTest('Mathe', 'mathe.html', { day: '2026-12-10', normal: `startStep('pd.rechnen')`, start: `startStep('probe')`, stand: 'Object.assign({},S,{updatedAt:0})',
+  anzahl: 'R.tasks.length', key: MA_KEY, loese: MA_LOESE, weiter: MA_WEITER, fertig: `!!document.querySelector('.result')`,
+  done: `isDone('probe')`, pct: `S.tests[stepKey('probe')].last`, bild: 'mathe' });
+await erlTest('Englisch', 'englisch.html', { day: '2026-12-17', normal: `startItem(itemsFor(dayKey()).find(x=>x.t!=='probe'));${EN_START}`, start: `startItem(itemsFor(dayKey()).find(x=>x.t==='probe'))`, stand: 'S',
+  anzahl: `R.steps.filter(s=>s.k==='task').length`, key: EN_KEY, loese: EN_LOESE, weiter: EN_WEITER, fertig: `!!document.querySelector('.result')`,
+  done: `isDone(itemsFor(dayKey()).find(x=>x.t==='probe'))`, pct: `S.res[itemKey(itemsFor(dayKey()).find(x=>x.t==='probe'))].last`, bild: 'englisch' });
+await step('Erledigt Sonderfälle', async () => {
+  // alles als erledigt markiert: Probe gilt als gemacht, aber es wird kein Ergebnis gespeichert (keine erfundenen Prozent)
+  const t = await open('mathe.html', { day: '2026-12-10' });
+  const x = await ev(t.page, `(()=>{const p0=JSON.stringify(S.probe),t0=JSON.stringify(S.tests);startStep('probe');let g=0;
+    while(document.querySelector('[data-ub="erl"]')&&!document.querySelector('.result')&&g++<60){Ueberspringen.pruef();const b=document.querySelector('[data-ub="erl"]');b.click();b.click()}
+    return {done:isDone('probe'),txt:document.querySelector('.result').textContent,probe:JSON.stringify(S.probe)===p0,tests:JSON.stringify(S.tests)===t0}})()`);
+  check(x.done && /Alles als erledigt markiert/.test(x.txt) && x.probe && x.tests, 'Mathe: alles erledigt = Probe abgehakt, aber kein Ergebnis und keine Prozent gespeichert');
+  // Überspringen bleibt wie bisher: mit Übersprungenem kein Abhaken, auch wenn daneben etwas erledigt ist
+  const y = await ev(t.page, `(()=>{S.done={};startStep('probe');const b=document.querySelector('[data-ub="erl"]');b.click();b.click();document.querySelector('[data-ub="los"]').click();
+    let g=0;while(!document.querySelector('.result')&&g++<100){${MA_LOESE};${MA_WEITER}}
+    return {done:isDone('probe'),txt:document.querySelector('.result').textContent}})()`);
+  check(!y.done && /übersprungen/.test(y.txt) && /als erledigt markiert/.test(y.txt), 'Mathe: erledigt + übersprungen = noch nicht abgehakt (Übersprungenes bleibt offen)');
+  await t.ctx.close();
 });
 
 await browser.close(); server.close();

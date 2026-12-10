@@ -602,6 +602,14 @@ const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOT
 const fmtP=x=>String(Math.round(x*2)/2).replace('.',','); // Punkte wie in der Schule auf halbe gerundet
 
 let DATA = [], GLN = null;
+// Jens 10.12.: derselbe Vokabeltrainer auch für Englisch (index.html?sprache=en). Gleicher Code, eigene Wörter, eigener Lernstand.
+// Alles Sprachtypische (Stimme, Lob, Akzente, Artikel) hängt an SP. Änderungen am Trainer gelten damit automatisch für beide Sprachen.
+const EN = new URLSearchParams(location.search).get('sprache')==='en';
+const SP = EN ? {id:'en',name:'Englisch',auf:'auf Englisch',lang:'en',voice:'en-GB',vre:/^en[-_]GB/i,vre2:/^en/i,buch:'Green Line 1',
+    praise:['Great!','Well done!','Super!','Brilliant!','Perfect!','Excellent!','Fantastic!'],comfort:['Never mind!','Keep going!','Good try!'],fast:'Almost!'}
+  : {id:'fr',name:'Französisch',auf:'auf Französisch',lang:'fr',voice:'fr-FR',vre:/^fr[-_]FR/i,vre2:/^fr/i,buch:'Vokabelheft',
+    praise:['Super !','Bravo !','Génial !','Très bien !','Parfait !','Excellent !','Chapeau !'],comfort:['Pas grave !','Courage !','On continue !'],fast:'Presque !'};
+const VT_EN_LS='lernapp-vt-en'; // Englisch-Trainer legt hier seinen Tagesstand fürs Icon auf der Startseite ab
 
 /* ---------- Buchstruktur ---------- */
 const OUTLINE = [
@@ -680,20 +688,20 @@ function unitComplete(u){
 }
 
 /* ---------- Speicher ---------- */
-const LS = 'emma-vokabeln-v2'; // v2: Neustart am 29.11.2026, alle Zähler auf Null
+const LS = EN ? 'emma-vokabeln-en-v1' : 'emma-vokabeln-v2'; // v2: Neustart am 29.11.2026, alle Zähler auf Null
 const DAY = 86400000;
 const INTERVAL = [0,0,1,2,4,8]; // Tage bis zur nächsten Abfrage, je Box (Jens 29.11.: öfter wiederholen)
 function freshState(){return {v:1,cards:{},days:{},met:{},xp:0,stars:0,stickers:{},gold:{},postcards:{},gln:{blocks:{},tasks:{},date:null},
   settings:{name:'Emma',dir:'mix',goal:20,typing:true,sound:true,speech:true,log:true},updatedAt:0,resetAt:0}}
 function mergeDefaults(s){const f=freshState();return Object.assign(f,s,{settings:Object.assign(f.settings,s&&s.settings||{})})}
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return mergeDefaults(JSON.parse(r))}catch(e){}return null}
-let S = loadLocal() || (()=>{const f=freshState();try{const o=JSON.parse(localStorage.getItem('emma-vokabeln-v1')||'null');if(o&&o.settings)f.settings=Object.assign(f.settings,o.settings)}catch(e){}return f})();
+let S = loadLocal() || (()=>{const f=freshState();if(EN)return f;try{const o=JSON.parse(localStorage.getItem('emma-vokabeln-v1')||'null');if(o&&o.settings)f.settings=Object.assign(f.settings,o.settings)}catch(e){}return f})();
 let saveTimer = null;
 let TEST=false, EMMA_S=null; // Testmodus für Eltern: Kopie von Emmas Stand, wird nie gespeichert
 function save(){S.updatedAt=Date.now();if(TEST)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}scheduleSync()}
 /* ---------- Sync mit Supabase (Familiencode, kein Login) ---------- */
 // Nur der öffentliche Publishable Key steht hier. Alle Daten liegen hinter RPC-Funktionen, die den Familiencode prüfen.
-const SB_URL='https://enangfkkstfsjvufzign.supabase.co', SB_KEY='sb_publishable_dz2OLkKBs1cF-lmpHoq1Fw_m9l-bc-G', FACH='franzoesisch';
+const SB_URL='https://enangfkkstfsjvufzign.supabase.co', SB_KEY='sb_publishable_dz2OLkKBs1cF-lmpHoq1Fw_m9l-bc-G', FACH=EN?'englischvok':'franzoesisch';
 const LS_CODE='lernapp-familiencode', LS_REV='lernapp-rev-'+FACH, LS_INHALT='lernapp-inhalt-'+FACH;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -859,15 +867,23 @@ function chooseType(it,pool){
 }
 const answerOf = it => it.dir==='fd' ? it.card.d : it.card.f;
 const promptOf = it => it.dir==='fd' ? it.card.f : it.card.d;
-function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false,newWant=0}={}){
+function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false,newWant=0,plan=null}={}){
   const now=Date.now(); let all=[]; lids.forEach(l=>all.push(...itemsOf(l)));
   if(only) all=all.filter(it=>only.has(it.lid+'#'+it.cid)); // Lernset: nur die gewählten Wörter
-  const due=all.filter(it=>{const s=st(it.key);return s.b>=1&&s.due<=now})
+  const wk=it=>it.lid+'#'+it.cid;
+  let due=all.filter(it=>{const s=st(it.key);return s.b>=1&&s.due<=now})
     .sort((a,b)=>st(a.key).b-st(b.key).b||st(a.key).due-st(b.key).due);
+  // Hausaufgabe mit Datum (Jens 10.12.: höchstens 15 Wörter pro Tag): nur die Wiederholungen, die heute im Plan stehen
+  if(plan) due=due.filter(it=>plan.wdh.has(wk(it)));
+  if(plan) newWant=plan.neu;
   let picked=due.slice(0,size-Math.min(6,newWant)), extra=false; // Hausaufgabe mit Datum: Platz für die neuen Wörter des Tages lassen
   if(picked.length<size){
-    const fresh=all.filter(isNewOk);
-    const cap=noNew?0:newWant?Math.min(6,newWant):due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
+    let fresh=all.filter(isNewOk);
+    if(plan){ // angefangene Wörter (eine Richtung fehlt noch) zählen nicht als neu; ganz neue nur so viele, wie heute dran sind
+      const seenW=new Set(all.filter(it=>st(it.key).b>0).map(wk));
+      fresh=fresh.filter(it=>seenW.has(wk(it))).concat(fresh.filter(it=>!seenW.has(wk(it))).slice(0,Math.min(6,plan.neu)));
+    }
+    const cap=plan?fresh.length:noNew?0:newWant?Math.min(6,newWant):due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
     picked=picked.concat(fresh.slice(0,Math.min(cap,size-picked.length)));
   }
   if(!picked.length){
@@ -946,20 +962,20 @@ function beep(ok){
 }
 const canSpeak = 'speechSynthesis' in window;
 let frVoice=null;
-function loadVoices(){try{const v=speechSynthesis.getVoices();frVoice=v.find(x=>/^fr[-_]FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}catch(e){}}
+function loadVoices(){try{const v=speechSynthesis.getVoices();frVoice=v.find(x=>SP.vre.test(x.lang))||v.find(x=>SP.vre2.test(x.lang))||null}catch(e){}}
 if(canSpeak){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
 function speakSeq(t,force){
   // Hörverstehen: läuft auch, wenn das Vorlesen in den Einstellungen aus ist. Dialoge werden an „–“ getrennt.
   if(!canSpeak||(!force&&!S.settings.speech)) return;
   try{speechSynthesis.cancel();
     String(t).split(/\s*[–—]\s+/).map(x=>x.trim()).filter(Boolean).forEach((part,i)=>{
-      const u=new SpeechSynthesisUtterance(part.replace(/…/g,''));u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.85;u.pitch=i%2?1.15:1;speechSynthesis.speak(u)});
+      const u=new SpeechSynthesisUtterance(part.replace(/…/g,''));u.lang=SP.voice;if(frVoice)u.voice=frVoice;u.rate=.85;u.pitch=i%2?1.15:1;speechSynthesis.speak(u)});
   }catch(e){}
 }
 function speak(t){
   if(!canSpeak||!S.settings.speech) return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/…/g,'').replace(/ \/ /g,', '));
-    u.lang='fr-FR'; if(frVoice)u.voice=frVoice; u.rate=.85; speechSynthesis.speak(u)}catch(e){}
+    u.lang=SP.voice; if(frVoice)u.voice=frVoice; u.rate=.85; speechSynthesis.speak(u)}catch(e){}
 }
 
 /* ---------- Darstellung ---------- */
@@ -980,7 +996,7 @@ function barHTML(s){
 }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2200)}
 
-const ui={tab:'faecher',band:'b1',sheet:null,confirmReset:false,confirmImport:false};
+const ui={tab:EN?'vokabeln':'faecher',band:'b1',sheet:null,confirmReset:false,confirmImport:false};
 
 
 function renderTabs(){
@@ -990,6 +1006,7 @@ function renderTabs(){
   $('#tabs nav').innerHTML=tabs.map(([id,l,ic])=>'<button data-tab="'+id+'"'+(ui.tab===id?' aria-current="page"':'')+(id==='gln'?' class="glntab"':'')+'>'+ic+l+(id==='gln'&&dl!=null&&dl>=0?'<span class="tbadge num">'+(dl===0?'!':dl)+'</span>':'')+'</button>').join('');
 }
 function render(){
+  if(EN&&ui.tab!=='vokabeln'&&ui.tab!=='hausaufgabe') ui.tab='vokabeln'; // Englisch: nur das Vokabeltraining
   $('#tabs').hidden = ui.tab==='faecher'||ui.tab==='vokabeln'||ui.tab==='hausaufgabe'; // Vokabeltraining = eigener Bereich ohne Französisch-Menü
   if(ui.tab==='faecher'){ $('#app').innerHTML='<div class="view">'+viewFaecher()+'</div>'; return; }
   renderTabs();
@@ -999,6 +1016,7 @@ function render(){
   const v={home:viewHome,lessons:viewLessons,gln:viewGLN,zettel:viewZettel,album:viewAlbum,more:viewMore,hausaufgabe:viewHausaufgabe,vokabeln:viewVokabeln}[ui.tab]||viewHome;
   $('#app').innerHTML='<div class="view v-'+(v===viewHome?'home':ui.tab)+'">'+v()+'</div>';
   if(hwDirty){hwDirty=false;save()} // Tagesbeginn der Hausaufgaben merken
+  if(EN&&!TEST) vtEnMerken();
 }
 
 /* ---------- Fächer-Auswahl ---------- */
@@ -1098,6 +1116,7 @@ function viewFaecher(){
     <a class="fach link" href="${f.link}${TEST?'?test=1':''}">
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
       <span><span class="fn" style="display:block">${esc(f.name)}</span><span class="fs">${esc(f.sub)}${f.heute?f.heute():''}</span></span>
+      ${f.id==='en'?hwIcon(false,vtEnStatus(),'vten'):''}
     </a>`:`
     <div class="fach bald" aria-disabled="true">
       <span class="fl" style="background:${f.farbe}">${esc(f.kurz)}</span>
@@ -1452,20 +1471,39 @@ function setStats(x,now=Date.now()){
   return {n:W.length,neu,lern:lern+(sitzt-sicher),sicher,sitzt,offen:neu+lern,due,pct:W.length?Math.round(sum/W.length*100):0};
 }
 /* Tagesportion: Stand der ungesehenen Wörter zu Tagesbeginn wird je Set gemerkt (nur im Set, nie im Lernstand). */
-const TAG_NEU_MAX=20, TAG_MAX=15; // Richtwert pro Tag (Schülertest 6.12.: etwa 10–15 Minuten). Das Lernziel hat Vorrang (Jens 6.12.): neue Wörter werden NIE gekürzt, nur die Wiederholungen
-function setHeute(x,now=Date.now()){
+const TAG_MAX=15; // Jens 10.12.: höchstens 15 Wörter pro Tag (neue + Wiederholungen, alle Hausaufgaben zusammen), dann beobachten.
+// Das Lernziel hat Vorrang (Jens 6.12./10.12.: Pensum zu 100 %): neue Wörter werden NIE gekürzt, gekürzt werden nur die Wiederholungen.
+function setHeuteRoh(x,now){
   const s=setStats(x,now), d=tageBis(x.ziel,now), dk=dayKey(now);
   if(x.ziel==null||d<0) return {s,d,plan:false};
   let h0=x.heute&&x.heute.d===dk?x.heute:null;
   if(!h0||h0.u<s.neu||(h0.w||0)<s.due){h0={d:dk,u:Math.max(s.neu,h0?h0.u:0),w:Math.max(s.due,h0&&h0.w||0)};x.heute=h0;hwDirty=true} // Stand zu Tagesbeginn
   const u0=h0.u, w0=h0.w||0, lernTage=Math.max(1,d), quota=Math.ceil(u0/lernTage); // alle ungesehenen bis zum Vortag, Liegengebliebenes erhöht die Portion
-  const geschafft=Math.max(0,u0-s.neu), wdhSoll=Math.min(w0,Math.max(3,TAG_MAX-quota)), wiederholt=Math.max(0,w0-s.due);
+  const geschafft=Math.max(0,u0-s.neu), wiederholt=Math.max(0,w0-s.due);
   // Abschlusstest am Vortag (Hinweis auch, wenn noch neue Wörter offen sind); am Zieltag nicht nochmal, wenn er seit dem Vortag gemacht ist
   const t=(S.tests||{})['s:'+x.id], vortag=dayKey(new Date(x.ziel+'T12:00:00').getTime()-DAY);
   const testOk=!!(t&&dayKey(t.at)>=vortag), testDran=d<=1&&!testOk;
-  const fertig=geschafft>=quota&&wiederholt>=wdhSoll&&!testDran;
-  return {s,d,plan:true,quota,geschafft,wdhSoll,wiederholt,u0,testDran,testOk,testHeute:testOk,fertig,
-    angefangen:geschafft>0||wiederholt>0||testOk,zuViel:quota>TAG_NEU_MAX};
+  return {s,d,plan:true,quota,geschafft,wiederholt,u0,w0,testDran,testOk,testHeute:testOk,zuViel:quota>TAG_MAX};
+}
+function wdhBudget(x,now){ // Wiederholungen je Hausaufgabe: was nach den neuen Wörtern bis 15 übrig ist, frühestes Datum zuerst; am Abschlusstest-Tag keine (der Test fragt alle Wörter ab)
+  const L=sets().filter(y=>y.id!==x.id).concat([x]).filter(y=>y.ziel!=null&&tageBis(y.ziel,now)>=0)
+    .map(y=>({y,h:y===x?null:setHeuteRoh(y,now)})).sort((a,b)=>String(a.y.ziel).localeCompare(String(b.y.ziel))||String(a.y.id).localeCompare(String(b.y.id)));
+  L.forEach(o=>{if(!o.h)o.h=setHeuteRoh(o.y,now)});
+  let frei=TAG_MAX-L.reduce((a,o)=>a+o.h.quota,0);
+  for(const o of L){const n=o.h.testDran?0:Math.min(o.h.w0,Math.max(0,frei));frei-=n;if(o.y===x)return n}
+  return 0;
+}
+function setHeute(x,now=Date.now()){
+  const h=setHeuteRoh(x,now); if(!h.plan) return h;
+  const wdhSoll=wdhBudget(x,now), fertig=h.geschafft>=h.quota&&h.wiederholt>=wdhSoll&&!h.testDran;
+  return Object.assign(h,{wdhSoll,fertig,angefangen:h.geschafft>0||h.wiederholt>0||h.testOk});
+}
+/* Was eine Runde der Hausaufgabe heute noch enthalten darf (null = ohne Datum oder heute schon geschafft: dann frei weiterüben) */
+function hwPlan(id){
+  const x=setById(id); if(!x) return null; const h=setHeute(x); if(!h.plan||h.fertig) return null;
+  const now=Date.now(), rest=Math.max(0,h.wdhSoll-h.wiederholt);
+  const W=setWords(x).filter(w=>wSeen(w)&&wDue(w,now)).sort((a,b)=>wLevel(a)-wLevel(b));
+  return {neu:Math.max(0,h.quota-h.geschafft),wdh:new Set(W.slice(0,rest).map(w=>w.lid+'#'+w.cid))};
 }
 function setZeile(x,h){
   if(!h.plan) return x.ziel?(h.s.neu?`Datum vorbei · ${h.s.neu} Wörter noch nie gesehen`:'Datum vorbei · jetzt bei „Vergangene Vokabeln“'):(h.s.due?`${h.s.due} Wörter zum Wiederholen`:h.s.neu?`${h.s.neu} neue Wörter warten`:'Alles gesehen, weiter wiederholen');
@@ -1483,13 +1521,17 @@ function hwStatus(){ // fürs Icon auf der Startseite
 }
 function zielText(x){if(!x.ziel)return 'ohne Datum';const d=tageBis(x.ziel);return 'bis '+datumKurz(x.ziel)+(d>1?` · noch ${d} Tage`:d===1?' · morgen':d===0?' · heute':'')}
 const KARTEI_SVG='<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="5" width="26" height="19" rx="3" fill="#fff" opacity=".55" transform="rotate(8 22 14)"/><rect x="5" y="13" width="28" height="21" rx="3" fill="#fff"/><path d="M10 20h18M10 25h13" stroke="#d9822b" stroke-width="2.4" stroke-linecap="round"/><path d="M5 17h28" stroke="#e0362c" stroke-width="1.4"/></svg>';
-function hwIcon(unter){ // Jens 6.12.: quadratisch, 25 % kleiner als das Fachicon, darunter „Vokabeltraining“
-  const h=hwStatus()||{plan:0}; const u=unter?' unter':''; // immer sichtbar (Jens 6.12.), führt ins Vokabeltraining
+function hwIcon(unter,hs,act='vt'){ // Jens 6.12.: quadratisch, 25 % kleiner als das Fachicon, darunter „Vokabeltraining“
+  const h=(hs===undefined?hwStatus():hs)||{plan:0}; const u=unter?' unter':''; // immer sichtbar (Jens 6.12.), führt ins Vokabeltraining
   const ok=h.plan&&!h.offen, cls=!h.plan?'':ok?' a-gruen':h.angefangen?' a-orange':' a-rot';
   const badge=!h.plan?'':`<b class="hwb${cls}">${ok?ICON.check:h.woerter}</b>`;
   const tt=!h.plan?'Vokabeltraining':ok?'Vokabeltraining: für heute geschafft':'Vokabeltraining: heute noch '+h.woerter+' Wörter';
-  return `<span class="hwi${u}" role="button" data-act="vt" title="${tt}" aria-label="${tt}"><span class="hwq">${KARTEI_SVG}${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
+  return `<span class="hwi${u}" role="button" data-act="${act}" title="${tt}" aria-label="${tt}"><span class="hwq">${KARTEI_SVG}${badge}</span><span class="hwlbl">Vokabeltraining</span></span>`;
 }
+// Englisch-Trainer (Jens 10.12.): Tagesstand fürs Icon in der Englisch-Kachel merken (nur diese Zusammenfassung, nie der Lernstand)
+function vtEnMerken(){try{const h=hwStatus();localStorage.setItem(VT_EN_LS,JSON.stringify(Object.assign({d:dayKey(),ziele:sets().map(x=>x.ziel).filter(Boolean)},h||{plan:0})))}catch(e){}}
+function vtEnStatus(){try{const h=JSON.parse(localStorage.getItem(VT_EN_LS)||'null');if(!h)return null;if(h.d===dayKey())return h;
+  return (h.ziele||[]).some(z=>z>=dayKey())?{plan:1,offen:1,woerter:'!',angefangen:false}:null}catch(e){return null}} // Stand von gestern: heute noch nicht geöffnet, Hausaufgabe läuft = rot mit „!“
 /* Vergangene Vokabeln (Jens 6.12.): alle Wörter aus Hausaufgaben, deren Datum vorbei ist, automatisch in zwei Gruppen nach Lernstand.
    „Die kann ich gut“ = in beiden Richtungen mindestens Box 3 (nach einem Fehler fällt ein Wort 2 Boxen zurück und rutscht damit meist wieder nach unten). */
 function vergWoerter(){const seen=new Set(),out=[];sets().filter(x=>x.ziel&&tageBis(x.ziel)<0).forEach(x=>setWords(x).forEach(w=>{const k=w.lid+'#'+w.cid;if(seen.has(k))return;seen.add(k);out.push(w)}));return out}
@@ -1517,8 +1559,8 @@ function vsegOpen(seg){
 }
 function viewVokabeln(){ // eigener Bereich (Jens 6.12.: nicht mit Französisch-Lektionen/GLN vermischen)
   return `<button class="back" data-act="vtback">${ICON.back}Alle Fächer</button>
-  <div class="hello"><div><div class="eyebrow">Französisch · Vokabelheft</div><h1>Vokabeltraining</h1></div></div>
-  <p class="erk">Deine Vokabel-Hausaufgaben aus dem Vokabelheft</p>
+  <div class="hello"><div><div class="eyebrow">${SP.name} · ${SP.buch}</div><h1>Vokabeltraining</h1></div></div>
+  <p class="erk">Deine Vokabel-Hausaufgaben ${EN?'aus dem Green-Line-Buch':'aus dem Vokabelheft'}</p>
   ${hwPanel()}
   ${vergPanel()}`;
 }
@@ -1537,12 +1579,12 @@ function hwPanel(){
 }
 /* --- Neue Hausaufgabe / bearbeiten --- */
 const lidsMitWoertern=()=>ORDER.filter(l=>LESSONS[l].lesson.karten.length);
-function lidName(lid){const L=LESSONS[lid],l=L.lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);
+function lidName(lid){if(EN){const L=LESSONS[lid];return L.unit.titel+' · '+L.lesson.titel}const L=LESSONS[lid],l=L.lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);
   return m?'Module '+m[1]:L.unit.titel+' '+(v?'Volet '+v[1]:l.typ==='Thema'?'Thema':l.typ==='Start'?'Start':l.typ)}
-function lidKurz(lid){const l=LESSONS[lid].lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);return (m?'Module '+m[1]:v?'Volet '+v[1]:l.typ)+' · '+l.titel}
-function lidLang(lid){return lidName(lid)+(/-m\d/.test(lid)?' · '+LESSONS[lid].lesson.titel:'')}
+function lidKurz(lid){if(EN)return LESSONS[lid].lesson.titel+' · S. '+LESSONS[lid].lesson.seiten;const l=LESSONS[lid].lesson,v=/-v(\d)$/.exec(l.id),m=/-m(\d)/.exec(l.id);return (m?'Module '+m[1]:v?'Volet '+v[1]:l.typ)+' · '+l.titel}
+function lidLang(lid){if(EN)return lidName(lid);return lidName(lid)+(/-m\d/.test(lid)?' · '+LESSONS[lid].lesson.titel:'')}
 function hwVorschlag(f){const a=lidName(f.von.lid),b=lidName(f.bis.lid);if(a===b)return a;const ua=LESSONS[f.von.lid].unit,ub=LESSONS[f.bis.lid].unit;
-  return ua===ub&&a.startsWith(ua.titel)&&b.startsWith(ua.titel)?a+' bis '+b.slice(ua.titel.length+1):a+' bis '+b}
+  return ua===ub&&a.startsWith(ua.titel)&&b.startsWith(ua.titel)?a+' bis '+b.slice(ua.titel.length).replace(/^\s*·?\s*/,''):a+' bis '+b}
 function hwNeu(id){
   const x=id&&setById(id);
   if(x) ui.hf={id:x.id,von:Object.assign({},x.von),bis:Object.assign({},x.bis),name:x.name,ziel:x.ziel||'',genau:x.von.cid!=null||x.bis.cid!=null};
@@ -1578,7 +1620,7 @@ function viewHausaufgabe(){
   <section class="panel hwform">
     <label class="hwl"><span>Bis wann?</span><input type="date" data-hf="ziel" min="${heute}" value="${esc(f.ziel)}"></label>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost${f.ziel?'':' on'}" data-act="hwohne" aria-pressed="${!f.ziel}">Ohne Datum</button>
-      <span class="muted small grow hwpro">${f.ziel?(d=>{const pro=Math.ceil(neu/Math.max(1,d));return (d>1?`Die neuen Wörter werden auf ${d} Tage verteilt: <b>ca. ${pro} neue Wörter pro Tag</b>${pro>TAG_NEU_MAX?' – das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}. Am Tag davor kommt ein Abschlusstest.`:`<b>Alle ${neu} neuen Wörter kommen heute dran.</b>${neu>TAG_NEU_MAX?' Das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}`)})(tageBis(f.ziel)):'Ohne Datum übst du so lange, wie du willst.'}</span></div>
+      <span class="muted small grow hwpro">${f.ziel?(d=>{const pro=Math.ceil(neu/Math.max(1,d));return (d>1?`Die neuen Wörter werden auf ${d} Tage verteilt: <b>ca. ${pro} neue Wörter pro Tag</b>${pro>TAG_MAX?' – das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}. Am Tag davor kommt ein Abschlusstest.`:`<b>Alle ${neu} neuen Wörter kommen heute dran.</b>${neu>TAG_MAX?' Das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}`)})(tageBis(f.ziel)):'Ohne Datum übst du so lange, wie du willst.'}</span></div>
     <label class="hwl"><span>Name</span><input type="text" data-hf="name" maxlength="40" placeholder="${esc(hwVorschlag(f))}" value="${esc(f.name)}"></label>
   </section>
   <div class="controls"><button class="btn ghost" data-act="hwzurueck">Abbrechen</button><button class="btn" data-act="hwspeichern"${W.length?'':' disabled'}>Speichern</button></div>`;
@@ -1603,13 +1645,18 @@ function hwOpen(id){
       <div class="hwheute${!h.plan?'':h.fertig?' a-gruen':h.angefangen?' a-orange':' a-rot'}">${esc(setZeile(x,h))}</div>
       ${h.plan&&h.zuViel&&!h.fertig?`<span class="muted small"><b>Heute sind es ${h.quota} neue Wörter, das ist viel.</b> Damit du bis zum Test alle Wörter kennst, kommen sie trotzdem alle dran.</span>`:''}
       <div class="controls"><button class="btn" data-act="hwgo" data-sid="${esc(x.id)}">Üben</button><button class="btn examen" data-act="hwtest" data-sid="${esc(x.id)}">${ICON.target} Abschlusstest</button></div>
-      <span class="muted small">${testInfo('s:'+x.id)}Im Abschlusstest kommen alle ${s.n} Wörter einmal, und du schreibst sie auf Französisch.</span>
+      <span class="muted small">${testInfo('s:'+x.id)}Im Abschlusstest kommen alle ${s.n} Wörter einmal, und du schreibst sie ${SP.auf}.</span>
       <div class="row" style="gap:8px"><button class="btn ghost" data-act="hwedit" data-sid="${esc(x.id)}">Ändern</button><button class="btn ghost${ui.confirmDel===x.id?' armed':''}" data-act="hwdel" data-sid="${esc(x.id)}">${ui.confirmDel===x.id?'Wirklich löschen? Nochmal tippen':'Löschen'}</button></div></div>
     <div class="list">${W.map(w=>{const lv=wLevel(w),head=w.lid!==lastLid?`<div class="eyebrow hwlh">${esc(lidLang(w.lid))}</div>`:'';lastLid=w.lid;
       return head+`<div class="word"><span class="dt ${lv>=3?'s4':lv>=1?'s2':''}"></span><span class="fr">${frHTML(w.c.f,w.c.g)}</span><span class="de">${esc(w.c.d)}</span></div>`}).join('')}</div>
   </div></div>`;
 }
-function hwNewWant(id){const x=setById(id);if(!x)return 0;const h=setHeute(x);return h.plan?Math.max(0,h.quota-h.geschafft):0}
+function hwErgebnis(id){ // Rundenende: Stand der Hausaufgabe heute (Schülertest 6.12.)
+  const x=setById(id); if(!x) return ''; const h=setHeute(x); if(!h.plan) return '';
+  const rest=Math.max(0,h.quota-h.geschafft)+Math.max(0,h.wdhSoll-h.wiederholt);
+  const t=h.fertig?'Für heute geschafft! Alles Weitere ist freiwillig.':rest?`Heute noch ${rest} ${rest===1?'Wort':'Wörter'}${h.testDran?' und der Abschlusstest':''}.`:'Heute fehlt nur noch der Abschlusstest.';
+  return `<div class="hwheute${h.fertig?' a-gruen':' a-orange'}" style="width:100%"><b>Hausaufgabe „${esc(x.name)}“:</b> ${t}</div>`;
+}
 function hwGo(id,test){const x=setById(id);if(!x)return;startRound(setLids(x),(test?'Abschlusstest: ':'')+x.name,test?'test':null,{set:x.id,only:setOnly(x)})}
 function hwWdh(seg){const G=vergGruppen(),L=seg==='gut'?G.gut:G.nicht;if(!L.length)return toast('Hier ist gerade kein Wort.');const only=new Set(L.map(w=>w.lid+'#'+w.cid)),lids=[...new Set(L.map(w=>w.lid))];startRound(lids,seg==='gut'?'Die kann ich gut':'Die sitzen noch nicht',null,{only,noNew:seg==='gut',wdh:true,seg})}
 function mergeLernsets(m,o){ // gleiche id: neuere Änderung gewinnt, Löschen (weg) bleibt; Tagesbeginn: gleicher Tag = größerer Wert
@@ -1625,11 +1672,11 @@ function mergeLernsets(m,o){ // gleiche id: neuere Änderung gewinnt, Löschen (
 /* ---------- Üben ---------- */
 let R=null;
 const play=$('#play');
-const PRAISE=['Super !','Bravo !','Génial !','Très bien !','Parfait !','Excellent !','Chapeau !'];
-const COMFORT=['Pas grave !','Courage !','On continue !'];
+const PRAISE=SP.praise;
+const COMFORT=SP.comfort;
 function startRound(lids,title,mode,opt={}){
   closeSheet();
-  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,newWant:opt.set?hwNewWant(opt.set):0});
+  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,plan:opt.set?hwPlan(opt.set):null});
   if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
   R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,spaeter:[],first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test',opt,set:opt.set||null,wdh:!!opt.wdh};
   R.start=Date.now(); logEv('runde',{m:mode==='test'?'test':'vok',ti:title,n:R.total});
@@ -1656,8 +1703,8 @@ function nextItem(){
   const inner=$('#playInner');
   const fr=it.dir==='fd';
   const promptHTML = fr ? frHTML(it.card.f,it.card.g) : esc(it.card.d);
-  const promptLabel = fr ? 'Französisch' : 'Deutsch';
-  const askLabel = fr ? 'Was heißt das auf Deutsch?' : 'Wie heißt das auf Französisch?';
+  const promptLabel = fr ? SP.name : 'Deutsch';
+  const askLabel = fr ? 'Was heißt das auf Deutsch?' : 'Wie heißt das '+SP.auf+'?';
   const sayBtn = canSpeak&&S.settings.speech ? `<button class="say" data-act="say" aria-label="Vorlesen">${ICON.speak}</button>` : '';
   const isNew = st(it.key).b===0 && !it.retry;
   let body='';
@@ -1670,7 +1717,7 @@ function nextItem(){
     body=`<div class="karte" id="karte"><div class="karte-in">
       <div class="seite vorne"><div class="kopf"><span>${isNew?'Neues Wort · ':''}${promptLabel}</span>${fr?sayBtn:''}</div>
         <div class="wort"><div class="big">${promptHTML}</div><div class="sub">${askLabel}</div></div></div>
-      <div class="seite hinten"><div class="kopf"><span>${fr?'Deutsch':'Französisch'}</span>${sayBtn}</div>
+      <div class="seite hinten"><div class="kopf"><span>${fr?'Deutsch':SP.name}</span>${sayBtn}</div>
         <div class="wort">${backHTML(it)}</div></div>
     </div></div>
     <div class="controls one" id="ctl"><button class="btn wide" data-act="flip">Umdrehen</button></div>
@@ -1683,9 +1730,9 @@ function nextItem(){
       <div id="fb"></div>`;
   }else{
     body=`<div class="karte static"><div class="karte-in"><div class="seite"><div class="kopf"><span>${it.final?`Zum Schluss alles schreiben · noch ${new Set(R.queue.map(q=>q.key)).size}`:'Deutsch'}</span>${it.card.g?gChip(it.card.g):''}</div>
-      <div class="wort"><div class="big">${esc(it.card.d)}</div><div class="sub">Schreib es auf Französisch${it.card.g?', mit Artikel':''}.</div></div></div></div></div>
-      <div class="typer"><input type="text" id="typed" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="fr" enterkeyhint="done" aria-label="Deine Antwort auf Französisch">
-      <div class="accents">${['é','è','ê','à','â','ç','ô','î','ï','ù','û','ë','œ',"'"].map(a=>`<button data-act="acc" data-val="${a}" aria-label="${a} einfügen">${a}</button>`).join('')}</div></div>
+      <div class="wort"><div class="big">${esc(it.card.d)}</div><div class="sub">Schreib es ${SP.auf}${it.card.g?', mit Artikel':''}.</div></div></div></div></div>
+      <div class="typer"><input type="text" id="typed" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="${SP.lang}" enterkeyhint="done" aria-label="Deine Antwort ${SP.auf}">
+      ${EN?'':`<div class="accents">${['é','è','ê','à','â','ç','ô','î','ï','ù','û','ë','œ',"'"].map(a=>`<button data-act="acc" data-val="${a}" aria-label="${a} einfügen">${a}</button>`).join('')}</div>`}</div>
       <div id="fb"></div>
       <div class="controls" id="ctl"><button class="btn ghost" data-act="giveup">Weiß ich nicht</button><button class="btn" data-act="check">Prüfen</button></div>`;
   }
@@ -1740,7 +1787,7 @@ function advance(){if(R.answered)Zurueck.merk(R,$('#playInner .stage'));R.queue.
 function feedback(ok,extraHTML,near,fast){
   const it=R.cur;
   const fb=$('#fb'); if(!fb) return;
-  fb.innerHTML=`<div class="fb ${fast?'fast':ok?'ok':'no'} pop"><span class="head">${fast||(!ok&&near)?'Presque !':ok?pick(PRAISE):pick(COMFORT)}</span>
+  fb.innerHTML=`<div class="fb ${fast?'fast':ok?'ok':'no'} pop"><span class="head">${fast||(!ok&&near)?SP.fast:ok?pick(PRAISE):pick(COMFORT)}</span>
     ${extraHTML||''}${ok?'':`<span>Richtig ist: ${it.dir==='fd'?esc(it.card.d):frHTML(it.card.f,it.card.g)}</span><span class="muted small">${it.test?'Kein Problem, das Wort übst du ab jetzt in den Runden.':it.final?'Das Wort kommt am Ende nochmal.':'Die Karte kommt in dieser Runde nochmal.'}</span>`}</div>`;
   const ctl=$('#ctl');
   const btn=`<button class="btn wide ${ok&&!fast?'ok':''}" data-act="next">Weiter</button>`;
@@ -1751,7 +1798,7 @@ function feedback(ok,extraHTML,near,fast){
 }
 function normA(s){return s.toLowerCase().replace(/[’`´]/g,"'").replace(/…|\.\.\./g,' ').replace(/[«»"!?.,;:¿¡()]/g,' ').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim()}
 const noAcc = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe');
-const ART=/^(le |la |les |l'|un |une |des )/;
+const ART=EN?/^(to |a |an |the )/:/^(le |la |les |l'|un |une |des )/; // Englisch: fehlendes „to“ oder Artikel = ½ Punkt wie im Französischen
 function checkAnswer(input,f){
   const a=normA(input); if(!a) return {ok:false,kind:'empty'};
   // Zusätze wie „+ Infinitiv“, „qc“, „qn“ oder Klammern muss Emma nicht mitschreiben (Schülertest 6.12.)
@@ -1773,14 +1820,16 @@ function checkTyped(){
   const own = !res.ok ? `<span>Deine Antwort: <s>${esc(inp.value.trim())}</s></span>` : '';
   const close1 = res.kind==='wrong' && R.cur.card.f.split(' / ').some(x=>lev(normA(x),normA(inp.value))===1) ? '<span>Nur ein Buchstabe ist anders. Schau genau hin!</span>' : '';
   const extra = own + close1 + (res.kind==='accent' ? `<span>Fast perfekt, ½ Punkt. Achte auf die Akzente: ${frHTML(R.cur.card.f,R.cur.card.g)}</span>` :
-                res.kind==='article' ? `<span>Das Wort stimmt, aber der Artikel fehlt: ½ Punkt.</span>` : '');
+                res.kind==='article' ? `<span>Das Wort stimmt, aber ${EN&&/^to /.test(R.cur.card.f)?'das „to“':'der Artikel'} fehlt: ½ Punkt.</span>` : '');
   feedback(res.ok,extra,!!close1||res.kind==='article',res.kind==='accent'); // nur Akzent fehlt: orange „Presque !“ statt grün
 }
 /* Weiter-Button sagt genau, was als Nächstes kommt (Jens: "Noch eine Runde" war unklar) */
 function nextVokLabel(lids,o={}){
-  const r=buildRound(lids,{only:o.only,noNew:o.noNew,newWant:o.set?hwNewWant(o.set):0}); if(r.extra) return 'Alles nochmal üben';
+  const pl=o.set?hwPlan(o.set):null, frei=o.set&&!pl&&setById(o.set)&&setHeute(setById(o.set)).fertig;
+  const r=buildRound(lids,{only:o.only,noNew:o.noNew,plan:pl}); if(r.extra) return frei?'Freiwillig weiterüben':'Alles nochmal üben';
   const w=x=>x.lid+'#'+x.cid, nset=new Set(r.items.filter(x=>x.type==='intro').map(w)), neu=nset.size, wdh=new Set(r.items.filter(x=>!nset.has(w(x))).map(w)).size;
-  return neu&&wdh?`Weiter: ${wdh} festigen + ${neu} neue`:neu?`Weiter: ${neu} neue Wörter`:`Weiter: ${wdh} Wörter festigen`;
+  const vor=frei?'Freiwillig: ':'Weiter: ';
+  return neu&&wdh?`${vor}${wdh} festigen + ${neu} neue`:neu?`${vor}${neu} neue Wörter`:`${vor}${wdh} Wörter festigen`;
 }
 function nextGlnLabel(id){
   const all=blockTasks(id), T=gst().tasks||{}, neu=all.filter(t=>!(t.key in T)).length, f=all.filter(t=>(t.key in T)&&T[t.key]<1).length;
@@ -1820,6 +1869,7 @@ R.spaeter=R.spaeter||[];
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Die Wörter unten übst du jetzt in den Runden, dann klappt der Test beim nächsten Mal.':'Das üben wir nochmal, dann klappt es.'}</p>`}
     <p style="margin:0;font-weight:700">${R.test?(sk?'':testBadge(acc))+fmtP(right)+' von '+n+' Punkten im Test.':fmtP(right)+' von '+n+' Punkten beim ersten Versuch.'}</p>${n?noteHTML(Math.round(acc*100)):''}${Ueberspringen.ergebnis(sk)}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
+    ${R.set?hwErgebnis(R.set):''}
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
     ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter übst du jetzt nochmal':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
@@ -1827,12 +1877,12 @@ R.spaeter=R.spaeter||[];
   </div>`;
   if(newCards.length||newStk.length||R.goalJustMet) confetti(newCards.length?260:120);
 }
-function startTest(){EMMA_S=S;S=mergeDefaults(JSON.parse(JSON.stringify(S)));TEST=true;ui.confirmTest=false;document.body.classList.add('testing');$('#testbar').hidden=false;ui.tab='faecher';render();window.scrollTo(0,0)}
-function endTest(){if(!TEST)return;if(!play.hidden){play.hidden=true;document.body.style.overflow='';R=null}S=EMMA_S;EMMA_S=null;TEST=false;ui.confirmReset=ui.confirmImport=false;document.body.classList.remove('testing');$('#testbar').hidden=true;setTimeout(syncNow,300);closeSheet&&$('#sheetHost').innerHTML&&closeSheet();ui.tab='faecher';render();window.scrollTo(0,0)}
+function startTest(){EMMA_S=S;S=mergeDefaults(JSON.parse(JSON.stringify(S)));TEST=true;ui.confirmTest=false;document.body.classList.add('testing');$('#testbar').hidden=false;ui.tab=EN?'vokabeln':'faecher';render();window.scrollTo(0,0)}
+function endTest(){if(!TEST)return;if(EN){location.href='index.html';return}if(!play.hidden){play.hidden=true;document.body.style.overflow='';R=null}S=EMMA_S;EMMA_S=null;TEST=false;ui.confirmReset=ui.confirmImport=false;document.body.classList.remove('testing');$('#testbar').hidden=true;setTimeout(syncNow,300);closeSheet&&$('#sheetHost').innerHTML&&closeSheet();ui.tab='faecher';render();window.scrollTo(0,0)}
 function closePlay(){play.hidden=true;document.body.style.overflow='';R=null;render()}
 
 // Vier Stufen (figuren.js, Jens 6.12.): Smiley ab 90 %, Sonne/Regenbogen ab 75 %, Schleife ab 50 %, Häufchen nur darunter
-function figurHTML(pct){return Figur.fuer(pct,'fr',esc(S.settings.name))}
+function figurHTML(pct){return Figur.fuer(pct,SP.id,esc(S.settings.name))}
 function figCol(FG){return FG.good?'var(--mint-ink)':FG.stufe==='mittel'?'var(--ink)':'var(--tomato-ink)'}
 
 /* ---------- Merkregeln als Tabellen ---------- */
@@ -2459,7 +2509,8 @@ document.addEventListener('click',e=>{
   if(a==='vseggo') return hwWdh(t.dataset.seg);
   if(a==='hwzurueck'){ui.hf=null;ui.tab='vokabeln';render();window.scrollTo(0,0);return}
   if(a==='vt'){ui.confirmTest=false;ui.tab='vokabeln';render();window.scrollTo(0,0);return}
-  if(a==='vtback'){ui.tab='faecher';render();window.scrollTo(0,0);return}
+  if(a==='vtback'){if(EN){location.href='index.html'+(TEST?'?test=1':'');return}ui.tab='faecher';render();window.scrollTo(0,0);return}
+  if(a==='vten'){e.preventDefault();location.href='index.html?sprache=en'+(TEST?'&test=1':'');return}
   if(a==='hwgenau'){ui.hf.genau=!ui.hf.genau;if(!ui.hf.genau){ui.hf.von.cid=null;ui.hf.bis.cid=null}return render()}
   if(a==='hwohne'){ui.hf.ziel='';return render()}
   if(a==='hwspeichern') return hwSpeichern();
@@ -2492,7 +2543,7 @@ document.addEventListener('click',e=>{
       if(st(dk).b===0&&!R.queue.some(q=>q.key===dk)){R.queue.splice(Math.min(8,R.queue.length),0,Object.assign({},it,{dir:'df',key:dk,type:S.settings.typing&&canType(it.card)?'type':mcOk('df')?'mc':'flip'}));R.total++}}
     return nextItem()}
   if((a==='say'||a==='sayt'||a==='listen')&&!window._sndHint){window._sndHint=true;setTimeout(()=>toast('Hörst du nichts? Stummschalter am iPhone aus und lauter stellen.'),400)}
-  if(a==='sayt'){e.stopPropagation();if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.dataset.t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=.8;speechSynthesis.speak(u)}catch(err){}return}
+  if(a==='sayt'){e.stopPropagation();if(!canSpeak){toast('Keine Sprachausgabe auf diesem Gerät.');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.dataset.t);u.lang=SP.voice;if(frVoice)u.voice=frVoice;u.rate=.8;speechSynthesis.speak(u)}catch(err){}return}
   if(a==='say'){e.stopPropagation();return speak(R.cur.card.f)}
   if(a==='flip'){
     $('#karte').classList.add('flipped');
@@ -2573,6 +2624,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheetHost').
 function fillExport(){const ta=$('#exportCode');if(ta){try{ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){ta.value=''}}}
 
 function applyData(j){DATA=j.sets||[];GLN=j.gln||null;
+  if(EN){OUTLINE.length=0;OUTLINE.push({id:'gl1',name:'',buch:SP.buch,units:((DATA[0]||{}).units||[]).map(u=>({id:u.id,titel:u.titel,untertitel:u.untertitel}))})} // Englisch: Kapitel kommen aus den Daten
   for(const k in LESSONS)delete LESSONS[k];for(const k in UNITS)delete UNITS[k];ORDER.length=0;build()}
 async function loadContent(){
   let cached=null; try{cached=JSON.parse(lsGet(LS_INHALT)||'null')}catch(e){}
@@ -2612,9 +2664,9 @@ async function start(){
   render();
   const ok=await loadContent();
   if(!ok){$('#app').innerHTML='<div class="view"><div class="hello"><h1>Hoppla</h1></div><p class="muted">'+(cloud.status==='code'?'Der Familiencode stimmt nicht mehr.':'Die Vokabeln konnten nicht geladen werden. Beim ersten Start braucht die App Internet.')+'</p>'+(cloud.status==='code'?'<button class="btn" data-act="unpair">Code neu eingeben</button>':'')+'</div>';return}
-  if(new URLSearchParams(location.search).get('test')==='1'){history.replaceState(null,'','index.html');startTest();return} // Rückweg aus einem Fach im Testmodus
+  if(new URLSearchParams(location.search).get('test')==='1'){history.replaceState(null,'',EN?'index.html?sprache=en':'index.html');startTest();return} // Rückweg aus einem Fach im Testmodus
   render(); if(ui.tab==='more') fillExport();
-  logEv('open',{v:ui.tab}); syncNow(); loadSubRemote(); setTimeout(glnFrageZeigen,2500);
+  logEv('open',{v:ui.tab}); syncNow(); if(!EN){loadSubRemote(); setTimeout(glnFrageZeigen,2500)}
 }
 async function boot(){
   verLaden();

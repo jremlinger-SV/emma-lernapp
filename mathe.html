@@ -316,7 +316,11 @@ Zurueck.init({innen:'wrap'});
 Ueberspringen.init({kann:()=>!!(R&&R.tasks&&!R.done&&R.tasks[R.i]&&R.tasks[R.i].t!=='erkl'&&!$('#play').hidden),
   los(){const t=R.tasks.splice(R.i,1)[0];R.spaeter.push(t);R.step=0;R.stepFail=false;R.stepNear=false;R.near=0;
     LernLog.ev('ueberspr',{b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),k:(t.key||R.testKey||'mix')+'#'+(t.nr||LernLog.id(t.key&&/\.text$/.test(t.key)?t.q:(t.kind||t.t)))});showTask()},
-  nach(){if(!R||!R.spaeter.length)return;R.tasks.push(...R.spaeter);R.spaeter=[];R.step=0;showTask()}});
+  nach(){if(!R||!R.spaeter.length)return;R.tasks.push(...R.spaeter);R.spaeter=[];R.step=0;showTask()},
+  // „Erledigt ✓“ (Jens 10.12.): nur im Probe-GLN am Tag vor dem GLN. Die Aufgabe fällt ganz aus der Wertung (nicht richtig, nicht falsch, nicht gespeichert).
+  erledigtKann:()=>!!(R&&R.stepId==='probe'&&R.testKey==='probe'),
+  erledigt(){const t=R.tasks.splice(R.i,1)[0];(R.erledigt=R.erledigt||[]).push(t);R.step=0;R.stepFail=false;R.stepNear=false;R.near=0;
+    LernLog.ev('erledigt',{b:R.testKey,k:(t._m||'mix')+'#'+(t.nr||LernLog.id(t.q||t.kind||t.t))});showTask()}});
 'use strict';
 /* ---------- Schulmodus Kl. 6 (Jens 6.12.): Notenschlüssel wie bei Klassenarbeiten ---------- */
 const schulNote=p=>p>=92?1:p>=81?2:p>=67?3:p>=50?4:p>=30?5:6;
@@ -1945,14 +1949,17 @@ function next(){if(R.done&&R.tasks[R.i])Zurueck.merk(R,$('#pi'));if(R.tasks[R.i]
 function showResult(){
 R.spaeter=R.spaeter||[];
   // Übersprungenes (Jens 8.12.) zählt nicht als erledigt: pct = beantwortete Aufgaben (für Figur/Punkte), pctAlle = über alle (für Plan und Tests)
+  // „Erledigt ✓“ (Jens 10.12.): als erledigt Markiertes zählt gar nicht (weder in n noch in pct), die Probe gilt trotzdem als gemacht
+  R.erledigt=R.erledigt||[];const er=R.erledigt.length;
   const rs=R.res.filter(x=>x!=null),n=rs.length,sum=rs.reduce((a,x)=>a+x,0),sk=R.spaeter.filter(t=>t.t!=='erkl').length,pct0=n?Math.round(sum/n*100):0,pct=sk?Math.round(sum/(n+sk)*100):pct0;
   const fp=R.first.length?Math.round(R.first.reduce((a,x)=>a+x,0)/R.first.length*100):pct0;
   let gl='';
   if(R.stepId){const key=stepKey(R.stepId),old=S.tests[key]||{};if(n)S.tests[key]={best:Math.max(old.best||0,pct),last:pct,first:fp,at:Date.now()};
     if(R.mode==='test'){if(!sk)S.done[key]=S.done[key]||dayKey();
       const by={};R.tasks.forEach((t,i)=>{if(R.res[i]==null||!t._m)return;(by[t._m]=by[t._m]||[]).push(R.res[i])});
-      const weak=GLN_MODS.filter(m=>by[m]&&by[m].some(x=>x<1));weak.forEach(markWeak);S.probe={at:Date.now(),pct,weak};
-      gl=`<div class="probe">${GLN_MODS.filter(m=>by[m]).map(m=>{const ok=!weak.includes(m);return `<div><span>${esc(MOD[m].titel)}</span><span>${ok?'✓ sitzt':'💡 kommt nochmal dran'}</span></div>`}).join('')}</div>
+      const weak=GLN_MODS.filter(m=>by[m]&&by[m].some(x=>x<1));weak.forEach(markWeak);if(n)S.probe={at:Date.now(),pct,weak,er:er||undefined};
+      const erM=GLN_MODS.filter(m=>!by[m]&&R.erledigt.some(t=>t._m===m));
+      gl=`<div class="probe">${GLN_MODS.filter(m=>by[m]).map(m=>{const ok=!weak.includes(m);return `<div><span>${esc(MOD[m].titel)}</span><span>${ok?'✓ sitzt':'💡 kommt nochmal dran'}</span></div>`}).join('')}${erM.map(m=>`<div><span>${esc(MOD[m].titel)}</span><span>✓ erledigt</span></div>`).join('')}</div>
         ${weak.length?`<p class="muted">Die Themen mit 💡 stehen jetzt im Tagesplan als „Nochmal“: erst kurz erklärt, dann geübt.</p>`:'<p class="donemsg">Alles sitzt. Super vorbereitet!</p>'}`}
     else{const ok=!sk&&R.pending<=0&&(R.s==='warm'||fp>=PFLICHT);
       if(ok){S.done[key]=S.done[key]||dayKey();if(R.fix)S.fix[R.fix]=Object.assign({},S.fix[R.fix],{clr:Date.now()})}
@@ -1960,7 +1967,7 @@ R.spaeter=R.spaeter||[];
       gl=ok?'<p class="donemsg">✓ Im Tagesplan abgehakt</p>':sk&&S.done[key]?'':sk?'<p class="todo">Noch nicht abgehakt: Mach erst die übersprungenen Aufgaben, dann zählt es.</p>':R.pending>0?`<p class="todo">Noch nicht abgehakt: ${R.pending} Aufgabe${R.pending>1?'n sitzen':' sitzt'} noch nicht. Tippe auf „Nochmal“.</p>`:`<p class="todo">Noch nicht abgehakt: Beim ersten Versuch waren erst ${fp} % richtig. Probier es nochmal, ab ${PFLICHT} % ist es geschafft.</p>`;
       if(!R.fix&&R.m&&GLN_MODS.includes(R.m)&&n&&fp<80)gl+=`<p class="muted small">${esc(MOD[R.m].titel)} wackelt noch. Es kommt ${vorFixHat(R.m)&&dayKey()<'2026-12-08'?'am Di 8.12.':vorFixHat(R.m)&&dayKey()==='2026-12-08'?'heute noch':dayKey()<'2026-12-10'&&!vorFixHat(R.m)?'am Do 10.12.':'im Tagesplan'} als „Nochmal“ mit Erklärung dran.</p>`}}
   if(R.mode==='station'&&R.keys.length&&!sk)afterRound(R.keys,pct);
-  LernLog.ev('round',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n,p:pct0,sk:sk||null,ms:LernLog.ms(R.start)});
+  LernLog.ev('round',{m:R.mode,b:R.testKey||(R.m?R.m+'.'+R.s:'mix'),ti:R.title,n,p:pct0,sk:sk||null,er:er||null,ms:LernLog.ms(R.start)});
   if(R.mode==='station'&&!R.keys.length&&!sk){const ks=[...new Set(R.tasks.map(t=>t.key).filter(Boolean))];ks.forEach(k=>{const own=R.tasks.map((t,i)=>t.key===k?R.res[i]:null).filter(x=>x!=null);if(own.every(x=>x===1))afterRound([k],100)})}
   let extra='';
   if(R.mode==='test'&&!R.stepId&&n){const x=S.tests[R.testKey]||{};S.tests[R.testKey]={best:Math.max(x.best||0,pct),last:pct,at:Date.now()};
@@ -1974,9 +1981,10 @@ R.spaeter=R.spaeter||[];
       ${Zurueck.knopfErgebnis(R).replace('btn ghost','btn wide ghost')}<button class="btn wide" data-act="close">Fertig</button></div>`;return}
   const f=Figur.fuer(pct0,'de',esc(S.settings.name));
   if(sk&&!n){$('#pi').innerHTML=`<div class="result pop"><h2>Alles übersprungen</h2>${Ueberspringen.ergebnis(sk)}<button class="btn wide ghost" data-act="close">Später</button></div>`;return}
+  if(er&&!n){$('#pi').innerHTML=`<div class="result pop"><h2>Alles als erledigt markiert</h2>${Ueberspringen.erledigtErgebnis(er)}${gl}<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;return}
   const wrong=R.tasks.map((t,i)=>R.res[i]!=null&&R.res[i]<1?t:null).filter(Boolean);
   $('#pi').innerHTML=`<div class="result pop">${f.svg}<h2>${f.say}</h2>
-    <p class="big num">${fmtP(sum)} von ${n} Punkten</p>${noteHTML(pct0)}${Ueberspringen.ergebnis(sk)}${extra}${gl}
+    <p class="big num">${fmtP(sum)} von ${n} Punkten</p>${noteHTML(pct0)}${Ueberspringen.erledigtErgebnis(er)}${Ueberspringen.ergebnis(sk)}${extra}${gl}
     ${R.mode==='station'&&R.s==='rechnen'?`<p class="muted">Du bist jetzt auf Stufe ${stOf(R.m+'.rechnen').stufe||1} von 3.</p>`:''}
     ${wrong.length&&R.mode==='test'&&!R.stepId?`<p class="muted small">Noch üben: ${wrong.some(t=>t.nr)?'Aufgabe '+wrong.map(t=>t.nr).join(', '):wrong.map(t=>esc(t.kind||'')).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</p>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn${sk?' ghost':''}" data-act="again">Nochmal</button><button class="btn ghost" data-act="close">Fertig</button>${Zurueck.knopfErgebnis(R)}</div></div>`;
