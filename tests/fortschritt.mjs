@@ -1134,6 +1134,58 @@ await step('Überspringen Sonderfälle', async () => {
   await f.ctx.close();
 });
 
+/* ---------- „Erledigt ✓“ im Abschlussmodul (Jens 10.12.: nur in der Probe vor dem letzten Tag; zählt nicht in die Wertung,
+   von 5 Aufgaben 1 erledigt + 4 richtig = 100 %) ---------- */
+console.log('„Erledigt“ im Abschlussmodul (Jens 10.12.)');
+// o: {day, start, normal (eine andere Übung starten: dort kein „Erledigt“), loese, weiter, fertig, done, pct (gespeicherte Prozent), stand}
+async function erlTest(name, file, o) {
+  await step('Erledigt ' + name, async () => {
+    const { page, ctx } = await open(file, { day: o.day });
+    const sicht = () => ev(page, `(()=>{Ueberspringen.pruef();const b=document.querySelector('[data-ub="erl"]');return !!b&&!b.hidden&&b.offsetParent!==null})()`);
+    await ev(page, `(()=>{${o.normal}})()`); await page.waitForTimeout(100);
+    check(!(await sicht()), `${name}: in normalen Übungen gibt es kein „Erledigt“`);
+    await ev(page, `(()=>{${o.start}})()`); await page.waitForTimeout(100);
+    check(await sicht(), `${name}: in der Probe steht oben „Erledigt ✓“`);
+    const n0 = await ev(page, o.anzahl), k0 = await ev(page, o.key), s0 = await ev(page, `JSON.stringify(${o.stand})`);
+    await page.click('[data-ub="erl"]'); await page.waitForTimeout(100);
+    check(await ev(page, `(${o.key})===${JSON.stringify(k0)}&&!(R.erledigt||[]).length&&/Sicher/.test(document.querySelector('[data-ub="erl"]').textContent)`), `${name}: erstes Tippen fragt nur „Sicher?“, nichts passiert`);
+    await page.click('[data-ub="erl"]'); await page.waitForTimeout(100);
+    check(await ev(page, `R.erledigt.length===1&&(${o.key})!==${JSON.stringify(k0)}`), `${name}: zweites Tippen markiert die Aufgabe als erledigt, nächste Aufgabe kommt`);
+    check(await ev(page, `JSON.stringify(${o.stand})`) === s0, `${name}: „Erledigt“ speichert nichts (weder richtig noch falsch)`);
+    check(await ev(page, o.anzahl) === n0 - 1, `${name}: die Probe hat jetzt eine Aufgabe weniger`);
+    await ev(page, `(()=>{${o.loese}})()`); await page.waitForTimeout(50);
+    check(!(await sicht()), `${name}: nach der Antwort ist „Erledigt“ weg`);
+    for (let i = 0; i < 300 && !(await ev(page, o.fertig)); i++) await ev(page, `(()=>{${o.weiter};if(!(${o.fertig})){${o.loese}}})()`);
+    await page.waitForTimeout(100);
+    const r = await ev(page, `({done:${o.done},pct:${o.pct},txt:document.querySelector('.result').textContent})`);
+    check(r.done, `${name}: Rest richtig = Probe im Plan abgehakt`);
+    check(r.pct === 100, `${name}: Ergebnis 100 % (die erledigte Aufgabe zählt nicht, gespeichert: ${r.pct} %)`);
+    check(/1 Aufgabe als erledigt markiert/.test(r.txt) && /nicht in die Wertung/.test(r.txt) && !/übersprungen/.test(r.txt), `${name}: Ergebnis sagt „1 Aufgabe als erledigt markiert … nicht in die Wertung“`);
+    if (o.bild) await page.screenshot({ path: `/tmp/erl-${o.bild}-ergebnis.png` });
+    await ctx.close();
+  });
+}
+await erlTest('Mathe', 'mathe.html', { day: '2026-12-10', normal: `startStep('pd.rechnen')`, start: `startStep('probe')`, stand: 'Object.assign({},S,{updatedAt:0})',
+  anzahl: 'R.tasks.length', key: MA_KEY, loese: MA_LOESE, weiter: MA_WEITER, fertig: `!!document.querySelector('.result')`,
+  done: `isDone('probe')`, pct: `S.tests[stepKey('probe')].last`, bild: 'mathe' });
+await erlTest('Englisch', 'englisch.html', { day: '2026-12-17', normal: `startItem(itemsFor(dayKey()).find(x=>x.t!=='probe'));${EN_START}`, start: `startItem(itemsFor(dayKey()).find(x=>x.t==='probe'))`, stand: 'S',
+  anzahl: `R.steps.filter(s=>s.k==='task').length`, key: EN_KEY, loese: EN_LOESE, weiter: EN_WEITER, fertig: `!!document.querySelector('.result')`,
+  done: `isDone(itemsFor(dayKey()).find(x=>x.t==='probe'))`, pct: `S.res[itemKey(itemsFor(dayKey()).find(x=>x.t==='probe'))].last`, bild: 'englisch' });
+await step('Erledigt Sonderfälle', async () => {
+  // alles als erledigt markiert: Probe gilt als gemacht, aber es wird kein Ergebnis gespeichert (keine erfundenen Prozent)
+  const t = await open('mathe.html', { day: '2026-12-10' });
+  const x = await ev(t.page, `(()=>{const p0=JSON.stringify(S.probe),t0=JSON.stringify(S.tests);startStep('probe');let g=0;
+    while(document.querySelector('[data-ub="erl"]')&&!document.querySelector('.result')&&g++<60){Ueberspringen.pruef();const b=document.querySelector('[data-ub="erl"]');b.click();b.click()}
+    return {done:isDone('probe'),txt:document.querySelector('.result').textContent,probe:JSON.stringify(S.probe)===p0,tests:JSON.stringify(S.tests)===t0}})()`);
+  check(x.done && /Alles als erledigt markiert/.test(x.txt) && x.probe && x.tests, 'Mathe: alles erledigt = Probe abgehakt, aber kein Ergebnis und keine Prozent gespeichert');
+  // Überspringen bleibt wie bisher: mit Übersprungenem kein Abhaken, auch wenn daneben etwas erledigt ist
+  const y = await ev(t.page, `(()=>{S.done={};startStep('probe');const b=document.querySelector('[data-ub="erl"]');b.click();b.click();document.querySelector('[data-ub="los"]').click();
+    let g=0;while(!document.querySelector('.result')&&g++<100){${MA_LOESE};${MA_WEITER}}
+    return {done:isDone('probe'),txt:document.querySelector('.result').textContent}})()`);
+  check(!y.done && /übersprungen/.test(y.txt) && /als erledigt markiert/.test(y.txt), 'Mathe: erledigt + übersprungen = noch nicht abgehakt (Übersprungenes bleibt offen)');
+  await t.ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);
