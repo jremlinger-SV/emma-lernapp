@@ -715,6 +715,31 @@ await step('Hausaufgaben', async () => {
   check(skip.b > skip.a && skip.b === Math.ceil(skip.u / 2), `Tag ausgelassen: Portion steigt von ${skip.a} auf ${skip.b} neue Wörter, damit bis zum Vortag alle drankommen`);
   check(await ev(page, `(()=>{const x={id:'eng',ziel:'2026-12-07',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null}};const h=setHeute(x);return h.quota===h.s.neu&&h.zuViel&&/mehr als sonst/.test(setZeile(x,h))})()`), 'Kurze Frist: alle neuen Wörter sind dran, Hinweis „heute mehr als sonst“ ist sichtbar');
   check(await ev(page, `(()=>{const x={id:'zt',ziel:'2026-12-06',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null}};S.tests=S.tests||{};S.tests['s:zt']={best:95,last:95,at:new Date('2026-12-05T18:00:00+01:00').getTime()};const h=setHeute(x);delete S.tests['s:zt'];return !h.testDran})()`), 'Zieltag: Abschlusstest vom Vortag wird nicht nochmal verlangt');
+  // Jens 10.12.: höchstens 15 Wörter pro Tag (neue + Wiederholungen), Pensum bis zum Datum trotzdem zu 100 %
+  const g = await ev(page, `(()=>{const keep=JSON.stringify(S.cards), x=sets()[0], W=setWords(x), gestern=Date.now()-DAY;
+    W.slice(0,20).forEach(w=>dirsNow().forEach(d=>{S.cards[w.lid+'#'+w.cid+':'+d]={b:1,due:0,ok:1,bad:0,last:gestern}}));
+    W.slice(20).forEach(w=>dirsNow().forEach(d=>{delete S.cards[w.lid+'#'+w.cid+':'+d]}));
+    x.heute=null; const h=setHeute(x), pl=hwPlan(x.id), r=buildRound(setLids(x),{only:setOnly(x),plan:pl});
+    const wk=it=>it.lid+'#'+it.cid, unseen=new Set(r.items.filter(it=>!wSeen({lid:it.lid,cid:it.cid,c:it.card})).map(wk));
+    const ok=r.items.every(it=>pl.wdh.has(wk(it))||unseen.has(wk(it)));
+    // alles aus dem Plan erledigen
+    R={xp:0}; [...pl.wdh].forEach(k=>dirsNow().forEach(d=>grade({key:k+':'+d,lid:k.split('#')[0],cid:k.split('#')[1]},true)));
+    W.filter(w=>!wSeen(w)).slice(0,pl.neu).forEach(w=>dirsNow().forEach(d=>grade({key:w.lid+'#'+w.cid+':'+d,lid:w.lid,cid:w.cid},true))); R=null;
+    const h2=setHeute(x), frei=hwPlan(x.id)===null, lab=nextVokLabel(setLids(x),{only:setOnly(x),set:x.id});
+    S.cards=JSON.parse(keep); x.heute=null;
+    return {n:W.length,quota:h.quota,wdh:h.wdhSoll,w0:h.w0,plWdh:pl.wdh.size,plNeu:pl.neu,ok,neuRunde:unseen.size,fertig:h2.fertig,frei,lab}})()`);
+  check(g.quota + g.wdh === 15 && g.w0 === 20, `Tagesplan: ${g.quota} neue + ${g.wdh} Wiederholungen = 15 Wörter (20 wären fällig)`);
+  check(g.plWdh === g.wdh && g.plNeu === g.quota, 'Runden nehmen genau die Wörter aus dem Tagesplan');
+  check(g.ok && g.neuRunde <= g.quota, `Runde enthält nur geplante Wiederholungen und höchstens ${g.quota} neue Wörter`);
+  check(g.fertig && g.frei && /^Freiwillig/.test(g.lab), `Tagesplan erledigt = geschafft, danach nur noch freiwillig („${g.lab}“)`);
+  check(await ev(page, `(()=>{const x={id:'eng',ziel:'2026-12-07',von:{lid:'b1-u5-v1',cid:null},bis:{lid:'b1-u5-v2',cid:null}};const h=setHeute(x);return h.quota===h.s.neu&&h.quota>15&&h.wdhSoll===0})()`), 'Mehr als 15 neue nötig: alle neuen Wörter bleiben drin (Pensum 100 %), keine Pflicht-Wiederholungen');
+  check(await ev(page, `(()=>{const x=sets()[0];const h=setHeute(x,new Date('2026-12-09T15:00:00+01:00').getTime());x.heute=null;return h.testDran&&h.wdhSoll===0})()`), 'Abschlusstest-Tag: keine Pflicht-Wiederholungen, der Test fragt alle Wörter ab');
+  const zwei = await ev(page, `(()=>{const keep=JSON.stringify(S.cards);S.lernsets.push({id:'z2',name:'Zwei',ziel:'2026-12-12',von:{lid:'b1-u5-v3',cid:null},bis:{lid:'b1-u5-v3',cid:null},geaendert:1});
+    const x=sets()[0],W=setWords(x).concat(setWords(setById('z2'))),gestern=Date.now()-DAY;W.forEach(w=>dirsNow().forEach(d=>{S.cards[w.lid+'#'+w.cid+':'+d]={b:1,due:0,ok:1,bad:0,last:gestern}}));
+    sets().forEach(y=>y.heute=null);const a=setHeute(x),b=setHeute(setById('z2'));S.lernsets=S.lernsets.filter(y=>y.id!=='z2');S.cards=JSON.parse(keep);x.heute=null;
+    return a.quota+a.wdhSoll+b.quota+b.wdhSoll})()`);
+  check(zwei === 15, `Zwei Hausaufgaben zusammen: höchstens 15 Wörter am Tag (${zwei})`);
+  check(await ev(page, `(()=>{R={set:sets()[0].id};const t=hwErgebnis(sets()[0].id);R=null;return /Hausaufgabe/.test(t)&&/(Heute noch [0-9]+ W|geschafft|Abschlusstest)/.test(t)})()`), 'Rundenende zeigt den Stand der Hausaufgabe für heute');
   // Löschen: Lernstand bleibt
   const karten1 = await ev(page, `JSON.stringify(S.cards)`);
   await ev(page, `(()=>{ui.tab='home';render();hwOpen(sets()[0].id)})()`);
