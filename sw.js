@@ -1,6 +1,6 @@
 // Offline-Speicher für Emmas LernApp. Die App selbst kommt aus dem Netz, wenn möglich, sonst aus dem Speicher.
 // Versionsnummer unten auf der Startseite (Jens 7.12.): von Hand setzen. Kleine Korrekturen 1.51, 1.52 …, größere Schritte 1.6, 1.7 …
-const VERSION='1.71';
+const VERSION='1.62';
 const CACHE='lernapp-v70';
 const SHELL=['./','index.html','mathe.html','deutsch.html','englisch.html','nutzung.js','figuren.js','zurueck.js','ueberspringen.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','favicon-48.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
