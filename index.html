@@ -867,15 +867,23 @@ function chooseType(it,pool){
 }
 const answerOf = it => it.dir==='fd' ? it.card.d : it.card.f;
 const promptOf = it => it.dir==='fd' ? it.card.f : it.card.d;
-function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false,newWant=0}={}){
+function buildRound(lids,{size=12,maxNew=5,only=null,noNew=false,newWant=0,plan=null}={}){
   const now=Date.now(); let all=[]; lids.forEach(l=>all.push(...itemsOf(l)));
   if(only) all=all.filter(it=>only.has(it.lid+'#'+it.cid)); // Lernset: nur die gewählten Wörter
-  const due=all.filter(it=>{const s=st(it.key);return s.b>=1&&s.due<=now})
+  const wk=it=>it.lid+'#'+it.cid;
+  let due=all.filter(it=>{const s=st(it.key);return s.b>=1&&s.due<=now})
     .sort((a,b)=>st(a.key).b-st(b.key).b||st(a.key).due-st(b.key).due);
+  // Hausaufgabe mit Datum (Jens 10.12.: höchstens 15 Wörter pro Tag): nur die Wiederholungen, die heute im Plan stehen
+  if(plan) due=due.filter(it=>plan.wdh.has(wk(it)));
+  if(plan) newWant=plan.neu;
   let picked=due.slice(0,size-Math.min(6,newWant)), extra=false; // Hausaufgabe mit Datum: Platz für die neuen Wörter des Tages lassen
   if(picked.length<size){
-    const fresh=all.filter(isNewOk);
-    const cap=noNew?0:newWant?Math.min(6,newWant):due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
+    let fresh=all.filter(isNewOk);
+    if(plan){ // angefangene Wörter (eine Richtung fehlt noch) zählen nicht als neu; ganz neue nur so viele, wie heute dran sind
+      const seenW=new Set(all.filter(it=>st(it.key).b>0).map(wk));
+      fresh=fresh.filter(it=>seenW.has(wk(it))).concat(fresh.filter(it=>!seenW.has(wk(it))).slice(0,Math.min(6,plan.neu)));
+    }
+    const cap=plan?fresh.length:noNew?0:newWant?Math.min(6,newWant):due.length?maxNew:6; // höchstens 6 neue Wörter pro Runde, jedes mit Kennenlernen + Abfrage
     picked=picked.concat(fresh.slice(0,Math.min(cap,size-picked.length)));
   }
   if(!picked.length){
@@ -1463,20 +1471,39 @@ function setStats(x,now=Date.now()){
   return {n:W.length,neu,lern:lern+(sitzt-sicher),sicher,sitzt,offen:neu+lern,due,pct:W.length?Math.round(sum/W.length*100):0};
 }
 /* Tagesportion: Stand der ungesehenen Wörter zu Tagesbeginn wird je Set gemerkt (nur im Set, nie im Lernstand). */
-const TAG_NEU_MAX=20, TAG_MAX=15; // Richtwert pro Tag (Schülertest 6.12.: etwa 10–15 Minuten). Das Lernziel hat Vorrang (Jens 6.12.): neue Wörter werden NIE gekürzt, nur die Wiederholungen
-function setHeute(x,now=Date.now()){
+const TAG_MAX=15; // Jens 10.12.: höchstens 15 Wörter pro Tag (neue + Wiederholungen, alle Hausaufgaben zusammen), dann beobachten.
+// Das Lernziel hat Vorrang (Jens 6.12./10.12.: Pensum zu 100 %): neue Wörter werden NIE gekürzt, gekürzt werden nur die Wiederholungen.
+function setHeuteRoh(x,now){
   const s=setStats(x,now), d=tageBis(x.ziel,now), dk=dayKey(now);
   if(x.ziel==null||d<0) return {s,d,plan:false};
   let h0=x.heute&&x.heute.d===dk?x.heute:null;
   if(!h0||h0.u<s.neu||(h0.w||0)<s.due){h0={d:dk,u:Math.max(s.neu,h0?h0.u:0),w:Math.max(s.due,h0&&h0.w||0)};x.heute=h0;hwDirty=true} // Stand zu Tagesbeginn
   const u0=h0.u, w0=h0.w||0, lernTage=Math.max(1,d), quota=Math.ceil(u0/lernTage); // alle ungesehenen bis zum Vortag, Liegengebliebenes erhöht die Portion
-  const geschafft=Math.max(0,u0-s.neu), wdhSoll=Math.min(w0,Math.max(3,TAG_MAX-quota)), wiederholt=Math.max(0,w0-s.due);
+  const geschafft=Math.max(0,u0-s.neu), wiederholt=Math.max(0,w0-s.due);
   // Abschlusstest am Vortag (Hinweis auch, wenn noch neue Wörter offen sind); am Zieltag nicht nochmal, wenn er seit dem Vortag gemacht ist
   const t=(S.tests||{})['s:'+x.id], vortag=dayKey(new Date(x.ziel+'T12:00:00').getTime()-DAY);
   const testOk=!!(t&&dayKey(t.at)>=vortag), testDran=d<=1&&!testOk;
-  const fertig=geschafft>=quota&&wiederholt>=wdhSoll&&!testDran;
-  return {s,d,plan:true,quota,geschafft,wdhSoll,wiederholt,u0,testDran,testOk,testHeute:testOk,fertig,
-    angefangen:geschafft>0||wiederholt>0||testOk,zuViel:quota>TAG_NEU_MAX};
+  return {s,d,plan:true,quota,geschafft,wiederholt,u0,w0,testDran,testOk,testHeute:testOk,zuViel:quota>TAG_MAX};
+}
+function wdhBudget(x,now){ // Wiederholungen je Hausaufgabe: was nach den neuen Wörtern bis 15 übrig ist, frühestes Datum zuerst; am Abschlusstest-Tag keine (der Test fragt alle Wörter ab)
+  const L=sets().filter(y=>y.id!==x.id).concat([x]).filter(y=>y.ziel!=null&&tageBis(y.ziel,now)>=0)
+    .map(y=>({y,h:y===x?null:setHeuteRoh(y,now)})).sort((a,b)=>String(a.y.ziel).localeCompare(String(b.y.ziel))||String(a.y.id).localeCompare(String(b.y.id)));
+  L.forEach(o=>{if(!o.h)o.h=setHeuteRoh(o.y,now)});
+  let frei=TAG_MAX-L.reduce((a,o)=>a+o.h.quota,0);
+  for(const o of L){const n=o.h.testDran?0:Math.min(o.h.w0,Math.max(0,frei));frei-=n;if(o.y===x)return n}
+  return 0;
+}
+function setHeute(x,now=Date.now()){
+  const h=setHeuteRoh(x,now); if(!h.plan) return h;
+  const wdhSoll=wdhBudget(x,now), fertig=h.geschafft>=h.quota&&h.wiederholt>=wdhSoll&&!h.testDran;
+  return Object.assign(h,{wdhSoll,fertig,angefangen:h.geschafft>0||h.wiederholt>0||h.testOk});
+}
+/* Was eine Runde der Hausaufgabe heute noch enthalten darf (null = ohne Datum oder heute schon geschafft: dann frei weiterüben) */
+function hwPlan(id){
+  const x=setById(id); if(!x) return null; const h=setHeute(x); if(!h.plan||h.fertig) return null;
+  const now=Date.now(), rest=Math.max(0,h.wdhSoll-h.wiederholt);
+  const W=setWords(x).filter(w=>wSeen(w)&&wDue(w,now)).sort((a,b)=>wLevel(a)-wLevel(b));
+  return {neu:Math.max(0,h.quota-h.geschafft),wdh:new Set(W.slice(0,rest).map(w=>w.lid+'#'+w.cid))};
 }
 function setZeile(x,h){
   if(!h.plan) return x.ziel?(h.s.neu?`Datum vorbei · ${h.s.neu} Wörter noch nie gesehen`:'Datum vorbei · jetzt bei „Vergangene Vokabeln“'):(h.s.due?`${h.s.due} Wörter zum Wiederholen`:h.s.neu?`${h.s.neu} neue Wörter warten`:'Alles gesehen, weiter wiederholen');
@@ -1593,7 +1620,7 @@ function viewHausaufgabe(){
   <section class="panel hwform">
     <label class="hwl"><span>Bis wann?</span><input type="date" data-hf="ziel" min="${heute}" value="${esc(f.ziel)}"></label>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost${f.ziel?'':' on'}" data-act="hwohne" aria-pressed="${!f.ziel}">Ohne Datum</button>
-      <span class="muted small grow hwpro">${f.ziel?(d=>{const pro=Math.ceil(neu/Math.max(1,d));return (d>1?`Die neuen Wörter werden auf ${d} Tage verteilt: <b>ca. ${pro} neue Wörter pro Tag</b>${pro>TAG_NEU_MAX?' – das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}. Am Tag davor kommt ein Abschlusstest.`:`<b>Alle ${neu} neuen Wörter kommen heute dran.</b>${neu>TAG_NEU_MAX?' Das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}`)})(tageBis(f.ziel)):'Ohne Datum übst du so lange, wie du willst.'}</span></div>
+      <span class="muted small grow hwpro">${f.ziel?(d=>{const pro=Math.ceil(neu/Math.max(1,d));return (d>1?`Die neuen Wörter werden auf ${d} Tage verteilt: <b>ca. ${pro} neue Wörter pro Tag</b>${pro>TAG_MAX?' – das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}. Am Tag davor kommt ein Abschlusstest.`:`<b>Alle ${neu} neuen Wörter kommen heute dran.</b>${neu>TAG_MAX?' Das ist sehr viel für einen Tag. Ein späteres Datum macht es leichter.':''}`)})(tageBis(f.ziel)):'Ohne Datum übst du so lange, wie du willst.'}</span></div>
     <label class="hwl"><span>Name</span><input type="text" data-hf="name" maxlength="40" placeholder="${esc(hwVorschlag(f))}" value="${esc(f.name)}"></label>
   </section>
   <div class="controls"><button class="btn ghost" data-act="hwzurueck">Abbrechen</button><button class="btn" data-act="hwspeichern"${W.length?'':' disabled'}>Speichern</button></div>`;
@@ -1624,7 +1651,12 @@ function hwOpen(id){
       return head+`<div class="word"><span class="dt ${lv>=3?'s4':lv>=1?'s2':''}"></span><span class="fr">${frHTML(w.c.f,w.c.g)}</span><span class="de">${esc(w.c.d)}</span></div>`}).join('')}</div>
   </div></div>`;
 }
-function hwNewWant(id){const x=setById(id);if(!x)return 0;const h=setHeute(x);return h.plan?Math.max(0,h.quota-h.geschafft):0}
+function hwErgebnis(id){ // Rundenende: Stand der Hausaufgabe heute (Schülertest 6.12.)
+  const x=setById(id); if(!x) return ''; const h=setHeute(x); if(!h.plan) return '';
+  const rest=Math.max(0,h.quota-h.geschafft)+Math.max(0,h.wdhSoll-h.wiederholt);
+  const t=h.fertig?'Für heute geschafft! Alles Weitere ist freiwillig.':rest?`Heute noch ${rest} ${rest===1?'Wort':'Wörter'}${h.testDran?' und der Abschlusstest':''}.`:'Heute fehlt nur noch der Abschlusstest.';
+  return `<div class="hwheute${h.fertig?' a-gruen':' a-orange'}" style="width:100%"><b>Hausaufgabe „${esc(x.name)}“:</b> ${t}</div>`;
+}
 function hwGo(id,test){const x=setById(id);if(!x)return;startRound(setLids(x),(test?'Abschlusstest: ':'')+x.name,test?'test':null,{set:x.id,only:setOnly(x)})}
 function hwWdh(seg){const G=vergGruppen(),L=seg==='gut'?G.gut:G.nicht;if(!L.length)return toast('Hier ist gerade kein Wort.');const only=new Set(L.map(w=>w.lid+'#'+w.cid)),lids=[...new Set(L.map(w=>w.lid))];startRound(lids,seg==='gut'?'Die kann ich gut':'Die sitzen noch nicht',null,{only,noNew:seg==='gut',wdh:true,seg})}
 function mergeLernsets(m,o){ // gleiche id: neuere Änderung gewinnt, Löschen (weg) bleibt; Tagesbeginn: gleicher Tag = größerer Wert
@@ -1644,7 +1676,7 @@ const PRAISE=SP.praise;
 const COMFORT=SP.comfort;
 function startRound(lids,title,mode,opt={}){
   closeSheet();
-  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,newWant:opt.set?hwNewWant(opt.set):0});
+  const r=mode==='test'?(opt.only?buildTest(lids,opt.only):buildTest(lids[0])):buildRound(lids,{only:opt.only,noNew:opt.noNew,plan:opt.set?hwPlan(opt.set):null});
   if(!r.items.length){toast('Hier gibt es noch keine Wörter.');return}
   R={lids,title,items:r.items,pool:r.pool,queue:r.items.slice(),done:0,total:r.items.length,spaeter:[],first:{},combo:0,xp:0,extra:r.extra,goalJustMet:false,test:mode==='test',opt,set:opt.set||null,wdh:!!opt.wdh};
   R.start=Date.now(); logEv('runde',{m:mode==='test'?'test':'vok',ti:title,n:R.total});
@@ -1793,9 +1825,11 @@ function checkTyped(){
 }
 /* Weiter-Button sagt genau, was als Nächstes kommt (Jens: "Noch eine Runde" war unklar) */
 function nextVokLabel(lids,o={}){
-  const r=buildRound(lids,{only:o.only,noNew:o.noNew,newWant:o.set?hwNewWant(o.set):0}); if(r.extra) return 'Alles nochmal üben';
+  const pl=o.set?hwPlan(o.set):null, frei=o.set&&!pl&&setById(o.set)&&setHeute(setById(o.set)).fertig;
+  const r=buildRound(lids,{only:o.only,noNew:o.noNew,plan:pl}); if(r.extra) return frei?'Freiwillig weiterüben':'Alles nochmal üben';
   const w=x=>x.lid+'#'+x.cid, nset=new Set(r.items.filter(x=>x.type==='intro').map(w)), neu=nset.size, wdh=new Set(r.items.filter(x=>!nset.has(w(x))).map(w)).size;
-  return neu&&wdh?`Weiter: ${wdh} festigen + ${neu} neue`:neu?`Weiter: ${neu} neue Wörter`:`Weiter: ${wdh} Wörter festigen`;
+  const vor=frei?'Freiwillig: ':'Weiter: ';
+  return neu&&wdh?`${vor}${wdh} festigen + ${neu} neue`:neu?`${vor}${neu} neue Wörter`:`${vor}${wdh} Wörter festigen`;
 }
 function nextGlnLabel(id){
   const all=blockTasks(id), T=gst().tasks||{}, neu=all.filter(t=>!(t.key in T)).length, f=all.filter(t=>(t.key in T)&&T[t.key]<1).length;
@@ -1835,6 +1869,7 @@ R.spaeter=R.spaeter||[];
     ${FG.good?'':`<p class="muted" style="margin:0;font-weight:700">${R.test?'Die Wörter unten übst du jetzt in den Runden, dann klappt der Test beim nächsten Mal.':'Das üben wir nochmal, dann klappt es.'}</p>`}
     <p style="margin:0;font-weight:700">${R.test?(sk?'':testBadge(acc))+fmtP(right)+' von '+n+' Punkten im Test.':fmtP(right)+' von '+n+' Punkten beim ersten Versuch.'}</p>${n?noteHTML(Math.round(acc*100)):''}${Ueberspringen.ergebnis(sk)}
     <div class="kv"><div class="stat"><b class="num">+${R.xp}</b><span>Punkte</span></div><div class="stat"><b class="num">${Math.min(n2,goal)}/${goal}</b><span>${n2>=goal?'Tagesziel geschafft':'Aufgaben heute'}</span></div></div>
+    ${R.set?hwErgebnis(R.set):''}
     ${R.goalJustMet?`<div class="reward"><div class="eyebrow">Tagesziel</div><h3>Geschafft! ${ICON.flame.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-3px"')} ${streak()} ${streak()===1?'Tag':'Tage'} in Folge</h3></div>`:''}
     ${rewards}
     ${recap?`<div class="reward" style="align-items:stretch;text-align:left"><div class="eyebrow">${R.test?'Diese Wörter übst du jetzt nochmal':'Diese Wörter üben wir bald nochmal'}</div>${recap}</div>`:''}
