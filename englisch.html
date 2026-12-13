@@ -287,7 +287,7 @@ const NOTE_TXT=['','Das sitzt sicher!','Das kannst du gut.','Das klappt schon me
 const noteHTML=p=>{const n=schulNote(p);return `<p class="schulnote n${n}">${NOTE_TXT[n]}</p>`};
 const fmtP=x=>String(Math.round(x*2)/2).replace('.',','); // Punkte wie in der Schule auf halbe gerundet
 /* =========================================================
-   Englisch · GLN Fr 18.12.2026 · Green Line 1 (Klett)
+   Englisch · GLN Mi 16.12.2026 · Green Line 1 (Klett)
    Inhalt (Vokabeln S. 178–188, Übungen, Plan) kommt privat aus Supabase (lernapp_inhalte, fach 'englisch').
    Lernstand eigener Schlüssel emma-englisch-v1, Sync Fach 'englisch'.
    ========================================================= */
@@ -334,7 +334,29 @@ function umplanen(d){if(!d||!Array.isArray(d.plan)||d._umgeplant)return d;
   // Sollte doch etwas übrig sein: auf den letzten Tag vor den Mix-Tagen, nie auf einen Mix-Tag
   const pl=d.plan.find(x=>x.tag===PLANREGEL.letzterNeuTag(d.gln));if(pl&&neu.length)pl.items=pl.items.concat(neu.splice(0));
   const pm=d.plan.find(x=>x.tag===mixAb);if(pm){pm.items=mix.concat(pm.items);pm.note=PLANREGEL.NOTIZ}
-  d._umgeplant=1;return d}
+  vorziehen(d);d._umgeplant=1;return d}
+// Jens 13.12.: Der Englisch-GLN ist schon am Mi 16.12. (statt Fr 18.12.). Die Tage bis Sa 12.12. bleiben wie oben verteilt.
+// Emma hatte am So 13.12. 18 Schritte geschafft, 16 waren noch offen (9 Vokabelteile, etwa 130 neue Wörter).
+// Alles am So 13. zu lernen (Regel aus planregel.js) war zu viel, darum ausnahmsweise Neues bis Di 15.12.:
+// höchstens 3 Vokabelteile pro Tag, Grammatik (have got) ist Mo fertig, Di nur noch leichte Wörter, Lesen, Hören und Schwere Wörter.
+// Mi 16.12. nur das kurze Aufwärmen. Generalprobe und Vokabel-Checks entfallen (keine Zeit mehr dafür).
+const EN_GLN='2026-12-16',EN_REGEL_AUSNAHME='Jens 13.12.: GLN von Fr 18. auf Mi 16.12. vorgezogen, Neues ausnahmsweise bis Di 15.12.';
+const EN_VORZIEHEN={'2026-12-13':['b:hg:1','b:pos:2','v:s2:1','v:s4:2','v:s4:3'],
+  '2026-12-14':['b:hg:2','b:fam:1','b:fam:2','v:s5:1','v:s5:2','v:s5:3'],
+  '2026-12-15':['v:s6:1','v:s6:2','v:x2:1','b:lh:1','b:lh:2','schwer'],
+  '2026-12-16':['morgen']};
+const EN_VORZIEHEN_NOTIZ={'2026-12-13':'Der Englisch-GLN ist schon am Mittwoch, 16.12. Darum kommen heute noch ein paar Schritte dazu.',
+  '2026-12-15':'Morgen ist GLN. Heute die letzten Wörter, Lesen und Hören, zum Schluss die schweren Wörter.'};
+function vorziehen(d){const alle={};d.plan.forEach(p=>p.items.forEach(it=>{const k=itemKey(it);if(!alle[k])alle[k]=it}));
+  const fest=new Set(Object.values(EN_VORZIEHEN).flat()),ab=Object.keys(EN_VORZIEHEN)[0];
+  d.plan=d.plan.filter(p=>p.tag<=EN_GLN);
+  d.plan.forEach(p=>{const alt=p.items.filter(it=>!fest.has(itemKey(it)));
+    if(p.tag<ab)p.items=alt;else{p.items=(p.tag===ab?alt:[]).concat(EN_VORZIEHEN[p.tag].map(k=>alle[k]).filter(Boolean));delete p.note}}); // was am So 13. schon im Plan stand (und Emma heute geschafft hat), bleibt dort
+  // Sicherheitsnetz: Neues, das nirgends mehr steht, kommt auf den letzten Tag vor dem GLN (vor dem GLN muss alles gesehen sein)
+  const da=new Set(d.plan.flatMap(p=>p.items.map(itemKey))),rest=Object.entries(alle).filter(([k,it])=>!da.has(k)&&!PLANREGEL.istMix(it)).map(([k,it])=>it);
+  if(rest.length){const pl=d.plan.find(p=>p.tag==='2026-12-15');pl.items=rest.concat(pl.items)}
+  Object.entries(EN_VORZIEHEN_NOTIZ).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(p)p.note=n});
+  d.gln=EN_GLN;d.regelAusnahme=EN_REGEL_AUSNAHME}
 function applyData(d){d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
   d.vok.forEach(v=>W[v.id]=v);Object.entries(d.bloecke).forEach(([k,b])=>{B[k]=b;b.id=k;b.aufgaben.forEach(a=>{a.block=k;TASK[a.id]=a})})}
 const setOf=id=>D.sets.find(s=>s.id===id);
@@ -442,7 +464,7 @@ const planDay=k=>D.plan.find(p=>p.tag===k);
 // damit Emma nie in alten Tagen suchen muss und kein Tag überläuft. Der heutige Tag wird einmal festgelegt (S.heute).
 let SCH=null;
 function schedule(){const tk=dayKey();if(SCH&&SCH.tk===tk&&SCH.rev===S.updatedAt)return SCH;
-  const add={};const slots=PLANREGEL.nachholTage(D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&!p.frei&&(p.tag<'2026-12-17'||tk>='2026-12-17')).map(p=>p.tag),D.gln); // Jens 10.12.: Nachholen zuerst vor die Mix-Tage
+  const add={};let slots=D.plan.filter(p=>p.tag>=tk&&p.tag<D.gln&&!p.frei).map(p=>p.tag);if(!D.regelAusnahme)slots=PLANREGEL.nachholTage(slots,D.gln); // Jens 10.12.: Nachholen zuerst vor die Mix-Tage (13.12.: GLN vorgezogen, keine Mix-Tage mehr)
   slots.forEach(t=>add[t]=[]);
   let open=[];D.plan.forEach(p=>{if(p.tag<tk)p.items.forEach(it=>{if(!isDone(it)&&it.t!=='morgen')open.push(Object.assign({von:p.tag},it))})});
   if(slots.includes(tk)){
@@ -475,7 +497,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 // Für die Übersicht „Heute zu tun“ auf der Fächerseite (index.html liest lernapp-heute-en)
 function writeHeute(){try{const tk=dayKey(),its=itemsFor(tk),offen=its.filter(it=>!isDone(it)).map(it=>itemMeta(it).tt);
   const nx=D.plan.find(p=>p.tag>tk&&p.items.length);
-  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,steps:its.map(it=>({k:itemKey(it),t:itemMeta(it).tt})),gln:D.gln,glnTxt:'Fr 18.12.',naechster:!its.length&&nx?(EN_FREI[tk]?'Heute frei · weiter am '+fmtDay(nx.tag):tk<EN_PAUSE_BIS?'Pause bis nach dem Deutsch-GLN · weiter am '+fmtDay(nx.tag):'Englisch startet '+fmtDay(nx.tag)):'',ab:!its.length&&nx?nx.tag:''}))}catch(e){}}
+  lsSet('lernapp-heute-en',JSON.stringify({datum:tk,titel:'Englisch-GLN-Plan',n:its.length,done:its.length-offen.length,offen,steps:its.map(it=>({k:itemKey(it),t:itemMeta(it).tt})),gln:D.gln,glnTxt:WD[keyDate(D.gln).getDay()]+' '+keyDate(D.gln).getDate()+'.'+(keyDate(D.gln).getMonth()+1)+'.',naechster:!its.length&&nx?(EN_FREI[tk]?'Heute frei · weiter am '+fmtDay(nx.tag):tk<EN_PAUSE_BIS?'Pause bis nach dem Deutsch-GLN · weiter am '+fmtDay(nx.tag):'Englisch startet '+fmtDay(nx.tag)):'',ab:!its.length&&nx?nx.tag:''}))}catch(e){}}
 function render(){if(!D)return;if(!TEST)writeHeute();const v={home:viewHome,set:viewSet,rule:viewRule,texte:viewTexte}[ui.view]||viewHome;
   $('#app').innerHTML='<div class="view">'+v()+'</div>';updateSyncUI();
   if(ui.view==='home'){const sel=document.querySelector('.day.sel');if(sel)sel.scrollIntoView({block:'nearest',inline:'center'})}}

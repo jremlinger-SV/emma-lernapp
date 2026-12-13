@@ -1054,7 +1054,7 @@ async function loadSubRemote(){if(!cloud.code||TEST)return;let changed=false;
   await Promise.all(Object.entries(SUB_LS).map(async([id,[,fach]])=>{try{const r=await rpc('lernapp_stand_laden',{p_code:cloud.code,p_fach:fach},8000);
     const st=r&&r.state;if(st){SUB_REMOTE[id]={done:st.done||{},resetAt:st.resetAt||0};changed=true}}catch(e){}}));
   if(changed&&ui.tab==='faecher'&&play.hidden)render()}
-const SUB_PAUSE={en:'2026-12-09'}; const SUB_START={en:{gln:'2026-12-18',glnTxt:'Fr 18.12.'}}; // Englisch erst nach dem Deutsch-GLN (Di 8.12.) wieder
+const SUB_PAUSE={en:'2026-12-09'}; const SUB_START={en:{gln:'2026-12-16',glnTxt:'Mi 16.12.'}}; // Englisch erst nach dem Deutsch-GLN (Di 8.12.) wieder
 function heuteSub(f){ // Unterseiten (deutsch.html, englisch.html …) legen ihre Tagesübersicht unter lernapp-heute-<id> ab
   let h=null;try{h=JSON.parse(localStorage.getItem('lernapp-heute-'+f.id)||'null')}catch(e){}
   if(SUB_PAUSE[f.id]&&dayKey()<SUB_PAUSE[f.id]) return null; // Fach pausiert (Jens 6.12.: höchstens zwei Fächer gleichzeitig), taucht in „Heute zu tun“ nicht auf
@@ -1134,12 +1134,12 @@ function viewFaecher(){
 function deutschHeute(){try{const m=JSON.parse(localStorage.getItem('emma-deutsch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;
   const g=new Date(2026,11,8),t=new Date(),d=Math.round((g-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
   return (d>=0&&d<=10?(d===0?' · GLN heute!':d===1?' · GLN morgen':' · GLN in '+d+' Tagen'):'')+(n?' · heute '+n+' Aufgaben':'')}catch(e){return ''}}
-function englischHeute(){let t='';try{if(dayKey()<SUB_PAUSE.en)return ' · Pause bis Mi 9.12.';const g=Math.round((new Date(2026,11,18)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
+function englischHeute(){let t='';try{if(dayKey()<SUB_PAUSE.en)return ' · Pause bis Mi 9.12.';const g=Math.round((new Date(SUB_START.en.gln+'T00:00:00')-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
   const m=JSON.parse(localStorage.getItem('emma-englisch-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 function matheHeute(){let t='';try{const g=Math.round((new Date(2026,11,11)-new Date(new Date().toDateString()))/86400000);if(g>=0)t=g===0?' · GLN heute!':g===1?' · GLN morgen':' · GLN in '+g+' Tagen';
   const m=JSON.parse(localStorage.getItem('emma-mathe-v1')||'null');const n=m&&m.days&&m.days[dayKey()]||0;if(n)t+=' · heute '+n+' Aufgaben'}catch(e){}return t}
 /* ---------- „Wie war der GLN?“ (Jens 4.12.): nach jedem GLN-Termin beim nächsten Öffnen fragen, Antwort im Französisch-Stand (synchron), für Eltern sichtbar ---------- */
-const GLN_TERMINE=[{id:'fr',name:'Französisch',datum:'2026-12-04'},{id:'deutsch',name:'Deutsch',datum:'2026-12-08'},{id:'mathe',name:'Mathe',datum:'2026-12-11'},{id:'en',name:'Englisch',datum:'2026-12-18'}];
+const GLN_TERMINE=[{id:'fr',name:'Französisch',datum:'2026-12-04'},{id:'deutsch',name:'Deutsch',datum:'2026-12-08'},{id:'mathe',name:'Mathe',datum:'2026-12-11'},{id:'en',name:'Englisch',datum:'2026-12-16'}];
 const GLN_WERTE=[['😄','Super'],['🙂','Gut'],['😐','Geht so'],['😟','Schwer'],['😫','Sehr schwer']];
 function glnFrageFaellig(){if(TEST)return null;const t=dayKey(),h=new Date().getHours(),R0=S.glnRueck||{};
   return GLN_TERMINE.find(g=>!R0[g.id]&&!ui.glnSpaeter&&(t>g.datum||(t===g.datum&&h>=12))&&(new Date(t+'T00:00:00')-new Date(g.datum+'T00:00:00'))/DAY<=14)||null}
