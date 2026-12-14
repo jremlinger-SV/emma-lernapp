@@ -343,11 +343,33 @@ function umplanen(d){if(!d||!Array.isArray(d.plan)||d._umgeplant)return d;
 const EN_GLN='2026-12-16',EN_REGEL_AUSNAHME='Jens 13.12.: GLN von Fr 18. auf Mi 16.12. vorgezogen, Neues ausnahmsweise bis Di 15.12.';
 const EN_VORZIEHEN={'2026-12-13':['b:hg:1','b:pos:2','v:s2:1','v:s4:2','v:s4:3'],
   '2026-12-14':['b:hg:2','b:fam:1','b:fam:2','v:s5:1','v:s5:2','v:s5:3'],
-  '2026-12-15':['v:s6:1','v:s6:2','v:x2:1','b:lh:1','b:lh:2','schwer'],
+  '2026-12-15':['v:s6:1','v:s6:2','v:x2:1','b:pron:1','b:lh:1','b:lh:2','flash'], // Jens 14.12.: Pronomen vertiefen + Flashback (statt Schwere Wörter)
   '2026-12-16':['morgen']};
 const EN_VORZIEHEN_NOTIZ={'2026-12-13':'Der Englisch-GLN ist schon am Mittwoch, 16.12. Darum kommen heute noch ein paar Schritte dazu.',
-  '2026-12-15':'Morgen ist GLN. Heute die letzten Wörter, Lesen und Hören, zum Schluss die schweren Wörter.'};
-function vorziehen(d){const alle={};d.plan.forEach(p=>p.items.forEach(it=>{const k=itemKey(it);if(!alle[k])alle[k]=it}));
+  '2026-12-15':'Morgen ist GLN. Heute die letzten Wörter, Pronomen, Lesen und Hören, zum Schluss der Flashback der letzten Tage.'};
+// Jens 14.12.: „Die Personalpronomen im Sprint nochmal vertiefen.“ Emma verwechselt he/his, she/her, they/their (Possessivbegleiter 64 % beim ersten Mal).
+// Darum ein kurzer Block, der beides gegenüberstellt: Personalpronomen (I, he, she …) und Possessivbegleiter (my, his, her …). Steht am Di 15.12. im Plan.
+const EN_PRON={name:'Pronomen: he oder his?',kurz:'Personal pronouns + my, his, her',art:'gram',quelle:'Grammar G6 · WB 1/23–1/25',
+  regel:{titel:'he oder his? she oder her?',text:'he, she, they … sagen, WER etwas tut. his, her, their … sagen, WEM etwas gehört.',
+    kopf:['Wer?','Wem gehört es?','Beispiel'],tabelle:[['I','my','I am Emma. My cat is black.'],['you','your','You are nice. Your bag is new.'],['he','his','He is Karam. His dog is cool.'],['she','her','She is Lily. Her room is big.'],['it','its','It is a dog. Its name is Sherlock.'],['we','our','We are friends. Our school is TTS.'],['they','their','They are twins. Their house is big.']],
+    tipps:['he = er · his = sein (Junge, Mann)','she = sie · her = ihr (Mädchen, Frau)','they = sie (Mehrzahl) · their = ihr (von mehreren)']},
+  teile:[['pron#1','pron#2','pron#3','pron#4','pron#5','pron#6','pron#7','pron#8','pron#9','pron#10','pron#11','pron#12','pron#13','pron#14']],
+  aufgaben:[
+    {t:'wahl',s:'This is Karam. ___ is my friend.',o:['He','His','She'],a:'He',bild:'👦',id:'pron#1'},
+    {t:'wahl',s:'This is Karam. ___ dog is cool.',o:['His','He','Her'],a:'His',bild:'🐕',id:'pron#2'},
+    {t:'wahl',s:'Lily is from Greenwich. ___ is eleven.',o:['She','Her','He'],a:'She',bild:'👧',id:'pron#3'},
+    {t:'wahl',s:'This is Lily. ___ cat is black.',o:['Her','She','His'],a:'Her',bild:'🐈‍⬛',id:'pron#4'},
+    {t:'wahl',s:'Ruby and Ryan are twins. ___ live in Greenwich.',o:['They','Their','We'],a:'They',bild:'👫',id:'pron#5'},
+    {t:'wahl',s:'Ruby and Ryan have got a dog. ___ dog is Sherlock.',o:['Their','They','There'],a:'Their',bild:'🐶',id:'pron#6'},
+    {t:'wahl',s:"My name is Emma. ___ am from Germany.",o:['I','My','Me'],a:'I',bild:'🙋‍♀️',id:'pron#7'},
+    {t:'wahl',s:'Karam and I are friends. ___ like football.',o:['We','Our','They'],a:'We',bild:'⚽',id:'pron#8'},
+    {t:'wahl',s:'Mrs Wilson is our tutor. ___ is nice.',o:['She','Her','He'],a:'She',bild:'👩‍🏫',id:'pron#9'},
+    {t:'wahl',s:'Look at the dog! ___ name is Sherlock.',o:['Its',"It's",'His'],a:'Its',bild:'🐶',id:'pron#10'},
+    {t:'tipp',s:'Where is Ryan? – ___ is in the garden. (er)',a:'He',bild:'🌳',id:'pron#11'},
+    {t:'tipp',s:'Lily and Sophie? ___ are sisters. (sie, Mehrzahl)',a:'They',bild:'👭',id:'pron#12'},
+    {t:'tipp',s:'Karam has got a brother. ___ name is Hakeem. (sein)',a:'His',bild:'👦',id:'pron#13'},
+    {t:'tipp',s:'Ruby has got a bike. ___ bike is red. (ihr)',a:'Her',bild:'🚲',id:'pron#14'}]};
+function vorziehen(d){const alle={'b:pron:1':{t:'block',id:'pron',teil:1},flash:{t:'flash'}};d.plan.forEach(p=>p.items.forEach(it=>{const k=itemKey(it);if(!alle[k])alle[k]=it}));
   const fest=new Set(Object.values(EN_VORZIEHEN).flat()),ab=Object.keys(EN_VORZIEHEN)[0];
   d.plan=d.plan.filter(p=>p.tag<=EN_GLN);
   d.plan.forEach(p=>{const alt=p.items.filter(it=>!fest.has(itemKey(it)));
@@ -357,7 +379,7 @@ function vorziehen(d){const alle={};d.plan.forEach(p=>p.items.forEach(it=>{const
   if(rest.length){const pl=d.plan.find(p=>p.tag==='2026-12-15');pl.items=rest.concat(pl.items)}
   Object.entries(EN_VORZIEHEN_NOTIZ).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(p)p.note=n});
   d.gln=EN_GLN;d.regelAusnahme=EN_REGEL_AUSNAHME}
-function applyData(d){d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
+function applyData(d){if(d&&d.bloecke&&!d.bloecke.pron)d.bloecke.pron=EN_PRON;d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
   d.vok.forEach(v=>W[v.id]=v);Object.entries(d.bloecke).forEach(([k,b])=>{B[k]=b;b.id=k;b.aufgaben.forEach(a=>{a.block=k;TASK[a.id]=a})})}
 const setOf=id=>D.sets.find(s=>s.id===id);
 const unitSets=u=>D.sets.filter(s=>!s.extra&&(u===1?/^Unit 1/.test(s.name):/^Unit 2/.test(s.name)));
@@ -457,6 +479,7 @@ function itemMeta(it){
   if(it.t==='vcheck')return {ic:'📝',tt:'Vokabel-Check Unit '+it.unit,ss:'25 Wörter auf Englisch schreiben'};
   if(it.t==='probe')return {ic:'🏁',tt:'Generalprobe',ss:'20 Aufgaben wie im GLN'};
   if(it.t==='schwer')return {ic:'💪',tt:'Schwere Wörter',ss:'Was noch nicht sitzt, nochmal schreiben'};
+  if(it.t==='flash')return {ic:'⏪',tt:'Flashback: die letzten Tage',ss:'Wörter und Grammatik von Sa bis heute, die noch wackeln'};
   if(it.t==='morgen')return {ic:'☀️',tt:'Kurz vor dem GLN',ss:'3 Merkhilfen zu Wackeligem mit je einer Aufgabe, 3 Wörter · ca. 5 Minuten'};
   return {ic:'•',tt:it.t,ss:''}}
 const planDay=k=>D.plan.find(p=>p.tag===k);
@@ -594,10 +617,26 @@ function buildVokSteps(ids,opts={}){const steps=[];const fresh=ids.filter(i=>wOf
   known.forEach(i=>steps.splice(Math.floor(Math.random()*(steps.length+1)),0,{k:'type',w:i,first:true}));
   return steps}
 function reviewIds(excl,max){return D.vok.filter(v=>!excl.includes(v.id)&&due(v.id)).sort((a,b)=>wOf(a.id).due-wOf(b.id).due).slice(0,max).map(v=>v.id)}
+// Flashback (Jens 14.12.: „Flashback der letzten Tage zum Vertiefen, letzter Tag vor GLN“): alles, was Emma in den letzten 3 Tagen geübt hat.
+// 12 Wörter (zuerst die, die noch nicht sitzen) und je Grammatik-/Schreibthema 2 Aufgaben (zuerst die zuletzt falschen), höchstens 10. Keine Schleifen.
+const FLASH_TAGE=3,FLASH_W=12,FLASH_T=10;
+function flashSteps(){const ab=keyDate(dayKey()).getTime()-(FLASH_TAGE-1)*DAY;
+  const ws=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra&&wOf(v.id).n>0&&wOf(v.id).last>=ab)
+    .sort((a,b)=>(wOf(b.id).hard?1:0)-(wOf(a.id).hard?1:0)||wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,FLASH_W).map(v=>v.id);
+  const bl=Object.values(B).filter(b=>b.aufgaben.some(t=>aOf(t.id).last>=ab));
+  const ts=bl.flatMap(b=>{const a=b.aufgaben.filter(t=>['wahl','tipp','ordnen'].includes(t.t)&&aOf(t.id).n>0);
+    return a.filter(t=>aOf(t.id).lastOk===false).concat(shuffle(a.filter(t=>aOf(t.id).lastOk!==false))).slice(0,2)}).slice(0,FLASH_T);
+  const steps=shuffle(ws.map(i=>({k:'type',w:i,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true}))));
+  return steps.length?steps:shuffle(D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra)).slice(0,12).map(v=>({k:'type',w:v.id,first:true}))}
+// Jens 14.12.: In jede Vokabelrunde 2–4 Wörter von den Vortagen mischen, die noch nicht sitzen (falsch geschrieben oder Kasten < 2).
+function altSchwach(excl,max){const heute=keyDate(dayKey()).getTime();
+  return D.vok.filter(v=>!excl.includes(v.id)&&!setOf(v.id.split('.')[0]).extra&&wOf(v.id).n>0&&wOf(v.id).last<heute&&(wOf(v.id).hard||wOf(v.id).b<2))
+    .sort((a,b)=>(wOf(b.id).hard?1:0)-(wOf(a.id).hard?1:0)||wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,max).map(v=>v.id)}
+const ALT_MAX=4;
 function startItem(it,free){
   let steps=[],title='',intro=null;const key=free?null:itemKey(it);
-  if(it.t==='vok'){const ids=setOf(it.set).teile[it.teil-1];steps=buildVokSteps(ids);
-    reviewIds(ids,6).forEach(i=>steps.splice(Math.min(steps.length,3+Math.floor(Math.random()*steps.length)),0,{k:'type',w:i,first:true}));title=itemMeta(it).tt}
+  if(it.t==='vok'){const ids=setOf(it.set).teile[it.teil-1];steps=buildVokSteps(ids);const alt=altSchwach(ids,ALT_MAX);
+    alt.concat(reviewIds(ids.concat(alt),6-alt.length)).forEach(i=>steps.splice(Math.min(steps.length,3+Math.floor(Math.random()*steps.length)),0,{k:'type',w:i,first:true}));title=itemMeta(it).tt}
   else if(it.t==='practice'){steps=buildVokSteps(it.ids);title='Wörter üben'}
   else if(it.t==='block'){const b=B[it.id];title=b.name;
     if(b.art==='lesen'&&it.teil===2)title='Hören';else if(b.art==='lesen')title='Lesen';
@@ -614,12 +653,13 @@ function startItem(it,free){
     const ts=Object.values(TASK).filter(t=>aOf(t.id).lastOk===false).slice(0,8);
     steps=ws.map(i=>({k:'type',w:i,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true})));title='Schwere Wörter';
     if(!steps.length)steps=shuffle(D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra)).slice(0,15).map(v=>({k:'type',w:v.id,first:true}))}
+  else if(it.t==='flash'){title='Flashback: die letzten Tage';steps=flashSteps()}
   else if(it.t==='morgen'){ // GLN-Morgen (Jens 8.12.: kurz vertiefen, nichts Langes oder Schreiblastiges): 3 Grammatik-Themen, die wackeln,
     // je Merkhilfe + 1 Auswahlaufgabe, dazu 3 Wörter, die noch nicht sitzen. Kein Hören, keine Schleifen, jede Aufgabe genau einmal.
     const base=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra);
     const ws=base.slice().sort((a,b)=>wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,3);
     const wack=k=>{const a=B[k].aufgaben;return a.filter(t=>aOf(t.id).lastOk===false).length*10-a.filter(t=>aOf(t.id).lastOk===true).length};
-    const gk=shuffle(['pos','tia','imp','gen','hg']).sort((x,y)=>wack(y)-wack(x)).slice(0,3);
+    const gk=shuffle(['pos','tia','imp','gen','hg'].concat(B.pron?['pron']:[])).sort((x,y)=>wack(y)-wack(x)).slice(0,3);
     const ts=gk.map(k=>{const a=B[k].aufgaben.filter(t=>t.t==='wahl'),bad=a.filter(t=>aOf(t.id).lastOk===false);return pick(bad.length?bad:a)});
     steps=ts.map(t=>({k:'task',id:t.id,first:true,warm:true,merk:true})).concat(ws.map(v=>({k:'type',w:v.id,first:true,warm:true}))).slice(0,MORGEN_MAX);title='Kurz vor dem GLN';morgenMerk=gk}
   R={it,key,title,steps,i:0,graded:0,right:0,t0:Date.now(),retries:0,spaeter:[]};
@@ -663,15 +703,24 @@ function showStep(){
     if(st.merk&&b.regel)pre=`<div class="merkline">💡 <b>${esc(b.regel.text)}</b><br>${esc(b.regel.tipps[0])}</div>`+pre;
     if(t.t==='wahl'){R.opts=shuffle(t.o.slice());h=`<div class="card pop"><div class="kind">${esc(kind)}</div>${pre}${t.bild&&!pre?`<div class="emo sm">${t.bild}</div>`:''}<div class="q2" id="q">${gapHTML(s)}</div>${t.text?'<div class="hint" style="text-align:center">true = richtig · false = falsch</div>':''}<div class="opts ${R.opts.length>2?'':'two'}">${R.opts.map((o,i)=>`<button class="opt" data-act="wahl" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`}
     else if(t.t==='tipp'){h=`<div class="card pop"><div class="kind">${esc(kind)} · schreiben</div>${pre}${t.bild&&!pre?`<div class="emo sm">${t.bild}</div>`:''}<div class="q2" id="q">${gapHTML(s)}</div><input class="word" id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Lücke"><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check">Prüfen</button>`}
-    else if(t.t==='ordnen'){R.tiles=shuffle(t.w.map((w,i)=>({w,i})));R.line=[];h=`<div class="card pop"><div class="kind">${esc(kind)} · Satz bauen</div>${t.bild?`<div class="emo sm">${t.bild}</div>`:''}<div class="hint" style="text-align:center">Tippe die Wörter in der richtigen Reihenfolge an.</div><div class="tiles line" id="line"></div><div class="tiles" id="pool"></div><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check" disabled>Prüfen</button>`}
+    else if(t.t==='ordnen'){R.tiles=shuffle(ordnenKarten(t).map((w,i)=>({w,i})));R.line=[];h=`<div class="card pop"><div class="kind">${esc(kind)} · Satz bauen</div>${t.bild?`<div class="emo sm">${t.bild}</div>`:''}<div class="hint" style="text-align:center">Tippe die Wörter in der richtigen Reihenfolge an. Nicht alle Wörter gehören in den Satz.</div><div class="tiles line" id="line"></div><div class="tiles" id="pool"></div><div id="fb"></div></div><button class="btn wide" id="chk" data-act="check" disabled>Prüfen</button>`}
     else if(t.t==='hoeren'){R.opts=shuffle(t.o.slice());h=`<div class="card pop"><div class="kind">${esc(kind)} · Hören</div><button class="hearbtn" data-act="say" data-t="${esc(t.say)}" aria-label="Satz anhören">🔊</button><div class="hint" style="text-align:center">Hör gut zu. Was bedeutet der Satz?</div><div class="opts">${R.opts.map((o,i)=>`<button class="opt" data-act="wahl" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;setTimeout(()=>speak(t.say,.85),350)}}
   else if(st.k==='bau'){R.bau={sel:[],saetze:[]};h=bauHTML()}
   $('#pi').innerHTML=topHTML()+h;$('#play').scrollTop=0;
   if(st.k==='task'&&TASK[st.id].t==='ordnen')drawTiles();
   const inp=$('#inp');if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();(R.ans?next:check)()}})}}
+// Satz bauen (Jens 14.12., Englisch-Endspurt): Der Satzpunkt ist ein eigenes Kärtchen (sonst verrät er das letzte Wort),
+// dazu 2 Ablenker-Wörter, die übrig bleiben dürfen. Ablenker je Aufgabe von Hand gewählt: typische Fehler zur Grammatik,
+// aber so, dass sie keinen zweiten richtigen Satz ergeben (z. B. kein „have got“ neben „'ve got“).
+const ORDNEN_ABLENKER={'tia#20':['Are','an'],'tia#21':['Is','a'],'tia#22':['There is','chair'],'tia#23':['There are','an'],
+  'imp#17':['Not','eats'],'imp#18':['Comes','Not'],'imp#19':["Doesn't",'cooks'],'gen#18':['Lily','are'],'gen#19':['sisters','are'],
+  'hg#21':['has got','an'],'hg#22':['have got','brother'],'hg#23':['Has','Do'],'hg#24':["haven't got",'an'],
+  'zim#11':['there are','beds'],'zim#12':['there is','poster'],'zim#13':['likes','is'],'fam#16':['have got','brother'],'fam#17':['grandma','are']};
+function ordnenKarten(t){const w=t.w.slice(),m=w[w.length-1].match(/^(.*?)\s*([.?!])$/);if(m){w[w.length-1]=m[1];w.push(m[2])}
+  return w.concat((ORDNEN_ABLENKER[t.id]||[]).filter(x=>!w.includes(x)))}
 function drawTiles(){$('#line').innerHTML=R.line.map((x,j)=>`<button class="tile" data-act="untile" data-j="${j}">${esc(x.w)}</button>`).join('');
   $('#pool').innerHTML=R.tiles.map((x,j)=>`<button class="tile${R.line.includes(x)?' used':''}" data-act="tile" data-j="${j}">${esc(x.w)}</button>`).join('');
-  $('#chk').disabled=R.line.length!==R.tiles.length}
+  $('#chk').disabled=R.line.length<2} // Jens 14.12.: Es dürfen Wörter übrig bleiben
 function fbHTML(kind,head,body){return `<div class="fb ${kind} pop"><div class="h">${head}</div>${body?`<div>${body}</div>`:''}</div>`}
 function grade(cr,st,extra){
   const credit=cr===true?1:cr===false?0:cr,ok=credit===1; // halbe Punkte (Schulmodus): zählen fürs Ergebnis, das Wort wird trotzdem nochmal geübt
@@ -694,7 +743,7 @@ function check(){if(R.ans)return;const st=R.steps[R.i];
     $('#q').innerHTML=gapHTML(t.s.replace(/^Look at the (picture|family tree)\. /,''),t.a,r==='ok'?'fill':'fillbad');
     $('#fb').innerHTML=r==='ok'?fbHTML('ok','Richtig!',''):fbHTML(r==='no'?'no':'near',r==='near'?'Fast! ½ Punkt. Achte auf die Schreibung:':r==='case'?'Fast! ½ Punkt. Achte auf die Großschreibung:':'Richtig ist:',`<b>${esc(t.a)}</b>`+tipFor(t));
     speak(fillSentence(t));grade(CREDIT[r],st);afterAnswer();return}
-  if(t.t==='ordnen'){const got=R.line.map(x=>x.w).join(' ');const ok=norm(got)===norm(t.a)||norm(got.replace(/ '/g,"'"))===norm(t.a);R.ans=true;
+  if(t.t==='ordnen'){const got=R.line.map(x=>x.w).join(' ').replace(/ ([.?!])/g,'$1');const ok=(norm(got)===norm(t.a)||norm(got.replace(/ '/g,"'"))===norm(t.a))&&got.slice(-1)===t.a.slice(-1)&&!/[.?!]./.test(got);R.ans=true; // Satzzeichen-Kärtchen muss am Ende stehen
     $('#fb').innerHTML=ok?fbHTML('ok','Richtig!',esc(t.a)):fbHTML('no','Richtig ist:',`<b>${esc(t.a)}</b>`+tipFor(t));speak(t.a);grade(ok,st);afterAnswer()}}
 function fillSentence(t){return (t.s||'').replace(/^Look at the (picture|family tree)\. /,'').replace('___',t.a).replace(/\s*\([^)]*\)\s*$/,'').replace(/\s*\([^)]*\)/g,'')}
 function tipFor(t){const b=B[t.block];if(b.art!=='gram'||!b.regel)return '';return `<div class="small" style="margin-top:6px">💡 ${esc(b.regel.tipps[0])}</div>`}

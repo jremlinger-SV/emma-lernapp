@@ -218,6 +218,60 @@ await step('Englisch', async () => {
   await ctx.close();
 });
 
+/* ---------- Jens 14.12.: Satz bauen mit Ablenkern, Punkt als eigenes Kärtchen ---------- */
+console.log('Englisch: Satz bauen mit Ablenkern und eigenem Satzzeichen (Jens 14.12.)');
+await step('Englisch Satz bauen', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-15' });
+  const r = await ev(page, `(()=>{const ts=Object.values(TASK).filter(t=>t.t==='ordnen');
+    return {n:ts.length,schlecht:ts.filter(t=>{const k=ordnenKarten(t),p=k.filter(x=>/^[.?!]$/.test(x)),abl=(ORDNEN_ABLENKER[t.id]||[]);
+      return p.length!==1||k.some(x=>/[.?!]$/.test(x)&&x.length>1)||abl.length<2||abl.some(a=>t.w.some(w=>w.replace(/[.?!]$/,'')===a))}).map(t=>t.id),
+      ohne:Object.keys(ORDNEN_ABLENKER).filter(id=>!TASK[id]||TASK[id].t!=='ordnen')}})()`);
+  check(r.n === 18 && !r.schlecht.length && !r.ohne.length, `alle ${r.n} Satzbau-Aufgaben: Satzzeichen als eigenes Kärtchen, 2 Ablenker, kein Ablenker steckt im Satz${r.schlecht.length ? ' (' + r.schlecht.join(', ') + ')' : ''}`);
+  const probe = async (id, wie) => ev(page, `(()=>{const b=TASK['${id}'].block;startItem({t:'block',id:b,teil:2});let i=R.steps.findIndex(s=>s.k==='task'&&s.id==='${id}');
+    if(i<0){closePlay();startItem({t:'block',id:b,teil:1});i=R.steps.findIndex(s=>s.k==='task'&&s.id==='${id}')}
+    R.i=i;showStep();const t=TASK['${id}'],k=ordnenKarten(t),n=k.length-(ORDNEN_ABLENKER['${id}']||[]).length;
+    const pool=$('#pool').querySelectorAll('.tile').length,dis=$('#chk').disabled;
+    const wahl=${wie};R.line=wahl.map(w=>R.tiles.find(x=>x.w===w));drawTiles();const en=!$('#chk').disabled;check();
+    const ok=/Richtig!/.test($('#fb').textContent);closePlay();return {pool,anz:k.length,dis,en,ok}})()`);
+  let x = await probe('tia#22', `k.slice(0,n)`);
+  check(x.pool === x.anz && x.anz === 7 && x.dis, `„There are two chairs in the kitchen.“: 7 Kärtchen (4 Teile + Punkt + 2 Ablenker), Prüfen erst nach Antippen gesperrt`);
+  check(x.en && x.ok, 'richtige Reihenfolge mit Punkt, Ablenker übrig: Prüfen geht, richtig');
+  x = await probe('tia#22', `k.slice(0,n-1)`);
+  check(!x.ok, 'Punkt vergessen: nicht richtig');
+  x = await probe('tia#22', `['There is'].concat(k.slice(1,n))`);
+  check(!x.ok, 'Ablenker „There is“ statt „There are“: nicht richtig');
+  x = await probe('hg#21', `k.slice(0,n)`);
+  check(x.ok, '„I’ve got a nice armchair in my room.“ (Kärtchen „’ve got“) mit eigenem Punkt: richtig');
+  x = await probe('hg#23', `k.slice(0,n)`);
+  check(x.ok && x.anz === 7, '„Have you got a pet?“: Fragezeichen als eigenes Kärtchen, richtig');
+  await ctx.close();
+});
+
+/* ---------- Jens 14.12.: Endspurt Englisch – alte schwache Wörter einmischen, Pronomen, Flashback ---------- */
+console.log('Englisch-Endspurt (Jens 14.12.): alte Wörter einmischen, Pronomen, Flashback');
+await step('Englisch Endspurt', async () => {
+  const { page, ctx } = await open('englisch.html', { day: '2026-12-15' });
+  const r = await ev(page, `(()=>{const ids=setOf('s6').teile[0],old=setOf('s4').teile[1],t0=keyDate(dayKey()).getTime()-DAY;
+    old.slice(0,5).forEach((id,j)=>S.w[id]={b:j<3?0:3,due:t0+99*DAY,n:2,last:t0,hard:j<3?1:undefined});           // 3 schwache von gestern, 2 gekonnte
+    setOf('s1').teile[0].slice(0,4).forEach(id=>S.w[id]={b:1,due:t0+99*DAY,n:1,last:keyDate(dayKey()).getTime()+1000});  // heute geübt: zählen nicht als Vortag
+    startItem({t:'vok',set:'s6',teil:1});const ws=R.steps.filter(s=>s.w&&!ids.includes(s.w)).map(s=>s.w);closePlay();
+    return {alt:ws.filter(w=>old.slice(0,3).includes(w)).length,gekonnt:ws.filter(w=>old.slice(3,5).includes(w)).length,heute:ws.filter(w=>setOf('s1').teile[0].includes(w)).length,n:ws.length}})()`);
+  check(r.alt === 3 && r.gekonnt === 0 && r.heute === 0, `Vokabelrunde mischt die 3 nicht gekonnten Wörter von gestern ein (${r.alt}), keine gekonnten (${r.gekonnt}), nichts von heute (${r.heute})`);
+  const p = await ev(page, `(()=>{const b=B.pron;startItem({t:'block',id:'pron',teil:1});const st=R.steps.slice();closePlay();
+    return {n:b.aufgaben.length,regel:st[0].k==='rule',ok:b.aufgaben.every(t=>t.t==='tipp'||t.o.includes(t.a)),beides:b.aufgaben.some(t=>/^(He|She|They|I|We)$/.test(t.a))&&b.aufgaben.some(t=>/^(His|Her|Their|Its)$/.test(t.a)),
+      plan:itemsFor(dayKey()).map(itemKey).join(),meta:itemMeta({t:'block',id:'pron',teil:1}).tt}})()`);
+  check(p.n === 14 && p.regel && p.ok && p.beides, 'Pronomen-Block: Merkhilfe + 14 Aufgaben, he/she/they und his/her/their gemischt, Lösungen in den Antworten');
+  check(/b:pron:1/.test(p.plan) && /flash$/.test(p.plan) && !/schwer/.test(p.plan), `Di 15.12.: Pronomen im Plan, Flashback zum Schluss (${p.plan})`);
+  const f = await ev(page, `(()=>{const t0=keyDate(dayKey()).getTime();const alt=t0-5*DAY;
+    S.w={};S.a={};setOf('s5').teile[0].forEach((id,j)=>S.w[id]={b:j<4?0:3,n:1,last:t0-DAY,due:0,hard:j<4?1:undefined});setOf('s1').teile[0].forEach(id=>S.w[id]={b:0,n:1,last:alt,due:0,hard:1});
+    B.hg.aufgaben.slice(0,4).forEach((t,j)=>S.a[t.id]={n:1,ok:j?1:0,last:t0-DAY,lastOk:j?true:false});B.pos.aufgaben.slice(0,3).forEach(t=>S.a[t.id]={n:1,ok:0,last:alt,lastOk:false});
+    startItem({t:'flash'});const st=R.steps.slice();closePlay();const ws=st.filter(s=>s.k==='type').map(s=>s.w),ts=st.filter(s=>s.k==='task').map(s=>s.id);
+    return {w:ws.length,alt:ws.filter(w=>w.startsWith('s1.')).length,schwach:ws.slice().filter(w=>S.w[w].hard).length,ts,hgFalsch:ts.includes(B.hg.aufgaben[0].id),pos:ts.filter(i=>i.startsWith('pos')).length,meta:itemMeta({t:'flash'}).tt}})()`);
+  check(f.w <= 12 && f.alt === 0 && f.schwach === 4, `Flashback: nur Wörter der letzten 3 Tage (${f.w}, davon älter: ${f.alt}), die 4 wackeligen sind dabei`);
+  check(f.hgFalsch && f.ts.length === 2 && f.pos === 0, `Flashback-Grammatik: have got von gestern, die falsche Aufgabe zuerst (${f.ts.join(', ')}); my/your von vor 5 Tagen nicht`);
+  await ctx.close();
+});
+
 /* ---------- GLN-Morgen: kurzes Aufwärmen (Jens 4.12.: „zu umfangreich, Vokabel-Schleifen, keine Grammatik“) ---------- */
 console.log('Deutsch GLN-Tag (Di 8.12.)');
 await step('Deutsch GLN-Tag', async () => {
@@ -515,7 +569,7 @@ await step('Englisch-Pause', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-06' });
   const r = await ev(page, `(()=>{const key=it=>JSON.stringify(it);const orig=${JSON.stringify(EN.plan)};
     const alle=orig.filter(p=>p.tag<'2026-12-17').flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen','vcheck'].includes(it.t)).map(key);
-    const neu=D.plan.filter(p=>p.tag<D.gln).flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen','vcheck'].includes(it.t)).map(key);
+    const neu=D.plan.filter(p=>p.tag<D.gln).flatMap(p=>p.items).filter(it=>!['probe','schwer','morgen','vcheck','flash'].includes(it.t)&&!(it.t==='block'&&it.id==='pron')).map(key);
     const vor=D.plan.filter(p=>p.tag<'2026-12-09').flatMap(p=>p.items).length;
     const max=Math.max(...D.plan.filter(p=>p.tag>='2026-12-09'&&p.tag<D.gln&&p.tag!=='2026-12-13').map(p=>p.items.length));const so13=D.plan.find(p=>p.tag==='2026-12-13').items.length;
     return {gleich:alle.length===neu.length&&JSON.stringify(alle.slice().sort())===JSON.stringify(neu.slice().sort())&&new Set(neu).size===neu.length,n:alle.length,vor,max,do10:D.plan.find(p=>p.tag==='2026-12-10').items.length,
@@ -527,7 +581,7 @@ await step('Englisch-Pause', async () => {
   check(r.gleich, `alle ${r.n} Englisch-Schritte sind noch da, genau einmal`);
   check(r.max <= 7 && r.fr11 <= 6 && r.do10 === 0, `höchstens 7 Schritte pro Tag (${r.max}), Do 10.12. frei (${r.do10}), am Mathe-GLN-Tag Fr 11.12. höchstens 6, davon 3 von Emma am 10.12. schon erledigt (${r.fr11})`);
   check(r.so13 === 10, `So 13.12. (GLN vorgezogen): 5 schon geplante Schritte bleiben stehen, 5 kommen dazu (${r.so13})`);
-  check(r.gln === '2026-12-16' && /schwer$/.test(r.di15) && r.mi16 === 'morgen' && r.nach === 0, `Jens 13.12.: GLN Mi 16.12., Di 15. endet mit Schwere Wörtern (${r.di15}), Mi 16. nur Aufwärmen (${r.mi16}), danach kein Plantag mehr`);
+  check(r.gln === '2026-12-16' && /flash$/.test(r.di15) && r.mi16 === 'morgen' && r.nach === 0, `Jens 13.12.: GLN Mi 16.12., Di 15. endet mit dem Flashback (${r.di15}), Mi 16. nur Aufwärmen (${r.mi16}), danach kein Plantag mehr`);
   await ctx.close();
   // Emmas echter Englisch-Stand vom 6.12.: alter Plan hatte sich „v:s1:1“ als heutigen Nachhol-Schritt gemerkt → darf trotz Pause nicht auftauchen
   const t6 = await open('englisch.html', { day: '2026-12-06', remote: { englisch: { v: 1, w: {}, a: {}, done: {}, res: {}, days: {}, stars: 0, texte: {}, heute: { tag: '2026-12-06', extra: ['v:s1:1'] }, updatedAt: 1, resetAt: 0, settings: { name: 'Emma' } } } });
@@ -938,7 +992,7 @@ await step('Deutsch nach GLN', async () => {
   await t4.ctx.close();
 });
 
-const EN_TAGE_916 = '2,0,4,7,10,6,6,1'; // Fr 11.: my/your Teil 2 und Station 2 Teil 1 (nie gemacht) jetzt am So 13. // Mi 9. bis Mi 16.12. nach dem Vorziehen (Jens 13.12.)
+const EN_TAGE_916 = '2,0,4,7,10,6,7,1'; // Fr 11.: my/your Teil 2 und Station 2 Teil 1 (nie gemacht) jetzt am So 13. // Mi 9. bis Mi 16.12. nach dem Vorziehen (Jens 13.12.)
 console.log('Englisch-Neustart Mi 9.12. (zusammen mit Mathe, höchstens zwei Fächer)');
 await step('Englisch-Neustart', async () => {
   const { page, ctx } = await open('englisch.html', { day: '2026-12-09' });
@@ -1042,7 +1096,7 @@ await step('Englisch-Entlastung', async () => {
   check(r.tage.every(x => x.v <= (x.t === '2026-12-11' || x.t === '2026-12-13' ? 4 : 3)), `höchstens 3 Vokabelteile pro Tag, nur Fr 11.12. 4 (2 davon am 10.12. schon geschafft) und So 13.12. 4 (1 schon geschafft, 2 zum zweiten Mal) (${r.tage.map(x => x.v).join(',')})`);
   check(!r.doppelt.length, 'kein Englisch-Schritt steht doppelt im Plan');
   check(!r.zettel.length, `alles vom Lernzettel steht im Plan${r.zettel.length ? ' (fehlt: ' + r.zettel.join(', ') + ')' : ''}`);
-  check(r.d15.join() === 'v:s6:1,v:s6:2,v:x2:1,b:lh:1,b:lh:2,schwer' && r.d16.join() === 'morgen' && !r.d17, `Jens 13.12.: Di 15.12. ${r.d15.join(', ')}; Mi 16.12. (GLN) nur ${r.d16.join(', ')}; kein Do 17.12. mehr`);
+  check(r.d15.join() === 'v:s6:1,v:s6:2,v:x2:1,b:pron:1,b:lh:1,b:lh:2,flash' && r.d16.join() === 'morgen' && !r.d17, `Jens 13.12.: Di 15.12. ${r.d15.join(', ')}; Mi 16.12. (GLN) nur ${r.d16.join(', ')}; kein Do 17.12. mehr`);
   await ctx.close();
   // Mi 9.12. nichts gemacht → Do bleibt frei, die 2 Teile kommen auf spätere Tage
   const t = await open('englisch.html', { day: '2026-12-10' });
@@ -1176,9 +1230,9 @@ await step('Mix-Tage', async () => {
       // Jens 13.12.: Englisch-GLN vorgezogen, Ausnahme bewusst und nur mit Begründung. Schweres (Grammatik, Schreiben) ist trotzdem 2 Tage vorher fertig, am Vortag nichts davon
       const y = await ev(page, `(()=>{const vt=PLANREGEL.plusTage(D.gln,-1);const di=D.plan.find(p=>p.tag===vt).items;
         return {schwer:D.plan.filter(p=>p.tag>=PLANREGEL.mixAb(D.gln)&&p.tag<D.gln).flatMap(p=>p.items).filter(it=>it.t==='block'&&D.bloecke[it.id].art==='gram'&&p0(it)).length,
-          vortag:di.filter(it=>it.t==='block'&&D.bloecke[it.id].art!=='lesen').map(itemKey),ende:di[di.length-1].t,gln:D.plan.find(p=>p.tag===D.gln).items.map(it=>it.t).join()}
+          vortag:di.filter(it=>it.t==='block'&&D.bloecke[it.id].art!=='lesen'&&it.id!=='pron').map(itemKey),ende:di[di.length-1].t,gln:D.plan.find(p=>p.tag===D.gln).items.map(it=>it.t).join()}
         function p0(it){return D.plan.find(p=>p.tag===PLANREGEL.plusTage(D.gln,-1)).items.includes(it)}})()`);
-      check(/Jens 13\.12\./.test(r.aus) && !y.vortag.length && y.ende === 'schwer' && y.gln === 'morgen', `${file}: GLN ${r.gln} vorgezogen, Ausnahme „${r.aus}“; Vortag ohne Grammatik/Schreiben (${y.vortag.join(', ') || 'ok'}), endet mit Schwere Wörter, GLN-Tag nur Aufwärmen`);
+      check(/Jens 13\.12\./.test(r.aus) && !y.vortag.length && y.ende === 'flash' && y.gln === 'morgen', `${file}: GLN ${r.gln} vorgezogen, Ausnahme „${r.aus}“; Vortag ohne neue Grammatik/Schreiben, nur Pronomen-Vertiefung (Jens 14.12.) (${y.vortag.join(', ') || 'ok'}), endet mit Flashback, GLN-Tag nur Aufwärmen`);
     } else if (r.ab > '2026-12-10') check(!r.neu.length, `${file}: GLN ${r.gln}, an den Mix-Tagen ab ${r.ab} nichts Neues${r.neu.length ? ' (neu: ' + r.neu.join(', ') + ')' : ''}`);
     else check(file !== 'mathe.html' || r.neu.length > 0, `${file}: GLN ${r.gln} lag vor der Regel (Mix-Tage ab ${r.ab})${file === 'mathe.html' ? ', die Prüfung hätte „' + r.neu.join(', ') + '“ am Vortag erkannt' : ''}`);
     await ctx.close();
@@ -1189,8 +1243,8 @@ await step('Mix-Tage', async () => {
   const r = await ev(page, `(()=>{const neu=D.plan.flatMap(p=>p.items.filter(it=>!PLANREGEL.istMix(it)).map(it=>p.tag));
     return {spaet:Math.max(...neu.map(t=>+t.slice(8))),n:neu.length,mix:['2026-12-15','2026-12-16'].map(t=>D.plan.find(p=>p.tag===t).items.filter(it=>PLANREGEL.istMix(it)).map(itemKey).join('+')),
       note:D.plan.filter(p=>p.tag>='2026-12-14').map(p=>p.note||'').join(' '),fr:itemsFor('2026-12-11').map(it=>itemKey(it)+(isDone(it)?'✓':'')).join(' ')}})()`);
-  check(r.n === 34 && r.spaet === 15, `alle ${r.n} neuen Englisch-Schritte liegen spätestens am Di 15.12. (letzter: ${r.spaet}.12.)`);
-  check(r.mix[0] === 'schwer' && r.mix[1] === 'morgen', `Di 15.12. zum Schluss ${r.mix[0]}, Mi 16.12. (GLN) ${r.mix[1]}`);
+  check(r.n === 35 && r.spaet === 15, `alle ${r.n} neuen Englisch-Schritte liegen spätestens am Di 15.12. (letzter: ${r.spaet}.12.)`);
+  check(r.mix[0] === 'flash' && r.mix[1] === 'morgen', `Di 15.12. zum Schluss ${r.mix[0]}, Mi 16.12. (GLN) ${r.mix[1]}`);
   check(!/nichts Neues/.test(r.note), 'Mo/Di sagen nicht „ab heute nichts Neues“ (stimmt nach dem Vorziehen nicht mehr)');
   check((r.fr.match(/✓/g) || []).length === 3, `Emmas echter Stand: Fr 11.12. hat ${r.fr.split(' ').length} Schritte, 3 davon schon geschafft (${r.fr})`);
   await ctx.close();
@@ -1204,7 +1258,7 @@ await step('Mix-Tage', async () => {
   const u = await open('englisch.html', { day: '2026-12-15', local: { 'emma-englisch-v1': EMMA_EN_1012 }, remote: { englisch: EMMA_EN_1012 } });
   await u.page.waitForTimeout(2000);
   const y = await ev(u.page, `({n:itemsFor(dayKey()).length,offen:D.plan.filter(p=>p.tag<dayKey()).flatMap(p=>p.items).filter(it=>!isDone(it)).length})`);
-  check(y.n === y.offen + 6, `Di 15.12. mit ${y.offen} offenen Schritten: alle stehen heute im Plan, dazu die 6 von Dienstag (${y.n})`);
+  check(y.n === y.offen + 7, `Di 15.12. mit ${y.offen} offenen Schritten: alle stehen heute im Plan, dazu die 7 von Dienstag (${y.n})`);
   await u.ctx.close();
   check(SAVE_LOG.slice(log0).filter(x => x.p_fach === 'englisch').every(x => Object.keys(x.p_state.done).every(k => k in EMMA_EN_1012.done)), 'Englisch öffnen schreibt keine Haken dazu');
 });
@@ -1226,7 +1280,7 @@ await step('Englisch vorgezogen', async () => {
       kopf:document.body.textContent.includes('GLN Mi 16.12.2026'),note:planDay(dayKey()).note||'',h:JSON.parse(localStorage.getItem('lernapp-heute-en'))}})()`);
   check(r.offen.join() === 'b:hg:1,b:pos:2,v:s2:1,v:s4:2,v:s4:3', `So 13.12. mit Emmas echtem Stand: noch offen ${r.offen.join(', ')}`);
   check(!r.vorher.length, `nichts bleibt in alten Tagen liegen (${r.vorher.join(', ') || 'ok'})`);
-  check(r.spaeter[0].length === 6 && r.spaeter[1].length === 6, `Mo 14.12. ${r.spaeter[0].length} Schritte, Di 15.12. ${r.spaeter[1].length} Schritte`);
+  check(r.spaeter[0].length === 6 && r.spaeter[1].length === 7, `Mo 14.12. ${r.spaeter[0].length} Schritte, Di 15.12. ${r.spaeter[1].length} Schritte`);
   check(!r.doppelt.length, 'kein Schritt doppelt im Plan');
   check(r.cd === '3' && r.kopf, `Countdown 3 Tage bis Mi 16.12. (${r.cd}), Kopfzeile sagt Mi 16.12.`);
   check(/Mittwoch, 16\.12\./.test(r.note), 'Hinweis im Tagesplan: GLN ist schon am Mittwoch');

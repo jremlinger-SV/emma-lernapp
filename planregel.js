@@ -5,7 +5,7 @@
 (function(g){
   const MIX_TAGE=2;
   // Schritt-Arten, die nur wiederholen oder mischen (nichts Neues): Wiederholung, Nochmal, Mix, Aufwärmen, Probe, Vokabel-Check, Schwere Wörter
-  const MIX_ARTEN=['wdh','fix','mix','warm','morgen','probe','vcheck','schwer','nochmal'];
+  const MIX_ARTEN=['wdh','fix','mix','warm','morgen','probe','vcheck','schwer','nochmal','flash'];
   const pad=n=>String(n).padStart(2,'0');
   function plusTage(k,n){const [y,m,d]=k.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
   const mixAb=gln=>plusTage(gln,-MIX_TAGE);            // erster Mix-Tag (2 Tage vor dem GLN)
