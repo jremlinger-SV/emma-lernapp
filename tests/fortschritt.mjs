@@ -258,9 +258,9 @@ await step('Englisch Endspurt', async () => {
     return {alt:ws.filter(w=>old.slice(0,3).includes(w)).length,gekonnt:ws.filter(w=>old.slice(3,5).includes(w)).length,heute:ws.filter(w=>setOf('s1').teile[0].includes(w)).length,n:ws.length}})()`);
   check(r.alt === 3 && r.gekonnt === 0 && r.heute === 0, `Vokabelrunde mischt die 3 nicht gekonnten Wörter von gestern ein (${r.alt}), keine gekonnten (${r.gekonnt}), nichts von heute (${r.heute})`);
   const p = await ev(page, `(()=>{const b=B.pron;startItem({t:'block',id:'pron',teil:1});const st=R.steps.slice();closePlay();
-    return {n:b.aufgaben.length,regel:st[0].k==='rule',ok:b.aufgaben.every(t=>t.t==='tipp'||t.o.includes(t.a)),beides:b.aufgaben.some(t=>/^(He|She|They|I|We)$/.test(t.a))&&b.aufgaben.some(t=>/^(His|Her|Their|Its)$/.test(t.a)),
+    const A=b.aufgaben.map(t=>t.a.toLowerCase());return {paare:['i','my','you','your','he','his','she','her','it','its','we','our','they','their'].every(w=>A.includes(w)),n:b.aufgaben.length,regel:st[0].k==='rule',ok:b.aufgaben.every(t=>t.t==='tipp'||t.o.includes(t.a)),beides:b.aufgaben.some(t=>/^(He|She|They|I|We)$/.test(t.a))&&b.aufgaben.some(t=>/^(His|Her|Their|Its)$/.test(t.a)),
       plan:itemsFor(dayKey()).map(itemKey).join(),meta:itemMeta({t:'block',id:'pron',teil:1}).tt}})()`);
-  check(p.n === 14 && p.regel && p.ok && p.beides, 'Pronomen-Block: Merkhilfe + 14 Aufgaben, he/she/they und his/her/their gemischt, Lösungen in den Antworten');
+  check(p.n === 21 && p.regel && p.ok && p.beides && p.paare, 'Pronomen-Block: Merkhilfe + 21 Aufgaben, alle Paare I/my, you/your, he/his, she/her, it/its, we/our, they/their kommen vor, Lösungen in den Antworten');
   check(/b:pron:1/.test(p.plan) && /flash$/.test(p.plan) && !/schwer/.test(p.plan), `Di 15.12.: Pronomen im Plan, Flashback zum Schluss (${p.plan})`);
   const f = await ev(page, `(()=>{const t0=keyDate(dayKey()).getTime();const alt=t0-5*DAY;
     S.w={};S.a={};setOf('s5').teile[0].forEach((id,j)=>S.w[id]={b:j<4?0:3,n:1,last:t0-DAY,due:0,hard:j<4?1:undefined});setOf('s1').teile[0].forEach(id=>S.w[id]={b:0,n:1,last:alt,due:0,hard:1});

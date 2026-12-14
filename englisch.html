@@ -353,7 +353,7 @@ const EN_PRON={name:'Pronomen: he oder his?',kurz:'Personal pronouns + my, his, 
   regel:{titel:'he oder his? she oder her?',text:'he, she, they … sagen, WER etwas tut. his, her, their … sagen, WEM etwas gehört.',
     kopf:['Wer?','Wem gehört es?','Beispiel'],tabelle:[['I','my','I am Emma. My cat is black.'],['you','your','You are nice. Your bag is new.'],['he','his','He is Karam. His dog is cool.'],['she','her','She is Lily. Her room is big.'],['it','its','It is a dog. Its name is Sherlock.'],['we','our','We are friends. Our school is TTS.'],['they','their','They are twins. Their house is big.']],
     tipps:['he = er · his = sein (Junge, Mann)','she = sie · her = ihr (Mädchen, Frau)','they = sie (Mehrzahl) · their = ihr (von mehreren)']},
-  teile:[['pron#1','pron#2','pron#3','pron#4','pron#5','pron#6','pron#7','pron#8','pron#9','pron#10','pron#11','pron#12','pron#13','pron#14']],
+  teile:[['pron#1','pron#2','pron#3','pron#4','pron#5','pron#6','pron#7','pron#8','pron#9','pron#10','pron#11','pron#12','pron#13','pron#14','pron#15','pron#16','pron#17','pron#18','pron#19','pron#20','pron#21']],
   aufgaben:[
     {t:'wahl',s:'This is Karam. ___ is my friend.',o:['He','His','She'],a:'He',bild:'👦',id:'pron#1'},
     {t:'wahl',s:'This is Karam. ___ dog is cool.',o:['His','He','Her'],a:'His',bild:'🐕',id:'pron#2'},
@@ -368,7 +368,15 @@ const EN_PRON={name:'Pronomen: he oder his?',kurz:'Personal pronouns + my, his, 
     {t:'tipp',s:'Where is Ryan? – ___ is in the garden. (er)',a:'He',bild:'🌳',id:'pron#11'},
     {t:'tipp',s:'Lily and Sophie? ___ are sisters. (sie, Mehrzahl)',a:'They',bild:'👭',id:'pron#12'},
     {t:'tipp',s:'Karam has got a brother. ___ name is Hakeem. (sein)',a:'His',bild:'👦',id:'pron#13'},
-    {t:'tipp',s:'Ruby has got a bike. ___ bike is red. (ihr)',a:'Her',bild:'🚲',id:'pron#14'}]};
+    {t:'tipp',s:'Ruby has got a bike. ___ bike is red. (ihr)',a:'Her',bild:'🚲',id:'pron#14'},
+    // Jens 14.12.: you/your fehlte; dazu my, our und it, damit alle Paare aus der Merkhilfe vorkommen
+    {t:'wahl',s:'Hi Ryan! ___ are my friend.',o:['You','Your',"You're"],a:'You',bild:'🤝',id:'pron#15'},
+    {t:'wahl',s:'Ryan, is this ___ bag?',o:['your','you',"you're"],a:'your',bild:'🎒',id:'pron#16'},
+    {t:'tipp',s:'Are ___ from London? (du)',a:'you',bild:'🇬🇧',id:'pron#17'},
+    {t:'tipp',s:'Lily, where is ___ pen? (dein)',a:'your',bild:'🖊️',id:'pron#18'},
+    {t:'wahl',s:"I'm Emma. ___ cat is black.",o:['My','I','Me'],a:'My',bild:'🐈‍⬛',id:'pron#19'},
+    {t:'wahl',s:"We're in Class 7PK. ___ tutor is Mrs Wilson.",o:['Our','We','Us'],a:'Our',bild:'👩‍🏫',id:'pron#20'},
+    {t:'wahl',s:'Look at Sherlock. ___ is a dog.',o:['It','Its','They'],a:'It',bild:'🐶',id:'pron#21'}]};
 function vorziehen(d){const alle={'b:pron:1':{t:'block',id:'pron',teil:1},flash:{t:'flash'}};d.plan.forEach(p=>p.items.forEach(it=>{const k=itemKey(it);if(!alle[k])alle[k]=it}));
   const fest=new Set(Object.values(EN_VORZIEHEN).flat()),ab=Object.keys(EN_VORZIEHEN)[0];
   d.plan=d.plan.filter(p=>p.tag<=EN_GLN);
