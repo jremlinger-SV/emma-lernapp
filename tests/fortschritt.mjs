@@ -1348,6 +1348,45 @@ await step('Erledigt Sonderfälle', async () => {
   await t.ctx.close();
 });
 
+/* ---------- Fertig bleibt fertig (Jens 14.12.: abgeschlossene Module bleiben abgeschlossen, auch wenn Emma nur einen Teil zur Vertiefung nochmal macht) ---------- */
+console.log('Fertig bleibt fertig (Deutsch, Mathe)');
+async function fertigTest(name, file, day, mod, st) {
+  await step(name + ' fertig bleibt fertig', async () => {
+    const { page, ctx } = await open(file, { day });
+    const k = mod + '.' + st;
+    // Übung ansehen: grüner Haken? Balken in %? Themen-Balken?
+    const sieh = `(()=>{ui.view='mod';ui.mod='${mod}';render();const b=document.querySelector('[data-act="station"][data-st="${st}"],[data-act="step"][data-id="${k}"]');
+      const pv=+b.querySelector('.go').textContent.replace(/[^0-9]/g,'');ui.view='home';render();
+      const mb=document.querySelector('[data-act="mod"][data-mod="${mod}"] .bar i');return {green:b.classList.contains('green'),pv,mod:parseFloat(mb.style.width),echt:pctOf('${k}')}})()`;
+    // 1) fertig: 10 Antworten richtig
+    await ev(page, `(()=>{S.st['${k}']={h:[1,1,1,1,1,1,1,1,1,1],b:0,due:0,last:Date.now(),n:10,stufe:1};render()})()`);
+    const a = await ev(page, sieh);
+    check(a.green && a.pv === 100, `${name}: 10 von 10 richtig = grün, 100 %`);
+    // 2) Vertiefung, nur ein Teil, mit Fehlern: 5 Antworten falsch
+    await ev(page, `(()=>{const x=S.st['${k}'];x.h=x.h.concat([0,0,0,0,0]);x.n=15;render()})()`);
+    const b = await ev(page, sieh);
+    check(b.echt < 80, `${name}: Lernstand für die Wiederholung bleibt echt (${b.echt} %)`);
+    check(b.green && b.pv >= 80, `${name}: nach halber Vertiefungsrunde mit Fehlern bleibt die Übung grün (${b.pv} %)`);
+    check(b.mod >= a.mod - 0.5, `${name}: Themen-Balken fällt nicht zurück (${a.mod} → ${b.mod} %)`);
+    // 3) nie fertig gewesen: bleibt ehrlich gelb
+    await ev(page, `(()=>{S.st['${k}']={h:[1,1,1,1,1,0,0,0,0,0],b:0,due:0,last:Date.now(),n:10,stufe:1};render()})()`);
+    const c = await ev(page, sieh);
+    check(!c.green && c.pv < 80, `${name}: noch nie fertig = nicht grün (${c.pv} %)`);
+    // 4) einmal fertig geworden (Mathe: 8 von 10 richtig beantwortet, Deutsch: ganze Runde ab 80 %), danach viele Fehler: bleibt fertig
+    await ev(page, `(()=>{S.st['${k}']={h:[],b:0,due:0,last:0,n:0,stufe:1};${file === 'mathe.html' ? `for(let i=0;i<8;i++)record('${k}',1)` : `S.st['${k}']={h:[1,1,1,1],b:0,due:0,last:Date.now(),n:4};afterRound('${k}',100)`};const x=S.st['${k}'];x.b=0;x.h=x.h.concat([0,0,0,0,0,0,0,0,0,0]);x.n+=10;render()})()`);
+    const d = await ev(page, sieh);
+    check(d.green && d.pv >= 80, `${name}: einmal fertig = bleibt fertig, auch nach 10 Fehlern (${d.pv} %)`);
+    if (file === 'mathe.html') {
+      await ev(page, `(()=>{S.st['${k}']={h:[],b:0,due:0,last:0,n:0,stufe:1};for(let i=0;i<5;i++)record('${k}',1);render()})()`);
+      const e = await ev(page, sieh);
+      check(!e.green, `${name}: 5 richtige reichen wie bisher noch nicht für grün (${e.pv} %)`);
+    }
+    await ctx.close();
+  });
+}
+await fertigTest('Mathe', 'mathe.html', '2026-12-14', 'mu', 'rechnen');
+await fertigTest('Deutsch', 'deutsch.html', '2026-12-14', 'sr', 'komma');
+
 await browser.close(); server.close();
 console.log(`\n${oks} ok, ${fails} Fehler`);
 process.exit(fails ? 1 : 0);

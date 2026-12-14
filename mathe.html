@@ -1404,10 +1404,18 @@ const stOf=k=>S.st[k]||{h:[],stufe:1,b:0,due:0,last:0,n:0};
 function pctOf(k){const h=stOf(k).h;if(!h.length)return 0;return Math.round(h.slice(-10).reduce((a,x)=>a+x,0)/10*100)}
 const green=k=>pctOf(k)>=80;
 function modPct(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+pctOf(k),0)/ks.length)}
+// Jens 14.12.: Was einmal fertig war, bleibt fertig. Eine Vertiefungsrunde (auch nur ein Teil davon, mit Fehlern) macht eine Übung nicht wieder gelb und nimmt den grünen Haken nicht weg.
+// Fertig = einmal grün gewesen, also 8 von den letzten 10 Antworten richtig (wie der grüne Haken bisher; ab jetzt in x.fertig gemerkt, aus dem alten Stand nur gelesen).
+// Angezeigt wird dann der beste Stand (mind. 80 %), Balken fallen nicht zurück. Nur die Anzeige bleibt oben, die Wiederholungs-Auswahl (pctOf, Box, fällig) rechnet weiter mit dem echten Stand.
+function fertigOf(k){const x=stOf(k),h=x.h||[];if(x.fertig)return true;for(let i=10;i<=h.length;i++)if(h.slice(i-10,i).reduce((a,v)=>a+v,0)>=8)return true;return false}
+function topOf(k){const x=stOf(k),h=x.h||[];let t=x.top||0;for(let i=10;i<=h.length;i++)t=Math.max(t,Math.round(h.slice(i-10,i).reduce((a,v)=>a+v,0)*10));return t} // bester Stand (10 Antworten am Stück oder ganze Runde)
+function zeigPct(k){const p=pctOf(k);return fertigOf(k)?Math.max(p,topOf(k),80):p}
+function modZeig(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+zeigPct(k),0)/ks.length)}
 function modDue(m){const now=Date.now();return MOD[m].st.filter(s=>{const x=stOf(m+'.'+s);return x.n>0&&x.due<=now}).length}
 function todayCount(){return S.days[dayKey()]||0}
 function streak(){let n=0;let t=Date.now();if(!S.days[dayKey(t)])t-=DAY;while(S.days[dayKey(t)]){n++;t-=DAY}return n}
 function record(key,credit){const x=Object.assign({},stOf(key));x.h=(x.h||[]).concat([credit]).slice(-20);x.last=Date.now();x.n=(x.n||0)+1;S.st[key]=x;
+  const pg=pctOf(key);if(pg>=80){if(!x.fertig)x.fertig=x.last;x.top=Math.max(x.top||0,pg)} // Jens 14.12.: einmal grün = bleibt grün
   S.days[dayKey()]=(S.days[dayKey()]||0)+1;if(credit===1)S.stars=(S.stars||0)+1}
 function afterRound(keys,pct){const now=Date.now();keys.forEach(k=>{const x=Object.assign({},stOf(k));if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=now+INTERVAL[x.b]*DAY-3600000;S.st[k]=x})}
 
@@ -1487,7 +1495,7 @@ function ptagGroup(ids){if(ptAus())return '';const inP=ids.filter(ptDay);
 const ptCount=ids=>{if(ptAus())return '';const n=ids.filter(ptDay).length;return n===ids.length?'<span class="psec plan">📅 Im Tagesplan</span>':n?`<span class="psec teil">📅 Teils im Tagesplan · ${n} von ${ids.length}</span>`:'<span class="psec ex">Extra, nicht im Tagesplan</span>'};
 
 const modIds=id=>[...new Set(MOD[id].st.map(s=>id+'.'+s).concat(PLAN.flatMap(p=>p.steps).filter(x=>x.startsWith(id+'.'))))];
-function modBtn(id){const m=MOD[id],p=modPct(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
+function modBtn(id){const m=MOD[id],p=modZeig(id),d=modDue(id),t=S.tests['mt.'+id],g=GLN_MODS.includes(id);
   return `<button class="mod" data-act="mod" data-mod="${id}">
     <span class="nr" style="background:${m.farbe}">${g?GLN_MODS.indexOf(id)+1:m.nr}</span>
     <span><span class="t">${esc(m.titel)} ${t&&t.best>=90?'<span class="trophy" title="Modultest bestanden">🏆</span>':''}</span>
@@ -1543,7 +1551,7 @@ function viewMod(){
   <details class="ex"><summary>📖 Nachlesen</summary><div class="in"><ul class="tipp">${m.punkte.map(p=>`<li>${fx(esc(p).replace('1½','{1 1/2}').replace('3/2','{3/2}'))}</li>`).join('')}</ul>${EXPL[m.id]()}</div></details>
   <h2 style="font-size:22px">Üben ${ptCount(m.st.map(s=>m.id+'.'+s))}</h2>
   <p class="erk">Hier übst du das Thema, eine Übung nach der anderen</p>
-  ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=pctOf(k);const due=x.n>0&&x.due<=Date.now();return `
+  ${m.st.map((s,i)=>{const k=m.id+'.'+s,x=stOf(k),p=zeigPct(k);const due=x.n>0&&x.due<=Date.now();return `
     <button class="st${p>=80?' green':''}" data-act="station" data-st="${s}">
       <span class="ic">${p>=80?'✅':stnOf(m.id,s).ic}</span>
       <span><span class="t">${i+1}. ${stnOf(m.id,s).t}${s==='rechnen'&&x.n&&m.id!=='fb'?` · Stufe ${x.stufe||1}`:''}</span><span class="m" style="display:block">${stnOf(m.id,s).m}${due&&p<100?' · zum Wiederholen fällig (freiwillig)':''}</span>${ptag(m.id+'.'+s)}

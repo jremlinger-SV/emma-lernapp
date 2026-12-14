@@ -675,10 +675,17 @@ function todayCount(){return S.days[dayKey()]||0}
 function streak(){let n=0;let t=Date.now();if(!S.days[dayKey(t)])t-=DAY;while(S.days[dayKey(t)]){n++;t-=DAY}return n}
 function record(key,credit){S.days[dayKey()]=(S.days[dayKey()]||0)+1;if(credit===1)S.stars=(S.stars||0)+1;if(!key)return;
   const x=Object.assign({},stOf(key));x.h=(x.h||[]).concat([credit]).slice(-20);x.last=Date.now();x.n=(x.n||0)+1;S.st[key]=x}
-function afterRound(k,pct){const x=Object.assign({},stOf(k));if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=Date.now()+INTERVAL[x.b]*DAY-3600000;S.st[k]=x}
+function afterRound(k,pct){const x=Object.assign({},stOf(k));if(pct>=80){if(!x.fertig)x.fertig=Date.now();x.top=Math.max(x.top||0,Math.round(pct))}if(pct>=80)x.b=Math.min((x.b||0)+1,5);else if(pct<50)x.b=Math.max((x.b||0)-1,0);x.due=Date.now()+INTERVAL[x.b]*DAY-3600000;S.st[k]=x}
 // Ein Schritt gilt erst als erledigt, wenn er bis zum Ende gemacht ist UND mind. 60 % richtig waren (Jens 3.12.: einmal öffnen ist nicht erledigt).
 const DONE_MIN=60;
 const isDone=id=>!!S.done[id];
+// Jens 14.12.: Was einmal fertig war, bleibt fertig. Eine Vertiefungsrunde (auch nur ein Teil davon, mit Fehlern) macht eine Übung nicht wieder gelb.
+// Fertig = einmal eine ganze Runde ab 80 % (ab jetzt in x.fertig gemerkt; aus dem alten Stand nur gelesen: Box ab 1 oder 10 Antworten am Stück ab 80 %).
+// Angezeigt wird dann der beste Stand (mind. 80 %), Balken fallen nicht zurück. Nur die Anzeige bleibt oben, die Wiederholungs-Auswahl (pctOf, Box, fällig) rechnet weiter mit dem echten Stand.
+function fertigOf(k){const x=stOf(k),h=x.h||[];if(x.fertig||(x.b||0)>=1)return true;for(let i=10;i<=h.length;i++)if(h.slice(i-10,i).reduce((a,v)=>a+v,0)>=8)return true;return false}
+function topOf(k){const x=stOf(k),h=x.h||[];let t=x.top||0;for(let i=10;i<=h.length;i++)t=Math.max(t,Math.round(h.slice(i-10,i).reduce((a,v)=>a+v,0)*10));return t} // bester Stand (10 Antworten am Stück oder ganze Runde)
+function zeigPct(k){const p=pctOf(k);return fertigOf(k)?Math.max(p,topOf(k),80):p}
+function modZeig(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+zeigPct(k),0)/ks.length)}
 function modPct(m){const ks=MOD[m].st.map(s=>m+'.'+s);return Math.round(ks.reduce((a,k)=>a+pctOf(k),0)/ks.length)}
 
 /* ---------- Sync (gleicher Familiencode wie Französisch, eigenes Fach) ---------- */
@@ -815,7 +822,7 @@ function viewHome(){
   </section>
   <h2 style="font-size:22px">Die Themen ${ptCount(MODS.flatMap(m=>m.st.map(s=>m.id+'.'+s)))}</h2>
   <p class="erk">Alle Themen des GLN einzeln üben, mit Merkkasten und Heftübungen</p>
-  <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
+  <div class="mods">${MODS.map(m=>{const p=modZeig(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
     <button class="mod" data-act="mod" data-mod="${m.id}">
       <span class="nr" style="background:${m.farbe}">${m.nr}</span>
       <span><span class="t">${esc(m.titel)}</span>
@@ -838,7 +845,7 @@ function viewHomeNach(){return `
   ${viewArchiv()}
   <h2 style="font-size:22px">Die Themen</h2>
   <p class="erk">Zum Wiederholen: alle Themen des GLN mit Merkkasten und Heftübungen</p>
-  <div class="mods">${MODS.map(m=>{const p=modPct(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
+  <div class="mods">${MODS.map(m=>{const p=modZeig(m.id);const dn=m.st.filter(s=>isDone(m.id+'.'+s)).length;return `
     <button class="mod" data-act="mod" data-mod="${m.id}">
       <span class="nr" style="background:${m.farbe}">${m.nr}</span>
       <span><span class="t">${esc(m.titel)}</span>
@@ -862,7 +869,7 @@ function viewMod(){
   ${merkHTML(m)}
   <h2 style="font-size:22px">Üben ${ptCount(m.st.map(s=>m.id+'.'+s))}</h2>
   <p class="erk">Erst den Merkkasten lesen, dann die Übungen der Reihe nach</p>
-  <div class="steps2">${m.st.map(s=>{const k=m.id+'.'+s,x=ST[m.id][s],p=pctOf(k);return `
+  <div class="steps2">${m.st.map(s=>{const k=m.id+'.'+s,x=ST[m.id][s],p=zeigPct(k);return `
     <button class="st${p>=80?' green':''}" data-act="step" data-id="${k}">
       <span class="ic">${isDone(k)?'✅':x.ic}</span>
       <span><span class="t">${esc(x.t)}</span><span class="m" style="display:block">${esc(x.m)}</span>${ptag(k)}
