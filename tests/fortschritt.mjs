@@ -268,7 +268,23 @@ await step('Englisch Endspurt', async () => {
     startItem({t:'flash'});const st=R.steps.slice();closePlay();const ws=st.filter(s=>s.k==='type').map(s=>s.w),ts=st.filter(s=>s.k==='task').map(s=>s.id);
     return {w:ws.length,alt:ws.filter(w=>w.startsWith('s1.')).length,schwach:ws.slice().filter(w=>S.w[w].hard).length,ts,hgFalsch:ts.includes(B.hg.aufgaben[0].id),pos:ts.filter(i=>i.startsWith('pos')).length,meta:itemMeta({t:'flash'}).tt}})()`);
   check(f.w <= 12 && f.alt === 0 && f.schwach === 4, `Flashback: nur Wörter der letzten 3 Tage (${f.w}, davon älter: ${f.alt}), die 4 wackeligen sind dabei`);
+  f.ts = f.ts.filter(i => !['hg#25', 'hg#26'].includes(i));
   check(f.hgFalsch && f.ts.length === 2 && f.pos === 0, `Flashback-Grammatik: have got von gestern, die falsche Aufgabe zuerst (${f.ts.join(', ')}); my/your von vor 5 Tagen nicht`);
+  // Vollständigkeit (Jens 14.12.: „prüfe alles nochmal – es darf nicht fehlen“): Lücken gegen Buch S. 178–188 und Merkhilfen ergänzt
+  const v = await ev(page, `(()=>{const x=setOf('x2').teile[0],z=x.map(i=>W[i].de);const A=k=>B[k].aufgaben.map(t=>t.a);
+    const alle=Object.values(B).flatMap(b=>b.teile.flat());
+    return {n:x.length,z:z.join(),zahlen:Array.from({length:17},(_,i)=>String(13+i)).every(n=>z.includes(n))&&['30','40','50','60','70','80','90','100'].every(n=>z.includes(n)),
+      tia:A('tia').includes("isn't")&&A('tia').includes("aren't")&&B.tia.regel.tabelle.some(r=>/isn't/.test(r[0])),hg:A('hg').includes("'s")&&A('hg').includes("'ve"),
+      fam:A('fam').includes('son')&&A('fam').includes('wife'),inTeil:nachtragIds().every(i=>alle.includes(i)),ok:Object.values(EN_NACHTRAG).flat().every(t=>t.t==='tipp'||t.o.includes(t.a)),
+      einmal:D.vok.filter(w=>w.id==='x2.twenty-three').length}})()`);
+  check(v.n === 25 && v.zahlen && v.einmal === 1, `Zahlen wie im Buch S. 187: 13–29, 30–90, 100 (${v.n} Wörter: ${v.z})`);
+  check(v.tia && v.hg && v.fam && v.inTeil && v.ok, `Merkhilfe ↔ Aufgaben: there isn't/aren't (${v.tia}), 's/'ve got (${v.hg}), son/wife (${v.fam}), alle Ergänzungen in einem Übungsteil (${v.inTeil})`);
+  const g = await ev(page, `(()=>{const t0=keyDate(dayKey()).getTime();S.w={};S.a={};
+    setOf('x2').teile[0].forEach(id=>{if(!/^x2\.twenty-(three|four|five|six|seven|eight|nine)$/.test(id))S.w[id]={b:3,n:2,last:t0-6*DAY,due:t0+9*DAY}});
+    ['tia','hg','fam','pron'].forEach(k=>B[k].aufgaben.filter(t=>!nachtragIds().includes(t.id)).forEach(t=>S.a[t.id]={n:1,ok:1,last:t0-6*DAY,lastOk:true}));
+    startItem({t:'flash'});const st=R.steps.slice();closePlay();const ids=st.map(s=>s.id||s.w);
+    return {fehlt:nachtragIds().filter(i=>!ids.includes(i)).concat(EN_ZAHLEN_NACH.w.map(([e])=>'x2.'+e).filter(i=>!ids.includes(i)))}})()`);
+  check(g.fehlt.length === 0, `Flashback holt alle ergänzten Aufgaben und Zahlen 23–29 nach, die Emma noch nie gesehen hat (fehlt: ${g.fehlt.join(', ') || 'nichts'})`);
   await ctx.close();
 });
 

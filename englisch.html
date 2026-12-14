@@ -377,6 +377,26 @@ const EN_PRON={name:'Pronomen: he oder his?',kurz:'Personal pronouns + my, his, 
     {t:'wahl',s:"I'm Emma. ___ cat is black.",o:['My','I','Me'],a:'My',bild:'🐈‍⬛',id:'pron#19'},
     {t:'wahl',s:"We're in Class 7PK. ___ tutor is Mrs Wilson.",o:['Our','We','Us'],a:'Our',bild:'👩‍🏫',id:'pron#20'},
     {t:'wahl',s:'Look at Sherlock. ___ is a dog.',o:['It','Its','They'],a:'It',bild:'🐶',id:'pron#21'}]};
+// Vollständigkeitsprüfung 14.12. (Jens: „prüfe alles nochmal – es darf nicht fehlen“): Lücken gegen Buch S. 178–188 und die Merkhilfen.
+// Zahlen 23–29 stehen im Kasten S. 187, fehlten aber; there isn't/aren't, 's got/'ve got und son/wife standen in der Merkhilfe, wurden aber nicht abgefragt.
+const EN_ZAHLEN_NACH={nach:'x2.twenty-two',w:[['twenty-three','23'],['twenty-four','24'],['twenty-five','25'],['twenty-six','26'],['twenty-seven','27'],['twenty-eight','28'],['twenty-nine','29']]};
+const EN_NACHTRAG={
+  tia:[{t:'tipp',s:"There ___ a TV in my room. (Verneinung, ein Ding)",a:"isn't",bild:'📺',id:'tia#29'},
+       {t:'tipp',s:"There ___ two beds in my room. (Verneinung, mehrere)",a:"aren't",bild:'🛏️',id:'tia#30'}],
+  hg:[{t:'wahl',s:"Lily___ got a cat. (Kurzform von has got)",o:["'s","'ve"],a:"'s",bild:'🐈',id:'hg#25'},
+      {t:'wahl',s:"They___ got a big garden. (Kurzform von have got)",o:["'ve","'s"],a:"'ve",bild:'🌳',id:'hg#26'}],
+  fam:[{t:'wahl',s:"Look at the family tree. Karam is Rana's ___.",o:['son','daughter','brother'],a:'son',bild:'👦',id:'fam#18'},
+       {t:'wahl',s:"Look at the family tree. Rana is Nabil's ___.",o:['wife','husband','sister'],a:'wife',bild:'👩',id:'fam#19'}]};
+function nachtragIds(){return Object.values(EN_NACHTRAG).flat().map(t=>t.id).concat(['pron#15','pron#16','pron#17','pron#18','pron#19','pron#20','pron#21'])}
+function ergaenzen(d){if(!d||!d.vok||!d.bloecke||d._ergaenzt)return;
+  const x2=(d.sets||[]).find(s=>s.id==='x2');
+  if(x2&&!d.vok.some(v=>v.id==='x2.twenty-three')){const neu=EN_ZAHLEN_NACH.w.map(([en,de])=>({id:'x2.'+en,en,de,s:187,em:'🔢'}));
+    const i=d.vok.findIndex(v=>v.id===EN_ZAHLEN_NACH.nach);d.vok.splice(i+1,0,...neu);
+    const t=x2.teile[0],j=t.indexOf(EN_ZAHLEN_NACH.nach);t.splice(j+1,0,...neu.map(v=>v.id))}
+  Object.entries(EN_NACHTRAG).forEach(([k,ts])=>{const b=d.bloecke[k];if(!b)return;const teil=b.teile.filter(t=>t.length).slice(-1)[0];
+    ts.forEach(t=>{if(b.aufgaben.some(a=>a.id===t.id))return;b.aufgaben.push(t);teil.push(t.id)})});
+  const r=d.bloecke.tia&&d.bloecke.tia.regel;if(r&&!r.tabelle.some(z=>/isn't/.test(z[0])))r.tabelle.splice(2,0,["There isn't / There aren't",'a TV / two beds in my room.','Verneinung']);
+  d._ergaenzt=1}
 function vorziehen(d){const alle={'b:pron:1':{t:'block',id:'pron',teil:1},flash:{t:'flash'}};d.plan.forEach(p=>p.items.forEach(it=>{const k=itemKey(it);if(!alle[k])alle[k]=it}));
   const fest=new Set(Object.values(EN_VORZIEHEN).flat()),ab=Object.keys(EN_VORZIEHEN)[0];
   d.plan=d.plan.filter(p=>p.tag<=EN_GLN);
@@ -387,7 +407,7 @@ function vorziehen(d){const alle={'b:pron:1':{t:'block',id:'pron',teil:1},flash:
   if(rest.length){const pl=d.plan.find(p=>p.tag==='2026-12-15');pl.items=rest.concat(pl.items)}
   Object.entries(EN_VORZIEHEN_NOTIZ).forEach(([t,n])=>{const p=d.plan.find(x=>x.tag===t);if(p)p.note=n});
   d.gln=EN_GLN;d.regelAusnahme=EN_REGEL_AUSNAHME}
-function applyData(d){if(d&&d.bloecke&&!d.bloecke.pron)d.bloecke.pron=EN_PRON;d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
+function applyData(d){if(d&&d.bloecke&&!d.bloecke.pron)d.bloecke.pron=EN_PRON;ergaenzen(d);d=umplanen(d);D=d;for(const k in W)delete W[k];for(const k in B)delete B[k];for(const k in TASK)delete TASK[k];
   d.vok.forEach(v=>W[v.id]=v);Object.entries(d.bloecke).forEach(([k,b])=>{B[k]=b;b.id=k;b.aufgaben.forEach(a=>{a.block=k;TASK[a.id]=a})})}
 const setOf=id=>D.sets.find(s=>s.id===id);
 const unitSets=u=>D.sets.filter(s=>!s.extra&&(u===1?/^Unit 1/.test(s.name):/^Unit 2/.test(s.name)));
@@ -629,11 +649,16 @@ function reviewIds(excl,max){return D.vok.filter(v=>!excl.includes(v.id)&&due(v.
 // 12 Wörter (zuerst die, die noch nicht sitzen) und je Grammatik-/Schreibthema 2 Aufgaben (zuerst die zuletzt falschen), höchstens 10. Keine Schleifen.
 const FLASH_TAGE=3,FLASH_W=12,FLASH_T=10;
 function flashSteps(){const ab=keyDate(dayKey()).getTime()-(FLASH_TAGE-1)*DAY;
-  const ws=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra&&wOf(v.id).n>0&&wOf(v.id).last>=ab)
+  let ws=D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra&&wOf(v.id).n>0&&wOf(v.id).last>=ab)
     .sort((a,b)=>(wOf(b.id).hard?1:0)-(wOf(a.id).hard?1:0)||wOf(a.id).b-wOf(b.id).b||Math.random()-.5).slice(0,FLASH_W).map(v=>v.id);
+  const zNeu=EN_ZAHLEN_NACH.w.map(([en])=>'x2.'+en).filter(i=>W[i]&&!wOf(i).n&&setOf('x2').teile[0].some(j=>wOf(j).n>0));
+  ws.unshift(...zNeu.filter(i=>!ws.includes(i)));
   const bl=Object.values(B).filter(b=>b.aufgaben.some(t=>aOf(t.id).last>=ab));
-  const ts=bl.flatMap(b=>{const a=b.aufgaben.filter(t=>['wahl','tipp','ordnen'].includes(t.t)&&aOf(t.id).n>0);
-    return a.filter(t=>aOf(t.id).lastOk===false).concat(shuffle(a.filter(t=>aOf(t.id).lastOk!==false))).slice(0,2)}).slice(0,FLASH_T);
+  // Jens 14.12. („es darf nicht fehlen“): Aufgaben, die nachträglich ergänzt wurden und Emma noch nie gesehen hat, kommen alle in den Flashback
+  // (nur aus Themen, die sie schon geübt hat; was noch ganz offen im Plan steht, kommt dort dran)
+  const neuDazu=nachtragIds().filter(i=>TASK[i]&&!aOf(i).n&&B[TASK[i].block].aufgaben.some(t=>aOf(t.id).n>0)).map(i=>TASK[i]);
+  const ts=neuDazu.concat(bl.flatMap(b=>{const a=b.aufgaben.filter(t=>['wahl','tipp','ordnen'].includes(t.t)&&aOf(t.id).n>0);
+    return a.filter(t=>aOf(t.id).lastOk===false).concat(shuffle(a.filter(t=>aOf(t.id).lastOk!==false))).slice(0,2)}).slice(0,FLASH_T));
   const steps=shuffle(ws.map(i=>({k:'type',w:i,first:true})).concat(ts.map(t=>({k:'task',id:t.id,first:true}))));
   return steps.length?steps:shuffle(D.vok.filter(v=>!setOf(v.id.split('.')[0]).extra)).slice(0,12).map(v=>({k:'type',w:v.id,first:true}))}
 // Jens 14.12.: In jede Vokabelrunde 2–4 Wörter von den Vortagen mischen, die noch nicht sitzen (falsch geschrieben oder Kasten < 2).
